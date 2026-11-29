@@ -1,0 +1,89 @@
+{
+  "id": "remote",
+  "category": "remote",
+  "order": 10,
+  "title": "远程调度",
+  "summary": "使用通讯基站（EU/FE 双供电）与操作终端实现同维度不限距离的远程只读调度与发车控制。",
+  "icon": "trera:operation_terminal",
+  "tags": ["trera", "remote", "comm_base_station", "operation_terminal", "fe", "eu", "curios", "远程", "通讯基站", "操作终端"],
+  "item_bindings": [
+    "trera:comm_base_station",
+    "trera:operation_terminal"
+  ],
+  "sections": [
+    {
+      "id": "comm_station",
+      "title": "通讯基站与 EU/FE 双供电",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "将 §<item;trera:comm_base_station> 直接贴放在智能港口或货运基站的六个面之一，单台通讯基站最多可同时接入 §e6 座§r 相邻物流站点。通讯基站无独立界面，空手或手持其他物品右键即可在操作栏查看在线状态、电量与关联站点列表。"
+        },
+        {
+          "type": "table",
+          "headers": ["参数", "MHERA EU", "Forge / NeoForge Energy (FE)"],
+          "rows": [
+            ["换算比例", "1 EU", "4 FE"],
+            ["六面最高输入", "LV 32 EU/t", "128 FE/t"],
+            ["内置储能缓存", "4,000 EU", "16,000 FE"],
+            ["在线待机功耗", "2 EU/t", "8 FE/t"]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:comm_base_station",
+          "title": "通讯基站合成"
+        }
+      ]
+    },
+    {
+      "id": "terminal_binding",
+      "title": "操作终端绑定、充电与快捷键",
+      "blocks": [
+        {
+          "type": "item_showcase",
+          "title": "远程调度套件",
+          "items": [
+            { "item": "trera:comm_base_station", "label": "通讯基站" },
+            { "item": "trera:operation_terminal", "label": "操作终端" }
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "§e绑定与解绑§r：手持 §<item;trera:operation_terminal> §b右键§r 通讯基站即可绑定（未通电或未贴放站点也可预绑，单台最多绑定 §e256§r 座）；§b潜行右键§r 通讯基站或在终端列表点 × 即可解绑。",
+            "§e打开快捷键§r：手持终端右键空气/其他方块，或直接按 §<key;key.trera.open_terminal>（默认 G）随时打开同维度不限距离的在线优先站点列表。支持放入 Curios 的护符（charm）或腰带（belt）饰品栏。",
+            "§e双生态充电§r：内置 §e10,000 EU（40,000 FE）§r 电池（LV 32 EU/t / 128 FE/t），既可在 MHERA 蓄电盒、CESU、MFE、MFSU、充电座与电池背包中充电，也兼容各类 FE 物品充电机。"
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:operation_terminal",
+          "title": "操作终端合成"
+        }
+      ]
+    },
+    {
+      "id": "readonly_dispatch",
+      "title": "远程只读调度与断线保护",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "在操作终端列表点击在线站点的§e连接§r按钮即可远程打开站点界面，顶栏会显示§b远程只读§r标识与§b返回列表§r按钮。为避免变成无线跨图存物，所有机器物品、升级、电池与无人机槽位均锁定为§c只读§r；但重命名、切换目标、开关自动返航、切换能源优先、待发货区/存储区一键互换（<->）与手动§e发车§r均可正常操作。"
+        },
+        {
+          "type": "callout",
+          "style": "info",
+          "title": "零门槛查看与 100 EU 发车计费",
+          "text": "打开列表、远程查看库存与修改配置完全免费（0 EU），终端没电也能正常查看和调参；仅在远程手动发车成功时扣除 100 EU（400 FE），发车失败不扣电，创造模式免耗电。"
+        },
+        {
+          "type": "callout",
+          "style": "warning",
+          "title": "实时断线保护",
+          "text": "远程操控期间，若切换维度、目标区块卸载（可给站点装区块加载升级）、通讯基站断电或被破坏、站点被移除或不再相邻、或身上不再持有该终端，界面会立刻关闭并在操作栏提示原因。"
+        }
+      ]
+    }
+  ]
+}

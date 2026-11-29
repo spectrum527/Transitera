@@ -1,0 +1,16 @@
+{
+  "id": "trera",
+  "required_mod": "trera",
+  "order": 30,
+  "icon": "trera:transport_drone",
+  "accent_color": "#0EA5E9",
+  "title": {
+    "zh_cn": "物流纪元",
+    "en_us": "Transitera"
+  },
+  "subtitle": {
+    "zh_cn": "跨区块智能水运、无人机空运与远程调度指南",
+    "en_us": "Autonomous Cargo Boats, Drones & Remote Dispatch Guide"
+  },
+  "landing_entry": "trera:stations"
+}

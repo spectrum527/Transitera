@@ -1,0 +1,102 @@
+{
+  "id": "aviation",
+  "category": "transport",
+  "order": 20,
+  "title": "空路运输",
+  "summary": "货运基站与 6 停机位部署、射频芯片 I/II/III 航程与普通/重型无人机能耗对比，以及目标站扣费返航规则。",
+  "icon": "trera:transport_drone",
+  "tags": ["trera", "aviation", "drone", "rf_chip", "cargo_station", "空路", "货运基站", "无人机", "射频芯片"],
+  "item_bindings": [
+    "trera:cargo_station",
+    "trera:transport_drone",
+    "trera:heavy_transport_drone",
+    "trera:rf_chip_1",
+    "trera:rf_chip_2",
+    "trera:rf_chip_3"
+  ],
+  "sections": [
+    {
+      "id": "setup",
+      "title": "货运基站与 6 停机位",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "空路运输适合翻山越岭、跨基地直连以及多架无人机并发调度。每座 §<item;trera:cargo_station> 顶部配有 §e6 个无人机停机位§r，停靠的无人机会直接在方块顶面渲染。"
+        },
+        {
+          "type": "item_showcase",
+          "title": "空运装备一览",
+          "items": [
+            { "item": "trera:cargo_station", "label": "货运基站" },
+            { "item": "trera:transport_drone", "label": "运输无人机" },
+            { "item": "trera:heavy_transport_drone", "label": "重型运输无人机" },
+            { "item": "trera:rf_chip_1", "label": "射频芯片 I" },
+            { "item": "trera:rf_chip_2", "label": "射频芯片 II" },
+            { "item": "trera:rf_chip_3", "label": "射频芯片 III" }
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "§e预留垂直净空§r：在起点与终点各放一座货运基站，顶面留出垂直起降空间。",
+            "§e安装射频芯片§r：打开界面，在中部左侧的专用槽放入一枚射频芯片（不装芯片无法放飞），芯片等级决定最远航程。",
+            "§e机位预留防爆满§r：将普通或重型无人机放入 6 个停机位槽，选定同维度且在射频范围内的目标基站即可放飞。起飞前会自动检查并原子预留目标基站的空机位，若目标 6 个机位已满（含在途预留）则会拒绝起飞。"
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:cargo_station",
+          "title": "货运基站合成"
+        },
+        {
+          "type": "recipe",
+          "item": "trera:transport_drone",
+          "title": "运输无人机合成"
+        },
+        {
+          "type": "recipe",
+          "item": "trera:heavy_transport_drone",
+          "title": "重型运输无人机合成"
+        }
+      ]
+    },
+    {
+      "id": "rf_energy",
+      "title": "射频芯片航程与无人机能耗对比表",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "无人机单程能耗按两站之间的§e曼哈顿距离§r（|dx| + |dy| + |dz|）分三档计费。§<item;trera:heavy_transport_drone> 的货舱容量是普通型的 §e3 倍§r（36 格 vs 12 格），能耗为 §e2 倍§r。"
+        },
+        {
+          "type": "table",
+          "headers": ["射频芯片", "最远距离", "普通无人机 (12 格 / 16 格/秒)", "重型无人机 (36 格 / 10 格/秒)"],
+          "rows": [
+            ["射频芯片 I (rf_chip_1)", "256 格", "800 EU 或 1 节电池", "1,600 EU 或 2 节电池"],
+            ["射频芯片 II (rf_chip_2)", "512 格", "2,000 EU 或 2 节电池", "4,000 EU 或 4 节电池"],
+            ["射频芯片 III (rf_chip_3)", "1,024 格", "7,000 EU 或 5 节电池", "14,000 EU 或 10 节电池"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto_return_traffic",
+      "title": "自动返航由目标站扣费与空中避撞",
+      "blocks": [
+        {
+          "type": "callout",
+          "style": "warning",
+          "title": "目标站必须供电",
+          "text": "与水路预扣往返费不同，无人机开启自动返航后：去程由起点站扣费，卸货后的返程由目标站扣费！请务必确保目标货运基站接入 EU 电网或放有一次性电池。"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "§e安全等待重试§r：若目标站电量不足或起点站 6 个机位已满，无人机会安全停靠在目标机位等待，待能源与空位满足后自动起飞返航。",
+            "§b垂直起降与分层避撞§r：无人机垂直爬升至分配好的巡航高度层后再水平飞行，去程、返程及多条并发航线自动分高度错层；两架无人机在空中接近至 3.5 格内时会动态抬升避让。"
+          ]
+        }
+      ]
+    }
+  ]
+}
