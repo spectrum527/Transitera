@@ -1,0 +1,89 @@
+{
+  "id": "maritime",
+  "category": "transport",
+  "order": 10,
+  "title": "水路运输",
+  "summary": "使用智能港口与 54 格电动智能运输船搭建自动航线，含单程/返航能耗、随船乘坐与多船避撞规则。",
+  "icon": "trera:electric_cargo_boat",
+  "tags": ["trera", "maritime", "boat", "port", "water", "水路", "智能港口", "运输船", "避撞"],
+  "item_bindings": [
+    "trera:smart_port",
+    "trera:electric_cargo_boat"
+  ],
+  "sections": [
+    {
+      "id": "setup",
+      "title": "智能港口搭建与靠泊",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "水路运输适合跨海、沿河或人工运河的大宗货运。每艘 §<item;trera:electric_cargo_boat> 拥有 §e54 格§r 货舱（等同大箱子），两座 §<item;trera:smart_port> 之间只要有连通水域（即使 1 格宽的运河）即可自动寻路通航。"
+        },
+        {
+          "type": "item_showcase",
+          "title": "水路核心设备",
+          "items": [
+            { "item": "trera:smart_port", "label": "智能港口" },
+            { "item": "trera:electric_cargo_boat", "label": "电动智能运输船" }
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "§e放置港口§r：在起点与终点的水边各放一座智能港口，尽量使正面朝向水面（放歪可用 MHERA 扳手旋转）。",
+            "§e靠泊与查看§r：手持电动智能运输船右键智能港口，或直接放入港口旁水面即可靠泊。停靠状态下，§b潜行右键§r 可打开 54 格船舱，§b普通右键§r 可登船。",
+            "§e设定航线§r：在港口界面为站点命名，用 < / > 挑选同维度目标港口（或手填 X/Y/Z 坐标后点设定），接通电源并向 §<link;trera:stations#zones;待发货区> 放货，点击§e发车§r或输入红石信号即可出航。"
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:smart_port",
+          "title": "智能港口合成"
+        },
+        {
+          "type": "recipe",
+          "item": "trera:electric_cargo_boat",
+          "title": "电动智能运输船合成"
+        }
+      ]
+    },
+    {
+      "id": "dispatch_energy",
+      "title": "发船与自动返航能耗表",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "水路按固定单程或往返计费，不受航程距离影响。开启§e自动返航§r时会在起点发船瞬间一次性预扣双倍能耗，船只抵达对岸卸货完成后将自动返回始发港。"
+        },
+        {
+          "type": "table",
+          "headers": ["航行模式", "EU 能耗", "一次性电池能耗", "扣费时机"],
+          "rows": [
+            ["单程发船（自动返航关）", "3,000 EU", "2 节", "始发港发船时扣除"],
+            ["往返航行（自动返航开）", "6,000 EU", "4 节", "始发港发船时一次性预扣"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "riding_traffic",
+      "title": "随船乘坐与多船避撞",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "§e随船同行§r：若想坐船前往对岸，必须在发船前先右键坐入停靠的运输船，再通过红石信号触发港口发船；航行途中随时可正常下船。",
+            "§c禁止中途登船§r：一旦运输船进入自动航行状态，玩家无法中途右键登船。",
+            "§b多船避撞与靠右行驶§r：在宽度 ≥ 3 格的水域中，船只会沿右侧航道行驶；进入 1–2 格宽的窄运河或交叉口时，交通调度器会自动控制低优先级船只错船让行并预留泊位，防止卡死。"
+          ]
+        },
+        {
+          "type": "callout",
+          "style": "info",
+          "title": "水路连通检测",
+          "text": "港口顶部的状态条会实时显示“水路已连通”或“水域未连通”。若提示未连通，请检查水道是否被冰面、台阶或实体方块完全阻断。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "remote",
+  "parent": "",
+  "order": 30,
+  "icon": "trera:operation_terminal",
+  "title": {
+    "zh_cn": "远程调度",
+    "en_us": "Remote Dispatch"
+  }
+}

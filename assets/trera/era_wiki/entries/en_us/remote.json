@@ -1,0 +1,89 @@
+{
+  "id": "remote",
+  "category": "remote",
+  "order": 10,
+  "title": "Remote Dispatch",
+  "summary": "Manage stations from anywhere in the same dimension using dual-power Communication Base Stations and the Operation Terminal.",
+  "icon": "trera:operation_terminal",
+  "tags": ["trera", "remote", "comm_base_station", "operation_terminal", "fe", "eu", "curios"],
+  "item_bindings": [
+    "trera:comm_base_station",
+    "trera:operation_terminal"
+  ],
+  "sections": [
+    {
+      "id": "comm_station",
+      "title": "Communication Base Station (EU / FE)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Place a §<item;trera:comm_base_station> directly face-adjacent to up to §e6§r Smart Ports or Cargo Stations. It has no GUI of its own—right-click it without a terminal to view live online status, stored power, and linked stations on your action bar."
+        },
+        {
+          "type": "table",
+          "headers": ["Parameter", "MHERA EU", "Forge / NeoForge Energy (FE)"],
+          "rows": [
+            ["Conversion Rate", "1 EU", "4 FE"],
+            ["6-Face Max Input", "LV 32 EU/t", "128 FE/t"],
+            ["Internal Buffer", "4,000 EU", "16,000 FE"],
+            ["Standby Drain", "2 EU/t", "8 FE/t"]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:comm_base_station",
+          "title": "Communication Base Station Recipe"
+        }
+      ]
+    },
+    {
+      "id": "terminal_binding",
+      "title": "Operation Terminal Binding & Hotkey",
+      "blocks": [
+        {
+          "type": "item_showcase",
+          "title": "Remote Control Kit",
+          "items": [
+            { "item": "trera:comm_base_station", "label": "Communication Base Station" },
+            { "item": "trera:operation_terminal", "label": "Operation Terminal" }
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "§eBind & Unbind§r: §bRight-click§r any Communication Base Station with an §<item;trera:operation_terminal> to bind it (works even if unpowered or unattached; up to §e256§r bindings per terminal). §bSneak-right-click§r the base station or click × in the list to unbind.",
+            "§eHotkey & Curios§r: Right-click air/other blocks or press §<key;key.trera.open_terminal> (default G) to open the unlimited-range, online-first station list for your current dimension. Can be equipped in Curios charm or belt slots.",
+            "§eDual Charging§r: Stores §e10,000 EU (40,000 FE)§r at LV 32 EU/t (128 FE/t) and recharges in MHERA BatBoxes, CESU, MFE, MFSU, ChargePads, BatPacks, and standard FE item chargers."
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:operation_terminal",
+          "title": "Operation Terminal Recipe"
+        }
+      ]
+    },
+    {
+      "id": "readonly_dispatch",
+      "title": "Remote Read-Only Mode & Disconnect Guard",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Click §eConnect§r on an online station to open its GUI remotely with a §bRemote Read-Only§r indicator and §bBack§r button. To prevent wireless item teleportation, all machine item, upgrade, battery, and drone slots are strictly §cread-only§r, while renaming, target switching, Auto-Return, Energy Priority, Outbound/Storage Swap (<->), and manual §eLaunch§r all work normally."
+        },
+        {
+          "type": "callout",
+          "style": "info",
+          "title": "Free Inspection & 100 EU Launch Fee",
+          "text": "Browsing the list, viewing inventory, and changing settings cost 0 EU (even with an empty battery). Only a successful remote launch deducts 100 EU (400 FE); failed launches cost nothing and Creative mode is free."
+        },
+        {
+          "type": "callout",
+          "style": "warning",
+          "title": "Live Disconnect Guard",
+          "text": "If you switch dimensions, the target chunk unloads (use a Chunk Loading Upgrade to prevent this), the base station loses power or breaks, the station is removed or no longer adjacent, or the terminal leaves your inventory/Curios, the remote GUI closes immediately with a status message."
+        }
+      ]
+    }
+  ]
+}

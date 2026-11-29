@@ -1,0 +1,10 @@
+{
+  "id": "stations",
+  "parent": "",
+  "order": 10,
+  "icon": "trera:smart_port",
+  "title": {
+    "zh_cn": "站点基础",
+    "en_us": "Station Basics"
+  }
+}

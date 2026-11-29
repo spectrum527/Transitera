@@ -1,0 +1,10 @@
+{
+  "id": "transport",
+  "parent": "",
+  "order": 20,
+  "icon": "trera:transport_drone",
+  "title": {
+    "zh_cn": "水路与空路",
+    "en_us": "Maritime & Aviation"
+  }
+}

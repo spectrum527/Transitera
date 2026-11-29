@@ -1,0 +1,102 @@
+{
+  "id": "aviation",
+  "category": "transport",
+  "order": 20,
+  "title": "Aviation Transport",
+  "summary": "Cargo Stations with 6 landing bays, RF Chip I–III ranges, Standard vs. Heavy Drone energy table, and destination-billed auto-return.",
+  "icon": "trera:transport_drone",
+  "tags": ["trera", "aviation", "drone", "rf_chip", "cargo_station", "air"],
+  "item_bindings": [
+    "trera:cargo_station",
+    "trera:transport_drone",
+    "trera:heavy_transport_drone",
+    "trera:rf_chip_1",
+    "trera:rf_chip_2",
+    "trera:rf_chip_3"
+  ],
+  "sections": [
+    {
+      "id": "setup",
+      "title": "Cargo Station & 6 Landing Bays",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Air routes fly straight over mountains and oceans and run multiple concurrent dispatches. Each §<item;trera:cargo_station> provides §e6 landing bays§r on top where parked drones render directly on the flight deck."
+        },
+        {
+          "type": "item_showcase",
+          "title": "Aviation Hardware",
+          "items": [
+            { "item": "trera:cargo_station", "label": "Cargo Station" },
+            { "item": "trera:transport_drone", "label": "Transport Drone" },
+            { "item": "trera:heavy_transport_drone", "label": "Heavy Transport Drone" },
+            { "item": "trera:rf_chip_1", "label": "RF Chip I" },
+            { "item": "trera:rf_chip_2", "label": "RF Chip II" },
+            { "item": "trera:rf_chip_3", "label": "RF Chip III" }
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "§eVertical Clearance§r: Place Cargo Stations with open sky above for vertical takeoff and landing.",
+            "§eInstall an RF Chip§r: Place an RF Chip into the chip slot on the left middle deck (stations cannot launch without one); chip tier sets max range.",
+            "§eAtomic Bay Reservation§r: Put drones into the 6 bay slots and select an in-range Cargo Station in the same dimension. Takeoff reserves a free bay at the destination atomically—if all 6 target bays are occupied or reserved, launch is rejected."
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:cargo_station",
+          "title": "Cargo Station Recipe"
+        },
+        {
+          "type": "recipe",
+          "item": "trera:transport_drone",
+          "title": "Transport Drone Recipe"
+        },
+        {
+          "type": "recipe",
+          "item": "trera:heavy_transport_drone",
+          "title": "Heavy Transport Drone Recipe"
+        }
+      ]
+    },
+    {
+      "id": "rf_energy",
+      "title": "RF Chip Ranges & Drone Energy Table",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "One-way drone dispatch costs scale in three bands by §eManhattan distance§r (|dx| + |dy| + |dz|). The §<item;trera:heavy_transport_drone> carries §e3x the cargo§r (36 vs. 12 slots) at §e2x the energy cost§r."
+        },
+        {
+          "type": "table",
+          "headers": ["RF Chip", "Max Range", "Transport Drone (12 slots, 16 b/s)", "Heavy Drone (36 slots, 10 b/s)"],
+          "rows": [
+            ["RF Chip I (rf_chip_1)", "256 blocks", "800 EU or 1 battery", "1,600 EU or 2 batteries"],
+            ["RF Chip II (rf_chip_2)", "512 blocks", "2,000 EU or 2 batteries", "4,000 EU or 4 batteries"],
+            ["RF Chip III (rf_chip_3)", "1,024 blocks", "7,000 EU or 5 batteries", "14,000 EU or 10 batteries"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto_return_traffic",
+      "title": "Destination-Billed Auto-Return & Air Traffic",
+      "blocks": [
+        {
+          "type": "callout",
+          "style": "warning",
+          "title": "Power the Destination Station",
+          "text": "Unlike boats, drone Auto-Return bills the origin station for the outbound leg and the destination station for the return flight after unloading! Keep EU or single-use batteries available at the destination."
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "§eSafe Wait & Retry§r: If the destination lacks energy or the origin has no free bay, the drone stays safely parked at the destination and retries automatically once power and a bay open up.",
+            "§bVTOL & 3D Separation§r: Drones climb vertically to stratified cruise altitudes separating opposing headings and concurrent lanes, dynamically climbing if two paths come within 3.5 blocks."
+          ]
+        }
+      ]
+    }
+  ]
+}
