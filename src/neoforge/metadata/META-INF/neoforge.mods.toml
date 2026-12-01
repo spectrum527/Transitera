@@ -1,11 +1,13 @@
 ${loaderMetadata}
 license="GPL-3.0-only"
+issueTrackerURL="https://github.com/spectrum527/Transitera/issues"
 
 [[mods]]
 modId="trera"
 version="${version}"
 displayName="Transitera"
 displayURL="https://github.com/spectrum527/Transitera"
+authors="Transitera Contributors"
 description="Autonomous maritime and aerial industrial logistics addon for Machinera."
 
 [[dependencies.trera]]
@@ -28,6 +30,13 @@ type="required"
 versionRange="[${mheraVersion},)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.trera]]
+modId="wikiera"
+type="optional"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="CLIENT"
 
 [[mixins]]
 config="trera.mixins.json"

@@ -2,13 +2,13 @@ import groovy.json.JsonOutput
 import java.util.jar.JarFile
 
 // Dedicated Forge 1.19.2 live-server QA sourceSet and tasks.
-// Strictly isolated from sourceSets.main so ZERO QA classes or resources enter lc2-forge-1.19.2-1.0.0.jar.
+// Strictly isolated from sourceSets.main so ZERO QA classes or resources enter trera-forge-1.19.2-2.0.1.jar.
 
 sourceSets {
     qa {
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         // Do NOT put sourceSets.main.output on qa.runtimeClasspath: at runtime Forge loads the
-        // packaged lc2-forge-1.19.2-1.0.0.jar and ic2-forge-1.19.2-1.0.5.jar directly from mods/.
+        // packaged trera-forge-1.19.2-2.0.1.jar and mhera-forge-1.19.2-2.0.1.jar directly from mods/.
         runtimeClasspath += configurations.runtimeClasspath
     }
 }
@@ -21,42 +21,42 @@ configurations {
 }
 
 dependencies {
-    qaMheraMod fg.deobf("com.industrialage.ia2:mhera-forge-1.19.2:${mhera_version}")
+    qaMheraMod fg.deobf("com.machinera.mhera:mhera-forge-1.19.2:${mhera_version}")
 }
 
 minecraft {
     runs {
         // ForgeGradle merges run configs by name; derived runs sort after parent ('server'/'client').
-        serverQaLc2 {
-            taskName 'runQaLc2Server'
+        serverQaTrera {
+            taskName 'runQaTreraServer'
             parent runs.server
             workingDirectory layout.buildDirectory.dir('run/qa-trera').get().asFile
             property 'forge.logging.console.level', 'info'
-            property 'lc2.qa.phase', providers.gradleProperty('lc2QaPhase').getOrElse('write')
+            property 'trera.qa.phase', providers.gradleProperty('treraQaPhase').getOrElse('write')
             mods {
                 trera_qa {
                     source sourceSets.qa
                 }
             }
         }
-        serverFieldLc2 {
-            taskName 'runFieldLc2Server'
+        serverFieldTrera {
+            taskName 'runFieldTreraServer'
             parent runs.server
             workingDirectory layout.buildDirectory.dir('run/field-server').get().asFile
             property 'forge.logging.console.level', 'info'
-            property 'lc2.qa.phase', 'field_server'
+            property 'trera.qa.phase', 'field_server'
             mods {
                 trera_qa {
                     source sourceSets.qa
                 }
             }
         }
-        clientFieldLc2 {
-            taskName 'runFieldLc2Client'
+        clientFieldTrera {
+            taskName 'runFieldTreraClient'
             parent runs.client
             workingDirectory layout.buildDirectory.dir('run/field-client').get().asFile
             property 'forge.logging.console.level', 'info'
-            property 'lc2.qa.phase', 'field_client'
+            property 'trera.qa.phase', 'field_client'
             mods {
                 trera_qa {
                     source sourceSets.qa
@@ -72,7 +72,7 @@ def packagedTreraJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
 def packagedMheraJar = file("../.mhera-deps/mhera-forge-1.19.2-${mhera_version}.jar")
 
 // 1. Audit the exact SRG-reobfuscated production JAR before runtime execution.
-def auditPackagedLc2Jar = tasks.register('auditPackagedLc2Jar') {
+def auditPackagedTreraJar = tasks.register('auditPackagedTreraJar') {
     group = 'verification'
     description = 'Verifies production trera-forge-1.19.2 JAR has no QA leaks, valid MixinConfigs, recipes, and SRG bytecode.'
     dependsOn 'reobfJar'
@@ -97,7 +97,7 @@ def auditPackagedLc2Jar = tasks.register('auditPackagedLc2Jar') {
                 throw new GradleException("Expected MixinConfigs=trera.mixins.json in MANIFEST.MF, got: ${mixinCfg}")
             }
             def entries = jf.entries().toList().collect { it.name }
-            def qaLeaks = entries.findAll { it.contains('trera_qa') || it.contains('lc2_qa') || it.startsWith('com/logisticscraft/lc2/qa/') }
+            def qaLeaks = entries.findAll { it.contains('trera_qa') || it.startsWith('com/transitera/trera/qa/') }
             if (!qaLeaks.isEmpty()) {
                 throw new GradleException("Production JAR leaked QA entries: ${qaLeaks}")
             }
@@ -118,7 +118,7 @@ def auditPackagedLc2Jar = tasks.register('auditPackagedLc2Jar') {
                 }
             }
             // Confirm CableBlockMixin.class and ForgeGearMixin.class were SRG-reobfuscated
-            def mixinEntry = jf.getEntry('com/logisticscraft/lc2/forge/mixin/CableBlockMixin.class')
+            def mixinEntry = jf.getEntry('com/transitera/trera/forge/mixin/CableBlockMixin.class')
             if (mixinEntry == null) {
                 throw new GradleException("Production JAR missing CableBlockMixin.class")
             }
@@ -127,7 +127,7 @@ def auditPackagedLc2Jar = tasks.register('auditPackagedLc2Jar') {
             if (!mixinAscii.contains('m_60734_')) {
                 throw new GradleException("CableBlockMixin.class does not appear SRG-reobfuscated (missing m_60734_)")
             }
-            def gearMixinEntry = jf.getEntry('com/logisticscraft/lc2/forge/mixin/ForgeGearMixin.class')
+            def gearMixinEntry = jf.getEntry('com/transitera/trera/forge/mixin/ForgeGearMixin.class')
             if (gearMixinEntry == null) {
                 throw new GradleException("Production JAR missing ForgeGearMixin.class")
             }
@@ -136,7 +136,7 @@ def auditPackagedLc2Jar = tasks.register('auditPackagedLc2Jar') {
             if (!gearMixinAscii.contains('m_41720_')) {
                 throw new GradleException("ForgeGearMixin.class does not appear SRG-reobfuscated (missing m_41720_ for ItemStack.getItem)")
             }
-            logger.lifecycle("[TRERA-QA] Packaged production JAR audit PASSED: ${jarFile.name} (${jarFile.length()} bytes, ${entries.size()} entries, 0 QA leaks)")
+            logger.lifecycle("[trera-qa] Packaged production JAR audit PASSED: ${jarFile.name} (${jarFile.length()} bytes, ${entries.size()} entries, 0 QA leaks)")
         }
     }
 }
@@ -144,10 +144,10 @@ def auditPackagedLc2Jar = tasks.register('auditPackagedLc2Jar') {
 // 2. Round-trip the exact SRG-reobfuscated production JAR to Mojang mappings for ForgeGradle's dev runtime
 //    so the live server boots from the exact packaged JAR (with its MANIFEST.MF, MixinConfigs, mods.toml,
 //    recipes, loot tables, and SRG-remapped bytecode) rather than exploded sourceSets.main directories.
-def deobfPackagedLc2Jar = tasks.register('deobfPackagedLc2Jar', JavaExec) {
+def deobfPackagedTreraJar = tasks.register('deobfPackagedTreraJar', JavaExec) {
     group = 'verification'
     description = 'Deobfuscates the exact packaged reobfuscated Transitera JAR for ForgeGradle server runtime.'
-    dependsOn 'reobfJar', auditPackagedLc2Jar, 'createMcpToSrg'
+    dependsOn 'reobfJar', auditPackagedTreraJar, 'createMcpToSrg'
     def outJar = qaModsDir.map { it.file("trera-forge-${minecraft_version}-${version}.jar") }
     def mappingsFile = tasks.named('createMcpToSrg').flatMap { it.output }
     inputs.file(packagedTreraJar)
@@ -205,7 +205,7 @@ def deobfPackagedLc2Jar = tasks.register('deobfPackagedLc2Jar', JavaExec) {
 tasks.matching { it.name == 'downloadAssets' }.configureEach {
     onlyIf {
         if (gradle.startParameter.taskNames.any { name ->
-            name == 'runLc2Qa' || name.endsWith(':runLc2Qa') || name == 'prepareLc2Qa' || name.endsWith(':prepareLc2Qa')
+            name == 'runTreraQa' || name.endsWith(':runTreraQa') || name == 'prepareTreraQa' || name.endsWith(':prepareTreraQa')
         }) {
             return false
         }
@@ -230,7 +230,7 @@ def exportQaHostLaunch = { run, side ->
     jvm += config.properties.collect { key, value -> "-D${key}=${expand(value)}" }
     def env = config.environment.collectEntries { key, value -> [(key): expand(value)] }
 
-    // Keep ONLY trera_qa in MOD_CLASSES so Forge MUST load trera from mods/trera-forge-1.19.2-2.0.0.jar!
+    // Keep ONLY trera_qa in MOD_CLASSES so Forge MUST load trera from mods/trera-forge-1.19.2-2.0.1.jar!
     if (env.containsKey('MOD_CLASSES')) {
         def sep = File.pathSeparator
         def kept = env['MOD_CLASSES'].split(java.util.regex.Pattern.quote(sep))
@@ -256,19 +256,19 @@ def exportQaHostLaunch = { run, side ->
     ]
 }
 
-def prepareLc2Qa = tasks.register('prepareLc2Qa') {
+def prepareTreraQa = tasks.register('prepareTreraQa') {
     group = 'verification'
-    description = 'Stages packaged MHERA + TRERA JARs and exports Forge 1.19.2 dedicated server launch command.'
-    dependsOn 'qaClasses', deobfPackagedLc2Jar
+    description = 'Stages packaged Machinera + Transitera JARs and exports Forge 1.19.2 dedicated server launch command.'
+    dependsOn 'qaClasses', deobfPackagedTreraJar
     dependsOn {
-        def run = tasks.getByName('runQaLc2Server')
+        def run = tasks.getByName('runQaTreraServer')
         run.taskDependencies.getDependencies(run).toList()
     }
     def launchManifest = qaBuildDir.map { it.file('launch.json') }
     outputs.file(launchManifest)
     outputs.upToDateWhen { false }
     doLast {
-        def run = tasks.getByName('runQaLc2Server')
+        def run = tasks.getByName('runQaTreraServer')
         def generator = plugins.getPlugin('net.minecraftforge.gradle').class.classLoader.loadClass(
                 'net.minecraftforge.gradle.common.util.runs.RunConfigGenerator')
         def config = run.runConfig.get()
@@ -281,7 +281,7 @@ def prepareLc2Qa = tasks.register('prepareLc2Qa') {
         jvm += config.properties.collect { key, value -> "-D${key}=${expand(value)}" }
         def env = config.environment.collectEntries { key, value -> [(key): expand(value)] }
 
-        // Keep ONLY trera_qa in MOD_CLASSES so Forge MUST load trera from mods/trera-forge-1.19.2-2.0.0.jar!
+        // Keep ONLY trera_qa in MOD_CLASSES so Forge MUST load trera from mods/trera-forge-1.19.2-2.0.1.jar!
         if (env.containsKey('MOD_CLASSES')) {
             def sep = File.pathSeparator
             def kept = env['MOD_CLASSES'].split(java.util.regex.Pattern.quote(sep))
@@ -298,7 +298,7 @@ def prepareLc2Qa = tasks.register('prepareLc2Qa') {
                 .findAll { !mainOutputs.contains(it.canonicalFile) }
 
         File mheraDeobfJar = configurations.qaMheraMod.singleFile
-        File treraDeobfJar = deobfPackagedLc2Jar.get().outputs.files.singleFile
+        File treraDeobfJar = deobfPackagedTreraJar.get().outputs.files.singleFile
 
         def manifest = [
                 java            : run.javaLauncher.get().executablePath.asFile.absolutePath,
@@ -307,10 +307,10 @@ def prepareLc2Qa = tasks.register('prepareLc2Qa') {
                 args            : config.args.collect(expand),
                 env             : env,
                 classpath       : cpFiles.collect { it.absolutePath }.join(File.pathSeparator),
-                ic2ModJar       : mheraDeobfJar.absolutePath,
-                lc2ModJar       : treraDeobfJar.absolutePath,
-                packagedIc2Jar  : packagedMheraJar.absolutePath,
-                packagedLc2Jar  : packagedTreraJar.get().asFile.absolutePath,
+                mheraModJar       : mheraDeobfJar.absolutePath,
+                treraModJar       : treraDeobfJar.absolutePath,
+                packagedMheraJar  : packagedMheraJar.absolutePath,
+                packagedTreraJar  : packagedTreraJar.get().asFile.absolutePath,
                 runDir          : layout.buildDirectory.dir('run/qa-trera').get().asFile.absolutePath,
                 reportDir       : qaBuildDir.get().asFile.absolutePath
         ]
@@ -321,10 +321,10 @@ def prepareLc2Qa = tasks.register('prepareLc2Qa') {
 }
 
 // 4. Execute full two-phase (write + cold-restart read) live Forge 1.19.2 dedicated server QA suite.
-tasks.register('runLc2Qa', Exec) {
+tasks.register('runTreraQa', Exec) {
     group = 'verification'
-    description = 'Runs the full Forge 1.19.2 live dedicated server QA suite (write + cold-restart read) against packaged MHERA and TRERA JARs.'
-    dependsOn prepareLc2Qa
+    description = 'Runs the full Forge 1.19.2 live dedicated server QA suite (write + cold-restart read) against packaged Machinera and Transitera JARs.'
+    dependsOn prepareTreraQa
     outputs.upToDateWhen { false }
     doFirst {
         commandLine 'python3',
@@ -333,14 +333,14 @@ tasks.register('runLc2Qa', Exec) {
     }
 }
 
-// 5. Stage packaged MHERA + TRERA JARs and export both Dedicated Server and Graphical Client launch specs
-//    for the real-world natural-seed MHERA mining/refining + live Client-Server field test.
+// 5. Stage packaged Machinera + Transitera JARs and export both Dedicated Server and Graphical Client launch specs
+//    for the real-world natural-seed Machinera mining/refining + live Client-Server field test.
 def prepareFieldTest = tasks.register('prepareFieldTest') {
     group = 'verification'
     description = 'Exports Forge 1.19.2 Dedicated Server + Graphical Client launch manifest for runFieldTest.'
-    dependsOn 'qaClasses', deobfPackagedLc2Jar
+    dependsOn 'qaClasses', deobfPackagedTreraJar
     dependsOn {
-        ['runFieldLc2Server', 'runFieldLc2Client'].collectMany { name ->
+        ['runFieldTreraServer', 'runFieldTreraClient'].collectMany { name ->
             def run = tasks.getByName(name)
             run.taskDependencies.getDependencies(run).toList()
         }
@@ -350,14 +350,14 @@ def prepareFieldTest = tasks.register('prepareFieldTest') {
     outputs.upToDateWhen { false }
     doLast {
         File mheraDeobfJar = configurations.qaMheraMod.singleFile
-        File treraDeobfJar = deobfPackagedLc2Jar.get().outputs.files.singleFile
+        File treraDeobfJar = deobfPackagedTreraJar.get().outputs.files.singleFile
         def manifest = [
-                server        : exportQaHostLaunch(tasks.getByName('runFieldLc2Server'), 'server'),
-                client        : exportQaHostLaunch(tasks.getByName('runFieldLc2Client'), 'client'),
-                ic2ModJar     : mheraDeobfJar.absolutePath,
-                lc2ModJar     : treraDeobfJar.absolutePath,
-                packagedIc2Jar: packagedMheraJar.absolutePath,
-                packagedLc2Jar: packagedTreraJar.get().asFile.absolutePath,
+                server        : exportQaHostLaunch(tasks.getByName('runFieldTreraServer'), 'server'),
+                client        : exportQaHostLaunch(tasks.getByName('runFieldTreraClient'), 'client'),
+                mheraModJar     : mheraDeobfJar.absolutePath,
+                treraModJar     : treraDeobfJar.absolutePath,
+                packagedMheraJar: packagedMheraJar.absolutePath,
+                packagedTreraJar: packagedTreraJar.get().asFile.absolutePath,
                 serverRunDir  : layout.buildDirectory.dir('run/field-server').get().asFile.absolutePath,
                 clientRunDir  : layout.buildDirectory.dir('run/field-client').get().asFile.absolutePath,
                 reportDir     : qaBuildDir.get().asFile.absolutePath
@@ -368,15 +368,15 @@ def prepareFieldTest = tasks.register('prepareFieldTest') {
     }
 }
 
-// 6. Execute full natural-seed IC2 mining & refining production-line + real Graphical Client <-> Server field test!
+// 6. Execute full natural-seed Machinera mining & refining production-line + real Graphical Client <-> Server field test!
 tasks.register('runFieldTest', Exec) {
     group = 'verification'
-    description = 'Runs natural-seed Forge 1.19.2 automated IC2 mining/refining factory + real Graphical Client-Server field test.'
+    description = 'Runs natural-seed Forge 1.19.2 automated Machinera mining/refining factory + real Graphical Client-Server field test.'
     dependsOn prepareFieldTest
     outputs.upToDateWhen { false }
     doFirst {
-        def seed = providers.gradleProperty('lc2FieldSeed').getOrElse('20261121')
-        def shotsDir = providers.gradleProperty('lc2FieldScreenshotsDir').orNull
+        def seed = providers.gradleProperty('treraFieldSeed').getOrElse('20261121')
+        def shotsDir = providers.gradleProperty('treraFieldScreenshotsDir').orNull
         def cmd = [
                 'python3',
                 file('src/qa/run_field_test.py').absolutePath,
@@ -386,7 +386,7 @@ tasks.register('runFieldTest', Exec) {
         if (shotsDir != null && !shotsDir.trim().isEmpty()) {
             cmd.addAll(['--screenshots-dir', shotsDir])
         }
-        if (providers.gradleProperty('lc2FieldServerOnly').getOrElse('false').toBoolean()) {
+        if (providers.gradleProperty('treraFieldServerOnly').getOrElse('false').toBoolean()) {
             cmd.add('--server-only')
         }
         commandLine cmd

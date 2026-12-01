@@ -1,6 +1,6 @@
 # Transitera (`trera` v1.2.0) — 2-Zone & Operation Terminal GUI Pixel Layout Specification
 
-Both machine screens (`trera:smart_port` and `trera:cargo_station`) use an identical **`512 × 256`** RGBA PNG atlas with the main beveled MHERA-style panel occupying `(0, 0)` to `(391, 233)` (**`imageWidth = 392`**, **`imageHeight = 234`** — fits cleanly inside `1280 × 720` at GUI Scale 3: `1176 × 702`). Dynamic overlay sprites live in the right margin (`u = 396..444`). The **Operation Terminal Selection Screen** (`assets/trera/textures/gui/operation_terminal.png`, Section 6) also uses a **`512 × 256`** RGBA PNG atlas with a **`320 × 224`** main panel and right-margin sprites (`u = 328..452`).
+Both machine screens (`trera:smart_port` and `trera:cargo_station`) use an identical **`512 × 256`** RGBA PNG atlas with the main beveled Machinera-style panel occupying `(0, 0)` to `(391, 233)` (**`imageWidth = 392`**, **`imageHeight = 234`** — fits cleanly inside `1280 × 720` at GUI Scale 3: `1176 × 702`). Dynamic overlay sprites live in the right margin (`u = 396..444`). The **Operation Terminal Selection Screen** (`assets/trera/textures/gui/operation_terminal.png`, Section 6) also uses a **`512 × 256`** RGBA PNG atlas with a **`320 × 224`** main panel and right-margin sprites (`u = 328..452`).
 
 > **IMPORTANT (Atlas Dimensions):** Because all custom GUI texture atlases are **`512 × 256`** (not `256 × 256`), every `GuiGraphics.blit(...)` / `GuiComponent.blit(...)` call MUST explicitly pass **`textureWidth = 512, textureHeight = 256`** across all four targets (NeoForge 1.21.1, 26.1.2, 26.2, and Forge 1.19.2).
 
@@ -14,12 +14,12 @@ Both stations provide **54 internal cargo slots** (`LogisticsConstants.STATION_T
 
 1. **Outbound Area / 待发货区 (`0..26`, `STATION_OUTBOUND_SLOTS = 27`, left side, warm amber accent)**
    - External pipes, hoppers, and adjacent automation (`IItemHandler` / `WorldlyContainer`) **insert ONLY** into `0..26`.
-   - MHERA `pulling_upgrade` / `advanced_pulling_upgrade` **pulls ONLY** into `0..26`.
+   - Machinera `pulling_upgrade` / `advanced_pulling_upgrade` **pulls ONLY** into `0..26`.
    - Outgoing Electric Smart Cargo Boats and Transport / Heavy Drones **load ONLY** from `0..26`.
 2. **Storage Area / 存储区 (`27..53`, `STATION_STORAGE_SLOTS = 27`, right side, cool cyan accent)**
    - Incoming cargo unloaded from arriving boats and drones goes into `27..53` (and adjacent receiving containers).
    - External pipes, hoppers, and adjacent automation (`IItemHandler` / `WorldlyContainer`) **extract ONLY** from `27..53`.
-   - MHERA `ejector_upgrade` / `advanced_ejector_upgrade` **ejects ONLY** from `27..53`.
+   - Machinera `ejector_upgrade` / `advanced_ejector_upgrade` **ejects ONLY** from `27..53`.
 3. **Center Swap Button (`⇄`) at `(172, 104, 16, 20)`**
    - Atomically swaps every slot pair `i <-> 27 + i` for `i ∈ 0..26` server-side, marks the station dirty, and reports `status.trera.swapped`.
    - Renders the crisp baked 12×10 dual-color swap arrows sprite from UV `(414, 64, 12, 10)` centered on the button at `(leftPos + 174, topPos + 109)` (zero Unicode glyph box issues across 1.19.2..26.2). Uses `gui.trera.swap` (`"<->"`) as ASCII fallback, `gui.trera.swap.title` as narration title, and `tooltip.trera.swap` on hover.
@@ -86,7 +86,7 @@ When a Smart Port or Cargo Station is opened remotely (`menu.isRemoteMode() == t
 | EU Gauge Fill (bottom-up) | `(363, 14, 16, 40)` | `(396, 0, 16, 40)` | Let `h = round(40 * eu / maxEu)`; blit `(363, 14 + 40 - h)` from `(396, 40 - h)` size `(16, h)` |
 | EU Bolt Indicator | `(366, 57, 10, 14)` | `(414, 0, 10, 14)` | Unlit bolt baked; blit lit sprite when `eu > 0` |
 | Single-Use Battery Slot (1) | Slot `(363, 76)` (frame `362..379, 75..92`) | Battery watermark baked | Accepts only `mhera:single_use_battery` (max 64) |
-| Machine Upgrade Slots (4) | Slots `(363, 102)`, `(363, 120)`, `(363, 138)`, `(363, 156)` | Upgrade watermark baked | Accepts supported MHERA upgrades + `trera:chunk_loading_upgrade` |
+| Machine Upgrade Slots (4) | Slots `(363, 102)`, `(363, 120)`, `(363, 138)`, `(363, 156)` | Upgrade watermark baked | Accepts supported Machinera upgrades + `trera:chunk_loading_upgrade` |
 | Chunk-Loader Active Badge | `(363, 180, 16, 16)` (well `362..379, 179..196`) | `(396, 64, 16, 16)` | Blit when `chunk_loading_upgrade` is actively keeping 3×3 chunks loaded |
 | Vehicle / Port Ready Badge | `(363, 200, 16, 16)` (well `362..379, 199..216`) | Active `(396, 44, 16, 16)` / Warn `(414, 44, 16, 16)` | Blit cyan anchor/drone when ready, amber warning when blocked/idle |
 
@@ -145,7 +145,7 @@ The Electric Smart Cargo Boat has a **54-slot** cargo hold (`6 rows × 9 cols`),
 
 ## 6. Operation Terminal Selection Screen (`assets/trera/textures/gui/operation_terminal.png`)
 
-The Operation Terminal Selection Screen is a client-only `Screen` (no container slots; synced via `TerminalSyncPayload` / `S2CTerminalSyncPacket`) using a **`512 × 256`** RGBA PNG atlas with the main beveled MHERA-style panel occupying `(0, 0)` to `(319, 223)` (**`imageWidth = 320`**, **`imageHeight = 224`**). Dynamic sprites live in the right margin (`u = 328..452`). Every `blit` call MUST explicitly pass **`textureWidth = 512, textureHeight = 256`**.
+The Operation Terminal Selection Screen is a client-only `Screen` (no container slots; synced via `TerminalSyncPayload` / `S2CTerminalSyncPacket`) using a **`512 × 256`** RGBA PNG atlas with the main beveled Machinera-style panel occupying `(0, 0)` to `(319, 223)` (**`imageWidth = 320`**, **`imageHeight = 224`**). Dynamic sprites live in the right margin (`u = 328..452`). Every `blit` call MUST explicitly pass **`textureWidth = 512, textureHeight = 256`**.
 
 ### Panel Regions (`320 × 224`)
 

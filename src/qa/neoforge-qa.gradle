@@ -6,7 +6,7 @@ def qaRoot = rootProject.layout.projectDirectory.dir('src/qa/neoforge')
 def mheraVersionProp = rootProject.property('mhera_version')
 def mheraDepJar = rootProject.file(".mhera-deps/mhera-neoforge-${minecraftVersion}-${mheraVersionProp}.jar")
 if (!mheraDepJar.isFile()) {
-    throw new GradleException("Missing MHERA dependency JAR for QA: ${mheraDepJar}")
+    throw new GradleException("Missing Machinera dependency JAR for QA: ${mheraDepJar}")
 }
 
 sourceSets {
@@ -45,7 +45,7 @@ def productionTreraJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
 
 def loadQaProperties = { File file ->
     if (!file.isFile()) {
-        throw new GradleException("Missing LC2 QA report file: ${file}")
+        throw new GradleException("Missing Transitera QA report file: ${file}")
     }
     def props = new Properties()
     file.withReader('UTF-8') { props.load(it) }
@@ -65,9 +65,9 @@ def scanLatestLogForErrors = { File runDir, String phaseName ->
                 || line.contains('InvalidMixinException')
                 || line.contains('MixinTransformerError')
                 || line.contains('Critical injection failure')
-                || (lower.contains('mixin') && (lower.contains('trera') || lower.contains('lc2')) && lower.contains('error'))
+                || (lower.contains('mixin') && (lower.contains('trera') ) && lower.contains('error'))
         boolean isTreraError = (line.contains('/ERROR]') || line.contains('Exception') || line.contains('AssertionError'))
-                && (line.contains('com.logisticscraft.lc2')
+                && (line.contains('com.transitera.trera')
                     || line.contains('trera:')
                     || line.contains('trera.mixins.json')
                     || lower.contains('failed to load mod') && lower.contains('trera')
@@ -92,10 +92,10 @@ def scanLatestLogForErrors = { File runDir, String phaseName ->
         sourceSet.set(sourceSets.qa)
         loadedMods.set([qaMod])
         gameDirectory.set(runDir)
-        systemProperty 'lc2.qa.phase', phase
-        systemProperty 'lc2.qa.mcVersion', minecraftVersion
-        systemProperty 'lc2.qa.expectedLc2Jar', "trera-neoforge-${minecraftVersion}-${project.version}.jar"
-        systemProperty 'lc2.qa.expectedIc2Jar', mheraDepJar.name
+        systemProperty 'trera.qa.phase', phase
+        systemProperty 'trera.qa.mcVersion', minecraftVersion
+        systemProperty 'trera.qa.expectedTreraJar', "trera-neoforge-${minecraftVersion}-${project.version}.jar"
+        systemProperty 'trera.qa.expectedMheraJar', mheraDepJar.name
     }
 
     tasks.named("run${runName.capitalize()}", JavaExec) {
@@ -154,9 +154,9 @@ generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":
                         "Transitera NeoForge ${minecraftVersion} QA ${phase} FAILED: ${result.problem}\n${result.getProperty('trace', '')}"
                 )
             }
-            if (result.lc2Artifact != treraArtifact.name || result.ic2Artifact != mheraDepJar.name) {
+            if (result.treraArtifact != treraArtifact.name || result.mheraArtifact != mheraDepJar.name) {
                 throw new GradleException(
-                        "QA loaded unexpected JARs: trera=${result.lc2Artifact}, mhera=${result.ic2Artifact}"
+                        "QA loaded unexpected JARs: trera=${result.treraArtifact}, mhera=${result.mheraArtifact}"
                 )
             }
             if (!new File(dir, 'world/level.dat').isFile()) {
@@ -174,14 +174,14 @@ generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":
     }
 }
 
-tasks.register('lc2QaTest') {
+tasks.register('treraQaTest') {
     group = 'verification'
     description = "Runs the full Transitera + Machinera live dedicated-server E2E QA suite (write + cold-restart read) on NeoForge ${minecraftVersion}."
     dependsOn 'runQaRead'
 }
 
 def fieldRunDir = layout.buildDirectory.dir('run/trera-field-test')
-def fieldSeedProp = providers.gradleProperty('lc2.field.seed').orElse('20261121')
+def fieldSeedProp = providers.gradleProperty('trera.field.seed').orElse('20261121')
 
 neoForge.runs.create('fieldTest') {
     server()
@@ -189,11 +189,11 @@ neoForge.runs.create('fieldTest') {
     sourceSet.set(sourceSets.qa)
     loadedMods.set([qaMod])
     gameDirectory.set(fieldRunDir)
-    systemProperty 'lc2.qa.mode', 'field'
-    systemProperty 'lc2.qa.phase', 'field'
-    systemProperty 'lc2.qa.mcVersion', minecraftVersion
-    systemProperty 'lc2.qa.expectedLc2Jar', "trera-neoforge-${minecraftVersion}-${project.version}.jar"
-    systemProperty 'lc2.qa.expectedIc2Jar', mheraDepJar.name
+    systemProperty 'trera.qa.mode', 'field'
+    systemProperty 'trera.qa.phase', 'field'
+    systemProperty 'trera.qa.mcVersion', minecraftVersion
+    systemProperty 'trera.qa.expectedTreraJar', "trera-neoforge-${minecraftVersion}-${project.version}.jar"
+    systemProperty 'trera.qa.expectedMheraJar', mheraDepJar.name
 }
 
 tasks.named('runFieldTest', JavaExec) {
@@ -241,9 +241,9 @@ level-type=minecraft:normal
                     "Transitera NeoForge ${minecraftVersion} Field Test FAILED: ${result.problem}\n${result.getProperty('trace', '')}"
             )
         }
-        if (result.lc2Artifact != treraArtifact.name || result.ic2Artifact != mheraDepJar.name) {
+        if (result.treraArtifact != treraArtifact.name || result.mheraArtifact != mheraDepJar.name) {
             throw new GradleException(
-                    "Field Test loaded unexpected JARs: trera=${result.lc2Artifact}, mhera=${result.ic2Artifact}"
+                    "Field Test loaded unexpected JARs: trera=${result.treraArtifact}, mhera=${result.mheraArtifact}"
             )
         }
         if (!new File(dir, 'world/level.dat').isFile()) {
@@ -263,19 +263,19 @@ def fieldLiveRuns = [:]
         if (side == 'client') {
             client()
             programArguments.addAll '--username', 'TreraFieldTester', '--width', '1280', '--height', '720'
-            systemProperty 'lc2.qa.mode', 'client_only'
-            systemProperty 'lc2.qa.clientDriver', 'true'
+            systemProperty 'trera.qa.mode', 'client_only'
+            systemProperty 'trera.qa.clientDriver', 'true'
         } else {
             server()
             programArgument '--nogui'
-            systemProperty 'lc2.qa.mode', 'field_live'
+            systemProperty 'trera.qa.mode', 'field_live'
         }
         sourceSet.set(sourceSets.qa)
         loadedMods.set([qaMod])
         gameDirectory.set(runDir)
-        systemProperty 'lc2.qa.mcVersion', minecraftVersion
-        systemProperty 'lc2.qa.expectedLc2Jar', "trera-neoforge-${minecraftVersion}-${project.version}.jar"
-        systemProperty 'lc2.qa.expectedIc2Jar', mheraDepJar.name
+        systemProperty 'trera.qa.mcVersion', minecraftVersion
+        systemProperty 'trera.qa.expectedTreraJar', "trera-neoforge-${minecraftVersion}-${project.version}.jar"
+        systemProperty 'trera.qa.expectedMheraJar', mheraDepJar.name
     }
     fieldLiveRuns[side] = tasks.named("run${runName.capitalize()}", JavaExec)
 }
@@ -306,8 +306,8 @@ tasks.register('prepareFieldClientPlay') {
             ]]
         }
         launch.minecraftVersion = minecraftVersion
-        launch.lc2Jar = productionTreraJar.get().asFile.absolutePath
-        launch.ic2Jar = mheraDepJar.absolutePath
+        launch.treraJar = productionTreraJar.get().asFile.absolutePath
+        launch.mheraJar = mheraDepJar.absolutePath
         launch.seed = fieldSeedProp.get()
         def outFile = manifest.get().asFile
         outFile.parentFile.mkdirs()

@@ -30,7 +30,7 @@
         {
           "type": "bullets",
           "items": [
-            "§ePlace Ports§r: Place a Smart Port at each water edge with its front facing the water (rotate with an MHERA wrench if needed).",
+            "§ePlace Ports§r: Place a Smart Port at each water edge with its front facing the water (rotate with a Machinera wrench if needed).",
             "§eDock & Inspect§r: Right-click a Smart Port with the boat item, or place the boat in water beside the port to dock it. While docked, §bsneak-right-click§r to open its 54-slot hold or §bright-click§r to sit inside.",
             "§eConfigure & Launch§r: Name the port, select a target port in the same dimension with < / > (or enter X/Y/Z and click Set), supply power, load items into §<link;trera:stations#zones;Outbound>, and click §eLaunch§r or apply redstone."
           ]

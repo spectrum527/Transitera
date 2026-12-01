@@ -219,7 +219,7 @@ def publish(staged: Path, destination: Path):
             if not rel.is_absolute() and ".." not in rel.parts and rel.suffix in (".json", ".mcmeta"):
                 (destination / rel).unlink(missing_ok=True)
         ready = staged / MARKER_NAME
-        ready.write_text("TRERA generated resources\n" + "\n".join(sorted(names)) + "\n", encoding="utf-8")
+        ready.write_text("Transitera generated resources\n" + "\n".join(sorted(names)) + "\n", encoding="utf-8")
         os.replace(ready, marker)
 
 
@@ -536,7 +536,7 @@ def generate(target: str, destination: Path) -> int:
         )
 
         # ---------------------------------------------------------------------
-        # 5. Forge 1.19.2 pack.mcmeta
+        # 5. pack.mcmeta
         # ---------------------------------------------------------------------
         if forge:
             write_json(
@@ -547,6 +547,27 @@ def generate(target: str, destination: Path) -> int:
                         "forge:resource_pack_format": 9,
                         "forge:data_pack_format": 10,
                         "description": "Transitera resources for Minecraft 1.19.2",
+                    }
+                },
+            )
+        elif target == "neoforge-1.21.1":
+            write_json(
+                "pack.mcmeta",
+                {
+                    "pack": {
+                        "pack_format": 34,
+                        "description": "Transitera resources for Minecraft 1.21.1",
+                    }
+                },
+            )
+        else:
+            mc_ver = target.removeprefix("neoforge-")
+            write_json(
+                "pack.mcmeta",
+                {
+                    "pack": {
+                        "pack_format": 64,
+                        "description": f"Transitera resources for Minecraft {mc_ver}",
                     }
                 },
             )

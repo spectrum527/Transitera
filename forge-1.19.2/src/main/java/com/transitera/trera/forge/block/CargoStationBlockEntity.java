@@ -1,0 +1,491 @@
+package com.transitera.trera.forge.block;
+
+import com.transitera.trera.core.BlockPos3i;
+import com.transitera.trera.core.DispatchFailure;
+import com.transitera.trera.core.LogisticsConstants;
+import com.transitera.trera.core.RfChipTier;
+import com.transitera.trera.core.StationType;
+import com.transitera.trera.core.TransitRecord;
+import com.transitera.trera.core.VehicleKind;
+import com.transitera.trera.core.VirtualTransitEngine;
+import com.transitera.trera.forge.TreraRegistries;
+import com.transitera.trera.forge.gui.CargoStationMenu;
+import com.transitera.trera.forge.network.S2CStationSyncPacket;
+import com.transitera.trera.forge.util.TreraCoords;
+import com.transitera.trera.forge.world.LogisticsLevelManager;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+
+/**
+ * Block entity for {@link CargoStationBlock} ({@code trera:cargo_station}).
+ * <p>
+ * 2-Zone slot layout matching {@code docs/GUI_LAYOUT.md}:
+ * <ul>
+ *   <li>{@code 0..26}: 27-slot Outbound Area (pending shipment)</li>
+ *   <li>{@code 27..53}: 27-slot Storage Area (received cargo)</li>
+ *   <li>{@code 54}: RF chip slot ({@code trera:rf_chip_1/2/3})</li>
+ *   <li>{@code 55..60}: 6 drone bay slots ({@code trera:transport_drone} / {@code trera:heavy_transport_drone}, max stack 1)</li>
+ *   <li>{@code 61}: dedicated {@code mhera:single_use_battery} slot</li>
+ *   <li>{@code 62..65}: 4 machine upgrade slots</li>
+ * </ul>
+ */
+public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity {
+
+    public static final int SLOT_OUTBOUND_START = LogisticsConstants.STATION_OUTBOUND_START; // 0
+    public static final int SLOT_OUTBOUND_COUNT = LogisticsConstants.STATION_OUTBOUND_SLOTS; // 27
+    public static final int SLOT_STORAGE_START = LogisticsConstants.STATION_STORAGE_START; // 27
+    public static final int SLOT_STORAGE_COUNT = LogisticsConstants.STATION_STORAGE_SLOTS; // 27
+    public static final int SLOT_CARGO_START = 0;
+    public static final int SLOT_CARGO_COUNT = LogisticsConstants.STATION_TOTAL_CARGO_SLOTS; // 54
+    public static final int SLOT_RF_CHIP = 54;
+    public static final int SLOT_DRONE_BAY_START = 55;
+    public static final int DRONE_BAY_COUNT = LogisticsConstants.CARGO_STATION_DRONE_BAYS; // 6
+    public static final int SLOT_BATTERY = 61;
+    public static final int SLOT_UPGRADE_START = 62;
+    public static final int TOTAL_SLOTS = LogisticsConstants.CARGO_STATION_MACHINE_SLOTS; // 66
+
+    private static final int LEGACY_TOTAL_SLOTS = 30;
+    private static final int LEGACY_CARGO_COUNT = 18;
+    private static final int LEGACY_SLOT_RF_CHIP = 18;
+    private static final int LEGACY_SLOT_DRONE_BAY_START = 19;
+    private static final int LEGACY_SLOT_BATTERY = 25;
+    private static final int LEGACY_SLOT_UPGRADE_START = 26;
+
+    /** Client-synced drone visual state per bay (0=empty, 1=standard, 2=heavy) for {@code CargoStationRenderer}. */
+    private final byte[] clientBayRenderKinds = new byte[DRONE_BAY_COUNT];
+
+    public CargoStationBlockEntity(BlockPos pos, BlockState state) {
+        super(TreraRegistries.CARGO_STATION_BE.get(), pos, state, TOTAL_SLOTS);
+    }
+
+    @Override
+    public StationType stationType() {
+        return StationType.CARGO_STATION;
+    }
+
+    @Override
+    public int cargoSlotCount() {
+        return SLOT_CARGO_COUNT;
+    }
+
+    @Override
+    protected int legacyTotalSlots() {
+        return LEGACY_TOTAL_SLOTS;
+    }
+
+    @Override
+    protected int remapLegacySlot(int legacySlot) {
+        if (legacySlot >= 0 && legacySlot < LEGACY_CARGO_COUNT) {
+            return SLOT_OUTBOUND_START + legacySlot;
+        }
+        if (legacySlot == LEGACY_SLOT_RF_CHIP) {
+            return SLOT_RF_CHIP;
+        }
+        if (legacySlot >= LEGACY_SLOT_DRONE_BAY_START
+                && legacySlot < LEGACY_SLOT_DRONE_BAY_START + DRONE_BAY_COUNT) {
+            return SLOT_DRONE_BAY_START + (legacySlot - LEGACY_SLOT_DRONE_BAY_START);
+        }
+        if (legacySlot == LEGACY_SLOT_BATTERY) {
+            return SLOT_BATTERY;
+        }
+        if (legacySlot >= LEGACY_SLOT_UPGRADE_START
+                && legacySlot < LEGACY_SLOT_UPGRADE_START + LogisticsConstants.MACHINE_UPGRADE_SLOTS) {
+            return SLOT_UPGRADE_START + (legacySlot - LEGACY_SLOT_UPGRADE_START);
+        }
+        return -1;
+    }
+
+    @Override
+    public int batterySlotIndex() {
+        return SLOT_BATTERY;
+    }
+
+    @Override
+    public int upgradeStartIndex() {
+        return SLOT_UPGRADE_START;
+    }
+
+    @Override
+    protected BooleanProperty activeProperty() {
+        return CargoStationBlock.ACTIVE;
+    }
+
+    /** Returns the installed {@link RfChipTier} in slot 18, or {@link RfChipTier#NONE}. */
+    public RfChipTier getRfChipTier() {
+        return RfChipTier.fromItemId(TreraCoords.itemId(this.items.get(SLOT_RF_CHIP)));
+    }
+
+    /**
+     * Returns the {@link VehicleKind} parked in {@code bayIndex} ({@code 0..5}),
+     * or {@code null} if that bay is empty. Works on both client (via synced bay array) and server.
+     */
+    @Nullable
+    public VehicleKind getBayDroneKind(int bayIndex) {
+        if (bayIndex < 0 || bayIndex >= DRONE_BAY_COUNT) {
+            return null;
+        }
+        if (this.level != null && this.level.isClientSide) {
+            return switch (this.clientBayRenderKinds[bayIndex]) {
+                case 1 -> VehicleKind.STANDARD_DRONE;
+                case 2 -> VehicleKind.HEAVY_DRONE;
+                default -> null;
+            };
+        }
+        return VehicleKind.fromItemId(TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bayIndex)))
+                .filter(VehicleKind::isDrone)
+                .orElse(null);
+    }
+
+    /** Computes the 6-bit mask of physically docked drones across bays {@code 0..5}. */
+    public int getDockedBayMask() {
+        int mask = 0;
+        for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
+            ItemStack stack = this.items.get(SLOT_DRONE_BAY_START + bay);
+            if (!stack.isEmpty() && isDroneItem(stack)) {
+                mask |= (1 << bay);
+            }
+        }
+        return mask;
+    }
+
+    /** Finds the first bay index ({@code 0..5}) containing a ready drone, or {@code -1} if none. */
+    public int findReadyDroneBay() {
+        for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
+            ItemStack stack = this.items.get(SLOT_DRONE_BAY_START + bay);
+            if (!stack.isEmpty() && isDroneItem(stack)) {
+                return bay;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Docks an arriving or returning drone into {@code preferredBay} if empty, else the first free
+     * bay {@code 0..5}, dropping the drone item on top of the station only if all 6 bays were filled manually.
+     */
+    public void dockReturnedDrone(ServerLevel level, VehicleKind kind, int preferredBay) {
+        ItemStack droneItem = new ItemStack(
+                kind == VehicleKind.HEAVY_DRONE
+                        ? TreraRegistries.HEAVY_TRANSPORT_DRONE_ITEM.get()
+                        : TreraRegistries.TRANSPORT_DRONE_ITEM.get()
+        );
+        int targetBay = -1;
+        if (preferredBay >= 0 && preferredBay < DRONE_BAY_COUNT
+                && this.items.get(SLOT_DRONE_BAY_START + preferredBay).isEmpty()) {
+            targetBay = preferredBay;
+        } else {
+            for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
+                if (this.items.get(SLOT_DRONE_BAY_START + bay).isEmpty()) {
+                    targetBay = bay;
+                    break;
+                }
+            }
+        }
+
+        if (targetBay >= 0) {
+            this.items.set(SLOT_DRONE_BAY_START + targetBay, droneItem);
+            syncBayStateAndVisuals(level);
+            setStatusKey("status.trera.docked");
+        } else {
+            Containers.dropItemStack(
+                    level,
+                    this.worldPosition.getX() + 0.5,
+                    this.worldPosition.getY() + 1.15,
+                    this.worldPosition.getZ() + 0.5,
+                    droneItem
+            );
+        }
+        this.dispatchCooldown = 25;
+        setChanged();
+    }
+
+    @Override
+    public void syncRegistry(ServerLevel level) {
+        BlockPos3i core = TreraCoords.toCore(this.worldPosition);
+        LogisticsLevelManager.stations(level).register(
+                core,
+                StationType.CARGO_STATION,
+                this.stationName,
+                null
+        );
+        LogisticsLevelManager.stations(level).setDockedBayMask(core, getDockedBayMask());
+        LogisticsLevelManager.data(level).setDirty();
+    }
+
+    private void syncBayStateAndVisuals(ServerLevel level) {
+        syncRegistry(level);
+        refreshClientBayBytes();
+        level.sendBlockUpdated(this.worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    private void refreshClientBayBytes() {
+        for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
+            String id = TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bay));
+            if (LogisticsConstants.TRANSPORT_DRONE_ID.equals(id)) {
+                this.clientBayRenderKinds[bay] = 1;
+            } else if (LogisticsConstants.HEAVY_TRANSPORT_DRONE_ID.equals(id)) {
+                this.clientBayRenderKinds[bay] = 2;
+            } else {
+                this.clientBayRenderKinds[bay] = 0;
+            }
+        }
+    }
+
+    @Override
+    protected void onSlotChanged(int slot) {
+        super.onSlotChanged(slot);
+        if (slot == SLOT_RF_CHIP && getRfChipTier().isInstalled()) {
+            this.dispatchCooldown = 0;
+        }
+        if (slot >= SLOT_DRONE_BAY_START && slot < SLOT_DRONE_BAY_START + DRONE_BAY_COUNT) {
+            if (!this.items.get(slot).isEmpty() && isDroneItem(this.items.get(slot))) {
+                this.dispatchCooldown = 0;
+            }
+            refreshClientBayBytes();
+            if (this.level instanceof ServerLevel serverLevel) {
+                syncBayStateAndVisuals(serverLevel);
+            }
+        }
+    }
+
+    @Override
+    protected int getSlotMaxStackSize(int slot, ItemStack stack) {
+        if (slot == SLOT_RF_CHIP || (slot >= SLOT_DRONE_BAY_START && slot < SLOT_DRONE_BAY_START + DRONE_BAY_COUNT)) {
+            return 1;
+        }
+        return super.getSlotMaxStackSize(slot, stack);
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot == SLOT_RF_CHIP) {
+            return RfChipTier.fromItemId(TreraCoords.itemId(stack)).isInstalled();
+        }
+        if (slot >= SLOT_DRONE_BAY_START && slot < SLOT_DRONE_BAY_START + DRONE_BAY_COUNT) {
+            if (!isDroneItem(stack)) {
+                return false;
+            }
+            if (this.level instanceof ServerLevel serverLevel) {
+                int bayIndex = slot - SLOT_DRONE_BAY_START;
+                if (LogisticsLevelManager.stations(serverLevel).isBayReserved(TreraCoords.toCore(this.worldPosition), bayIndex)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return super.canPlaceItem(slot, stack);
+    }
+
+    @Override
+    protected void tickStation(ServerLevel level, long gameTime, boolean redstoneTriggered) {
+        boolean active = isChunkLoaderActive()
+                || getRfChipTier().isInstalled()
+                || hasActiveDroneTransit(level);
+        setActiveBlockState(level, active);
+
+        if (redstoneTriggered && this.dispatchCooldown <= 0) {
+            if (!tryDispatch(level, false)) {
+                this.dispatchCooldown = 20;
+            }
+        }
+    }
+
+    @Override
+    public boolean tryDispatch(ServerLevel level, boolean manualTrigger) {
+        refreshUpgradesIfNeeded();
+        syncRegistry(level);
+
+        boolean triggered = manualTrigger
+                || this.upgrades.isRedstoneTriggered(level.hasNeighborSignal(this.worldPosition));
+        if (!triggered) {
+            setStatusKey(DispatchFailure.REDSTONE_INACTIVE.translationKey());
+            return false;
+        }
+
+        RfChipTier chip = getRfChipTier();
+        if (!chip.isInstalled()) {
+            setStatusKey(DispatchFailure.NO_RF_CHIP.translationKey());
+            return false;
+        }
+
+        int bay = findReadyDroneBay();
+        if (bay < 0) {
+            setStatusKey(DispatchFailure.NO_VEHICLE.translationKey());
+            return false;
+        }
+
+        VehicleKind kind = VehicleKind.fromItemId(TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bay)))
+                .orElse(VehicleKind.STANDARD_DRONE);
+
+        BlockPos3i originCore = TreraCoords.toCore(this.worldPosition);
+        BlockPos3i targetCore = this.targetPos == null ? null : TreraCoords.toCore(this.targetPos);
+
+        VirtualTransitEngine.DroneDispatchRequest request = new VirtualTransitEngine.DroneDispatchRequest(
+                null,
+                kind,
+                originCore,
+                bay,
+                targetCore,
+                this.autoReturn,
+                true,
+                chip,
+                this.upgrades,
+                this.storedEu,
+                getBatteryCount(),
+                this.energyPriority,
+                LogisticsLevelManager.heightSampler(level)
+        );
+
+        VirtualTransitEngine.DispatchResult result = LogisticsLevelManager.engine(level).dispatchDrone(request);
+        if (!result.isSuccess()) {
+            setStatusKey(result.failure().translationKey());
+            return false;
+        }
+
+        // Debit origin energy, consume drone from bay slot, load cargo up to drone capacity, and launch
+        debitPayment(result.payment());
+        this.items.set(SLOT_DRONE_BAY_START + bay, ItemStack.EMPTY);
+        syncBayStateAndVisuals(level);
+
+        SimpleContainer droneHold = new SimpleContainer(kind.cargoSlots());
+        loadOutgoingCargoInto(level, droneHold, kind.cargoSlots());
+        List<ItemStack> cargo = new ArrayList<>();
+        for (int i = 0; i < droneHold.getContainerSize(); i++) {
+            ItemStack stack = droneHold.getItem(i);
+            if (!stack.isEmpty()) {
+                cargo.add(stack.copy());
+            }
+        }
+        LogisticsLevelManager.bindDispatchedDrone(level, result.transit(), cargo);
+
+        this.dispatchCooldown = 20;
+        setStatusKey("status.trera.dispatched");
+        setActiveBlockState(level, true);
+        setChanged();
+        return true;
+    }
+
+    private boolean hasActiveDroneTransit(ServerLevel level) {
+        BlockPos3i core = TreraCoords.toCore(this.worldPosition);
+        for (TransitRecord rec : LogisticsLevelManager.activeTransits(level)) {
+            if (rec.vehicleKind().isDrone()
+                    && (rec.originPos().equals(core) || rec.targetPos().equals(core))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public S2CStationSyncPacket buildSyncPacket(ServerLevel level) {
+        refreshUpgradesIfNeeded();
+        RfChipTier chip = getRfChipTier();
+        int rfTierIndex = switch (chip) {
+            case TIER_1 -> 1;
+            case TIER_2 -> 2;
+            case TIER_3 -> 3;
+            default -> 0;
+        };
+        boolean droneReady = findReadyDroneBay() >= 0;
+
+        return new S2CStationSyncPacket(
+                this.worldPosition,
+                this.stationName,
+                this.targetPos != null,
+                this.targetPos == null ? BlockPos.ZERO : this.targetPos,
+                this.autoReturn,
+                this.energyPriority,
+                this.storedEu,
+                maxCapacityEu(),
+                this.upgrades.inputTier(),
+                this.upgrades.packetLimitEu(),
+                isChunkLoaderActive(),
+                droneReady,
+                false,
+                false,
+                rfTierIndex,
+                this.statusKey,
+                buildTargetSummaries(level)
+        );
+    }
+
+    // --- Client Roof Renderer Sync ---
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        refreshClientBayBytes();
+        tag.putByteArray("BayKinds", this.clientBayRenderKinds.clone());
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag) {
+        if (tag.contains("BayKinds")) {
+            byte[] incoming = tag.getByteArray("BayKinds");
+            for (int i = 0; i < DRONE_BAY_COUNT; i++) {
+                this.clientBayRenderKinds[i] = i < incoming.length ? incoming[i] : 0;
+            }
+        }
+    }
+
+    @Override
+    @Nullable
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
+        CompoundTag tag = pkt.getTag();
+        if (tag != null) {
+            handleUpdateTag(tag);
+        }
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        if (tag.contains("BayKinds")) {
+            handleUpdateTag(tag);
+        } else {
+            refreshClientBayBytes();
+        }
+    }
+
+    private static boolean isDroneItem(ItemStack stack) {
+        String id = TreraCoords.itemId(stack);
+        return LogisticsConstants.TRANSPORT_DRONE_ID.equals(id)
+                || LogisticsConstants.HEAVY_TRANSPORT_DRONE_ID.equals(id);
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return this.stationName.isBlank()
+                ? Component.translatable("container.trera.cargo_station")
+                : Component.literal(this.stationName);
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
+        return new CargoStationMenu(containerId, playerInventory, this);
+    }
+}

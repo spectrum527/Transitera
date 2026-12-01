@@ -4,7 +4,7 @@ plugins {
 }
 
 allprojects {
-    group = 'com.logisticscraft.lc2'
+    group = 'com.transitera.trera'
     version = rootProject.property('mod_version')
     repositories {
         mavenCentral()

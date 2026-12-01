@@ -4,7 +4,7 @@ license="GPL-3.0-only"
 
 [[mods]]
 modId="trera_qa"
-version="2.0.0"
+version="2.0.1"
 displayName="Transitera Forge 1.19.2 QA"
 description="Live dedicated-server end-to-end verification suite for Transitera on Forge 1.19.2."
 
@@ -25,13 +25,13 @@ side="BOTH"
 [[dependencies.trera_qa]]
 modId="mhera"
 mandatory=true
-versionRange="[2.0.0,)"
+versionRange="[2.0.1,)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.trera_qa]]
 modId="trera"
 mandatory=true
-versionRange="[2.0.0,)"
+versionRange="[2.0.1,)"
 ordering="AFTER"
 side="BOTH"

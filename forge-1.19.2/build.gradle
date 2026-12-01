@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle'
 }
 
-group = 'com.logisticscraft.lc2'
+group = 'com.transitera.trera'
 version = project.property('mod_version')
 base.archivesName = "trera-forge-${minecraft_version}"
 
@@ -48,7 +48,7 @@ minecraft {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    compileOnly fg.deobf("com.industrialage.ia2:mhera-forge-1.19.2:${mhera_version}")
+    compileOnly fg.deobf("com.machinera.mhera:mhera-forge-1.19.2:${mhera_version}")
     compileOnly(fg.deobf("maven.modrinth:the-one-probe:KCnKC3d7")) { transitive = false }
     compileOnly(fg.deobf("maven.modrinth:curios:uUAY30IE")) { transitive = false }
     compileOnly(fg.deobf("maven.modrinth:jade:kp0HjPre")) { transitive = false }

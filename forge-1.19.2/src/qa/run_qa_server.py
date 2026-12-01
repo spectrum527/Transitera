@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two-phase (write + cold-restart read) live Forge 1.19.2 dedicated server QA runner for LC2."""
+"""Two-phase (write + cold-restart read) live Forge 1.19.2 dedicated server QA runner for Transitera."""
 
 import argparse
 import hashlib
@@ -13,16 +13,16 @@ import sys
 import time
 
 
-MIXIN_OR_LC2_ERROR_PATTERNS = [
+MIXIN_OR_TRERA_ERROR_PATTERNS = [
     re.compile(r"MixinApplyError|InvalidMixinException|MixinTransformerError|MixinPrepareError", re.IGNORECASE),
-    re.compile(r"Critical injection failure.*(trera|lc2)", re.IGNORECASE),
-    re.compile(r"Failed to load mod.*(trera|lc2)", re.IGNORECASE),
-    re.compile(r"\[(trera|lc2)[^\]]*\]/\w*ERROR", re.IGNORECASE),
-    re.compile(r"ERROR.*com\.logisticscraft\.lc2", re.IGNORECASE),
+    re.compile(r"Critical injection failure.*trera", re.IGNORECASE),
+    re.compile(r"Failed to load mod.*trera", re.IGNORECASE),
+    re.compile(r"\[trera[^\]]*\]/\w*ERROR", re.IGNORECASE),
+    re.compile(r"ERROR.*com\.transitera\.trera", re.IGNORECASE),
     re.compile(r"ERROR.*CableBlockMixin", re.IGNORECASE),
     re.compile(r"ERROR.*ForgeGearMixin", re.IGNORECASE),
     re.compile(r"ERROR.*trera\.mixins\.json", re.IGNORECASE),
-    re.compile(r"\[LC2-QA\] FAIL", re.IGNORECASE),
+    re.compile(r"\[Transitera-QA\] FAIL", re.IGNORECASE),
     re.compile(r"Encountered an unexpected exception", re.IGNORECASE),
     re.compile(r"Crash report saved to", re.IGNORECASE),
     re.compile(r"java\.lang\.(NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|VerifyError|IncompatibleClassChangeError|AbstractMethodError)", re.IGNORECASE),
@@ -55,7 +55,7 @@ def scan_log_for_errors(log_path: Path) -> list:
     for lineno, line in enumerate(text.splitlines(), 1):
         if 'does not specify "minVersion" property' in line:
             continue
-        for pat in MIXIN_OR_LC2_ERROR_PATTERNS:
+        for pat in MIXIN_OR_TRERA_ERROR_PATTERNS:
             if pat.search(line):
                 errors.append(f"{log_path.name}:{lineno}: {line.strip()}")
                 break
@@ -63,9 +63,9 @@ def scan_log_for_errors(log_path: Path) -> list:
 
 
 def build_command(manifest: dict, phase: str) -> list:
-    jvm_args = [arg for arg in manifest["jvm"] if not arg.startswith("-Dlc2.qa.phase=")]
-    jvm_args.append(f"-Dlc2.qa.phase={phase}")
-    # Ensure sufficient heap for Forge + IC2 + LC2
+    jvm_args = [arg for arg in manifest["jvm"] if not arg.startswith("-Dtrera.qa.phase=")]
+    jvm_args.append(f"-Dtrera.qa.phase={phase}")
+    # Ensure sufficient heap for Forge + Machinera + Transitera
     if not any(arg.startswith("-Xmx") for arg in jvm_args):
         jvm_args.append("-Xmx2048M")
     return [
@@ -85,9 +85,9 @@ def run_phase(manifest: dict, run_dir: Path, phase: str, timeout_sec: int) -> tu
         env[str(k)] = str(v)
 
     console_log = run_dir / f"qa-{phase}-console.log"
-    print(f"\n[LC2-QA] === Starting Forge 1.19.2 Dedicated Server (phase={phase}) ===", flush=True)
-    print(f"[LC2-QA] Run dir: {run_dir}", flush=True)
-    print(f"[LC2-QA] MOD_CLASSES={env.get('MOD_CLASSES', '')}", flush=True)
+    print(f"\n[trera-qa] === Starting Forge 1.19.2 Dedicated Server (phase={phase}) ===", flush=True)
+    print(f"[trera-qa] Run dir: {run_dir}", flush=True)
+    print(f"[trera-qa] MOD_CLASSES={env.get('MOD_CLASSES', '')}", flush=True)
 
     start = time.monotonic()
     proc = subprocess.Popen(
@@ -111,11 +111,11 @@ def run_phase(manifest: dict, run_dir: Path, phase: str, timeout_sec: int) -> tu
                 out.flush()
                 stripped = line.rstrip("\r\n")
                 if (
-                    "[LC2-QA]" in stripped
+                    "[trera-qa]" in stripped
                     or "ERROR]" in stripped
                     or "FATAL]" in stripped
                     or "Mixin" in stripped
-                    or "LogisticsCraft" in stripped
+                    or "Transitera" in stripped
                     or "Exception" in stripped
                     or "Caused by:" in stripped
                     or "Done (" in stripped
@@ -131,7 +131,7 @@ def run_phase(manifest: dict, run_dir: Path, phase: str, timeout_sec: int) -> tu
             proc.wait()
 
     elapsed = time.monotonic() - start
-    print(f"[LC2-QA] === Phase '{phase}' exited rc={rc} in {elapsed:.1f}s ===", flush=True)
+    print(f"[trera-qa] === Phase '{phase}' exited rc={rc} in {elapsed:.1f}s ===", flush=True)
 
     latest_log = run_dir / "logs" / "latest.log"
     archived_log = run_dir / "logs" / f"{phase}-latest.log"
@@ -164,8 +164,8 @@ def prepare_run_directory(manifest: dict, run_dir: Path) -> None:
     mods_dir = run_dir / "mods"
     mods_dir.mkdir(parents=True, exist_ok=True)
 
-    shutil.copyfile(manifest["ic2ModJar"], mods_dir / Path(manifest["packagedIc2Jar"]).name)
-    shutil.copyfile(manifest["lc2ModJar"], mods_dir / Path(manifest["packagedLc2Jar"]).name)
+    shutil.copyfile(manifest["mheraModJar"], mods_dir / Path(manifest["packagedMheraJar"]).name)
+    shutil.copyfile(manifest["treraModJar"], mods_dir / Path(manifest["packagedTreraJar"]).name)
 
     (run_dir / "eula.txt").write_text("eula=true\n", encoding="utf-8")
     (run_dir / "server.properties").write_text(
@@ -209,14 +209,14 @@ def write_combined_report(
     overall_passed: bool,
 ) -> None:
     lines = [
-        "# LogisticsCraft 2 Forge 1.19.2 Live-Server QA Report",
+        "# Transitera 2 Forge 1.19.2 Live-Server QA Report",
         f"status={'PASSED' if overall_passed else 'FAILED'}",
         f"minecraft=1.19.2",
         f"forge=43.5.0",
-        f"packaged.ic2.jar={manifest['packagedIc2Jar']}",
-        f"packaged.ic2.sha256={sha256(Path(manifest['packagedIc2Jar']))}",
-        f"packaged.lc2.jar={manifest['packagedLc2Jar']}",
-        f"packaged.lc2.sha256={sha256(Path(manifest['packagedLc2Jar']))}",
+        f"packaged.mhera.jar={manifest['packagedMheraJar']}",
+        f"packaged.mhera.sha256={sha256(Path(manifest['packagedMheraJar']))}",
+        f"packaged.trera.jar={manifest['packagedTreraJar']}",
+        f"packaged.trera.sha256={sha256(Path(manifest['packagedTreraJar']))}",
         f"phase.write.exitCode={write_rc}",
         f"phase.write.status={write_props.get('status', 'MISSING')}",
         f"phase.write.passedChecks={write_props.get('passedChecks', '0')}",
@@ -286,28 +286,28 @@ def main() -> int:
     )
     shutil.copyfile(report_path, run_dir / "qa-report.properties")
 
-    print("\n[LC2-QA] ==============================================", flush=True)
-    print(f"[LC2-QA] Final Status: {'PASSED' if overall_passed else 'FAILED'}", flush=True)
+    print("\n[trera-qa] ==============================================", flush=True)
+    print(f"[trera-qa] Final Status: {'PASSED' if overall_passed else 'FAILED'}", flush=True)
     print(
-        f"[LC2-QA] Write Phase: rc={write_rc}, status={write_props.get('status', 'MISSING')}, "
+        f"[trera-qa] Write Phase: rc={write_rc}, status={write_props.get('status', 'MISSING')}, "
         f"passed={write_props.get('passedChecks', '0')}, failed={write_props.get('failedChecks', '?')}, "
         f"logErrors={len(write_errors)}",
         flush=True,
     )
     print(
-        f"[LC2-QA] Read  Phase: rc={read_rc}, status={read_props.get('status', 'MISSING')}, "
+        f"[trera-qa] Read  Phase: rc={read_rc}, status={read_props.get('status', 'MISSING')}, "
         f"passed={read_props.get('passedChecks', '0')}, failed={read_props.get('failedChecks', '?')}, "
         f"logErrors={len(read_errors)}",
         flush=True,
     )
-    print(f"[LC2-QA] Report: {report_path}", flush=True)
+    print(f"[trera-qa] Report: {report_path}", flush=True)
 
     if write_errors:
-        print("[LC2-QA] Write phase log errors:", flush=True)
+        print("[trera-qa] Write phase log errors:", flush=True)
         for err in write_errors[:30]:
             print(f"  - {err}", flush=True)
     if read_errors:
-        print("[LC2-QA] Read phase log errors:", flush=True)
+        print("[trera-qa] Read phase log errors:", flush=True)
         for err in read_errors[:30]:
             print(f"  - {err}", flush=True)
 
@@ -315,7 +315,7 @@ def main() -> int:
         for name in ("qa-write-failure.txt", "qa-read-failure.txt"):
             fp = run_dir / name
             if fp.is_file():
-                print(f"\n[LC2-QA] Contents of {fp}:", flush=True)
+                print(f"\n[trera-qa] Contents of {fp}:", flush=True)
                 print(fp.read_text(encoding="utf-8", errors="replace"), flush=True)
         return 1
     return 0
