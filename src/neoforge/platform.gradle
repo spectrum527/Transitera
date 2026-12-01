@@ -5,7 +5,7 @@ sourceSets.main.java.srcDir('../shared/src/main/java')
 def mheraVersion = rootProject.property('mhera_version')
 def mheraJar = rootProject.file(".mhera-deps/mhera-neoforge-${minecraftVersion}-${mheraVersion}.jar")
 if (!mheraJar.isFile()) {
-    throw new GradleException("Missing MHERA dependency JAR: ${mheraJar}")
+    throw new GradleException("Missing Machinera dependency JAR: ${mheraJar}")
 }
 
 dependencies {

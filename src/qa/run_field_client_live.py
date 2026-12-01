@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a real graphical Minecraft Client connected to a Dedicated Server for LC2 Phase 3 Field QA."""
+"""Run a real graphical Minecraft Client connected to a Dedicated Server for Transitera Phase 3 Field QA."""
 
 import argparse
 import json
@@ -58,11 +58,11 @@ class LiveSession:
         (self.server_dir / "mods").mkdir(parents=True)
         (self.client_dir / "mods").mkdir(parents=True)
 
-        lc2_jar = Path(self.manifest["lc2Jar"])
-        ic2_jar = Path(self.manifest["ic2Jar"])
+        trera_jar = Path(self.manifest["treraJar"])
+        mhera_jar = Path(self.manifest["mheraJar"])
         for side_dir in (self.server_dir, self.client_dir):
-            shutil.copy2(lc2_jar, side_dir / "mods" / lc2_jar.name)
-            shutil.copy2(ic2_jar, side_dir / "mods" / ic2_jar.name)
+            shutil.copy2(trera_jar, side_dir / "mods" / trera_jar.name)
+            shutil.copy2(mhera_jar, side_dir / "mods" / mhera_jar.name)
 
         (self.server_dir / "eula.txt").write_text("eula=true\n", encoding="utf-8")
         (self.server_dir / "server.properties").write_text(
@@ -111,7 +111,7 @@ class LiveSession:
         env.update(launch.get("environment", {}))
         jvm = list(launch["jvmArgs"])
         args = list(launch["args"])
-        extra_props = [f"-Dlc2.qa.clientHost={HOST}", f"-Dlc2.qa.clientPort={self.port}"]
+        extra_props = [f"-Dtrera.qa.clientHost={HOST}", f"-Dtrera.qa.clientPort={self.port}"]
         macos_first_thread = ["-XstartOnFirstThread"] if (role == "client" and sys.platform == "darwin") else []
         cmd = [
             launch["java"],
@@ -176,7 +176,7 @@ class LiveSession:
     def server_state(self) -> dict:
         state_file = self.server_dir / "server-state.json"
         before_mtime = state_file.stat().st_mtime_ns if state_file.is_file() else 0
-        self.server_cmd("lc2field dump_state")
+        self.server_cmd("trerafield dump_state")
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             if state_file.is_file() and state_file.stat().st_mtime_ns > before_mtime:
@@ -284,12 +284,12 @@ def scan_log_for_errors(log_path: Path, role: str) -> None:
             or "InvalidMixinException" in line
             or "MixinTransformerError" in line
             or "Critical injection failure" in line
-            or ("mixin" in lower and ("trera" in lower or "lc2" in lower) and "error" in lower)
+            or ("mixin" in lower and ("trera" in lower or "trera" in lower) and "error" in lower)
         )
         is_lc2_err = (
             ("/ERROR]" in line or "Exception" in line or "AssertionError" in line)
             and (
-                "com.logisticscraft.lc2" in line
+                "com.transitera.trera" in line
                 or "trera:" in line
                 or "trera.mixins.json" in line
                 or ("missing texture" in lower and "trera" in lower)
@@ -299,7 +299,7 @@ def scan_log_for_errors(log_path: Path, role: str) -> None:
         if is_mixin or is_lc2_err:
             bad.append(f"L{idx}: {line}")
     if bad:
-        raise AssertionError(f"LC2/Mixin errors in {role} log ({log_path}):\n" + "\n".join(bad[:20]))
+        raise AssertionError(f"Transitera/Mixin errors in {role} log ({log_path}):\n" + "\n".join(bad[:20]))
 
 
 def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
@@ -326,18 +326,18 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
         session.server_cmd("op TreraFieldTester")
         time.sleep(0.5)
 
-        # 2. Verify ALL LC2 sprites & textures baked/present (ZERO missing textures!)
+        # 2. Verify ALL Transitera sprites & textures baked/present (ZERO missing textures!)
         sprite_res = session.act("check_sprites")
         if not sprite_res.get("spritesOk"):
-            raise AssertionError(f"Missing LC2 sprites/resources: {sprite_res.get('missingSprites')}")
+            raise AssertionError(f"Missing Transitera sprites/resources: {sprite_res.get('missingSprites')}")
         report["checks"]["sprites_all_baked"] = {
             "checked": sprite_res["spritesChecked"],
             "missing": sprite_res["missingSprites"],
         }
         print(f"[{mc_version}] Sprites & textures OK ({sprite_res['spritesChecked']}/{sprite_res['spritesChecked']})", flush=True)
 
-        # 3. Scene 1: Outpost Harbor Panorama (Smart Port + Docked Boat + IC2 Cables + BatBox/Generators + Advanced Miner)
-        session.server_cmd("lc2field scene_harbor")
+        # 3. Scene 1: Outpost Harbor Panorama (Smart Port + Docked Boat + Machinera Cables + BatBox/Generators + Advanced Miner)
+        session.server_cmd("trerafield scene_harbor")
         time.sleep(2.2)
         session.act("camera", mode="first")
         session.act("clear_hud")
@@ -350,7 +350,7 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
 
         # 4. Real SmartPortScreen GUI Client <-> Server Test
         session.act("hide_gui", value=False)
-        session.server_cmd("lc2field prep_smart_port_gui")
+        session.server_cmd("trerafield prep_smart_port_gui")
         time.sleep(1.0)
         pa = site["portA"]
         session.act("right_click_block", x=pa["x"], y=pa["y"], z=pa["z"], face=site["waterDirA"])
@@ -415,7 +415,7 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
         session.wait_until("smart_port_closed", lambda s: s.get("screen") == "", timeout=15)
 
         # 5. Real CargoStationScreen GUI Client <-> Server Test
-        session.server_cmd("lc2field prep_cargo_station_gui")
+        session.server_cmd("trerafield prep_cargo_station_gui")
         time.sleep(1.2)
         hc = site["hillCargo"]
         session.act("right_click_block", x=hc["x"], y=hc["y"], z=hc["z"], face="south")
@@ -471,7 +471,7 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
         session.wait_until("cargo_station_closed", lambda s: s.get("screen") == "", timeout=15)
 
         # 6a. Real Player Boat Riding Test — Blocked while moving autonomously!
-        session.server_cmd("lc2field launch_boat_unmanned")
+        session.server_cmd("trerafield launch_boat_unmanned")
         moving_state = session.wait_until(
             "unmanned_boat_moving",
             lambda s: s.get("boatNearby") is True and s.get("boatAutonomous") is True,
@@ -492,7 +492,7 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
         print(f"[{mc_version}] Active-transit boarding blocked OK: '{blocked_state['lastOverlay']}'", flush=True)
 
         # 6b. Board docked boat BEFORE launch & physically ride across the natural river/bay!
-        session.server_cmd("lc2field prep_boat_ride")
+        session.server_cmd("trerafield prep_boat_ride")
         session.wait_until(
             "docked_boat_ready_for_boarding",
             lambda s: s.get("boatNearby") is True and s.get("boatAutonomous") is False and s.get("vehicle", "") == "",
@@ -512,7 +512,7 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
         time.sleep(0.3)
 
         # Trigger real redstone launch!
-        session.server_cmd("lc2field trigger_boat_redstone")
+        session.server_cmd("trerafield trigger_boat_redstone")
         mid_ride = session.wait_until(
             "player_riding_boat_mid_river",
             lambda s: s.get("vehicle") == "trera:electric_cargo_boat"
@@ -555,9 +555,9 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
         session.act("clear_hud")
         session.act("hide_gui", value=True)
         # Pre-load hillside chunks cleanly first, then launch drones & snap right as they climb into frame!
-        session.server_cmd("lc2field prep_cargo_station_gui")
+        session.server_cmd("trerafield prep_cargo_station_gui")
         time.sleep(1.0)
-        session.server_cmd("lc2field scene_drones")
+        session.server_cmd("trerafield scene_drones")
         drones_state = session.wait_until(
             "flying_drones_visible",
             lambda s: s.get("nearbyFlyingDrones", 0) >= 2,
@@ -572,7 +572,7 @@ def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
         print(f"[{mc_version}] Captured {shot5.name} (flyingDrones={drones_state['nearbyFlyingDrones']})", flush=True)
 
         # 8. Scene 6: Main Refining Base B (Smart Port + Cargo Station + Macerator + Electric Furnace + Steel Box)
-        session.server_cmd("lc2field scene_refinery")
+        session.server_cmd("trerafield scene_refinery")
         time.sleep(2.2)
         session.act("clear_hud")
         session.act("hide_gui", value=True)

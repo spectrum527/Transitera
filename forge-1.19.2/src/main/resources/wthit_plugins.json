@@ -1,8 +1,8 @@
 {
   "trera:comm_base_station": {
     "entrypoints": {
-      "common": "com.logisticscraft.lc2.forge.compat.Lc2WthitPlugin",
-      "client": "com.logisticscraft.lc2.forge.compat.Lc2WthitPlugin"
+      "common": "com.transitera.trera.forge.compat.TreraWthitPlugin",
+      "client": "com.transitera.trera.forge.compat.TreraWthitPlugin"
     },
     "side": "*",
     "required": [

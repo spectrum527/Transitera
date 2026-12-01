@@ -21,8 +21,8 @@
         {
           "type": "bullets",
           "items": [
-            "§eOutbound (Left, 27 slots)§r: Hoppers, pipes, and MHERA Pulling Upgrades insert only here. Departing boats and drones load from Outbound first before pulling extra cargo from adjacent containers. Vanilla redstone comparators read only Outbound, making stock-based launch circuits easy.",
-            "§bStorage (Right, 27 slots)§r: Arriving vehicles unload into adjacent containers first and place overflow into Storage. Hoppers, pipes, and MHERA Ejector Upgrades extract only from Storage.",
+            "§eOutbound (Left, 27 slots)§r: Hoppers, pipes, and Machinera Pulling Upgrades insert only here. Departing boats and drones load from Outbound first before pulling extra cargo from adjacent containers. Vanilla redstone comparators read only Outbound, making stock-based launch circuits easy.",
+            "§bStorage (Right, 27 slots)§r: Arriving vehicles unload into adjacent containers first and place overflow into Storage. Hoppers, pipes, and Machinera Ejector Upgrades extract only from Storage.",
             "§aOne-Click Swap (<->)§r: Click the center Swap button to atomically exchange all 27 Outbound slots with all 27 Storage slots for fast relaying or return shipments."
           ]
         },
@@ -30,7 +30,7 @@
           "type": "callout",
           "style": "tip",
           "title": "Adjacent Container Integration",
-          "text": "Stations interface directly with adjacent vanilla chests, double chests, barrels, shulker boxes, and MHERA storage boxes without dropping or deleting items on overflow."
+          "text": "Stations interface directly with adjacent vanilla chests, double chests, barrels, shulker boxes, and Machinera storage boxes without dropping or deleting items on overflow."
         }
       ]
     },
@@ -40,13 +40,13 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Stations accept both MHERA EU cables and Single-Use Batteries. Use the top-bar toggle to choose §eEU First§r or §eBat First§r. If the preferred source cannot cover the full trip cost, the station falls back to the other source in full—it §cnever splits§r a single launch cost across both."
+          "text": "Stations accept both Machinera EU cables and Single-Use Batteries. Use the top-bar toggle to choose §eEU First§r or §eBat First§r. If the preferred source cannot cover the full trip cost, the station falls back to the other source in full—it §cnever splits§r a single launch cost across both."
         },
         {
           "type": "table",
           "headers": ["Power Source", "Input Method", "Capacity / Limit", "Notes"],
           "rows": [
-            ["MHERA EU", "All 6 faces via cables", "14,400 EU (LV 32 EU/t base)", "Expandable with Transformer & Energy Storage upgrades"],
+            ["Machinera EU", "All 6 faces via cables", "14,400 EU (LV 32 EU/t base)", "Expandable with Transformer & Energy Storage upgrades"],
             ["Single-Use Battery", "Right battery slot", "mhera:single_use_battery only", "Ideal for off-grid outposts"]
           ]
         }
@@ -64,7 +64,7 @@
           "type": "bullets",
           "items": [
             "§bChunk Loading Upgrade§r: Drains §e2 EU/t§r while powered to force-load a §e3x3 chunk area§r around the station; releases chunks immediately if EU runs out or the upgrade is removed.",
-            "§bMHERA Upgrades§r: The 4 upgrade slots accept Transformer, Energy Storage (+10,000 EU each), Overclocker (higher transfer rate and up to +40% cruise speed), Ejector / Advanced Ejector, Pulling / Advanced Pulling, and Redstone Inverter upgrades."
+            "§bMachinera Upgrades§r: The 4 upgrade slots accept Transformer, Energy Storage (+10,000 EU each), Overclocker (higher transfer rate and up to +40% cruise speed), Ejector / Advanced Ejector, Pulling / Advanced Pulling, and Redstone Inverter upgrades."
           ]
         },
         {

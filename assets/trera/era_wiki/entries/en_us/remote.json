@@ -21,7 +21,7 @@
         },
         {
           "type": "table",
-          "headers": ["Parameter", "MHERA EU", "Forge / NeoForge Energy (FE)"],
+          "headers": ["Parameter", "Machinera EU", "Forge / NeoForge Energy (FE)"],
           "rows": [
             ["Conversion Rate", "1 EU", "4 FE"],
             ["6-Face Max Input", "LV 32 EU/t", "128 FE/t"],
@@ -53,7 +53,7 @@
           "items": [
             "§eBind & Unbind§r: §bRight-click§r any Communication Base Station with an §<item;trera:operation_terminal> to bind it (works even if unpowered or unattached; up to §e256§r bindings per terminal). §bSneak-right-click§r the base station or click × in the list to unbind.",
             "§eHotkey & Curios§r: Right-click air/other blocks or press §<key;key.trera.open_terminal> (default G) to open the unlimited-range, online-first station list for your current dimension. Can be equipped in Curios charm or belt slots.",
-            "§eDual Charging§r: Stores §e10,000 EU (40,000 FE)§r at LV 32 EU/t (128 FE/t) and recharges in MHERA BatBoxes, CESU, MFE, MFSU, ChargePads, BatPacks, and standard FE item chargers."
+            "§eDual Charging§r: Stores §e10,000 EU (40,000 FE)§r at LV 32 EU/t (128 FE/t) and recharges in Machinera BatBoxes, CESU, MFE, MFSU, ChargePads, BatPacks, and standard FE item chargers."
           ]
         },
         {

@@ -68,8 +68,8 @@ def draw_bevel_box(px, x0: int, y0: int, x1: int, y1: int, fill, tl, br, border=
     px[x0, y1] = fill
 
 
-def draw_ic2_casing(dark: bool = False) -> Image.Image:
-    """Create a crisp 16x16 IC2-inspired industrial steel machine block face."""
+def draw_industrial_casing(dark: bool = False) -> Image.Image:
+    """Create a crisp 16x16 industrial industrial steel machine block face."""
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
     px = im.load()
     if dark:
@@ -129,7 +129,7 @@ def draw_ic2_casing(dark: bool = False) -> Image.Image:
 # =============================================================================
 
 def make_smart_port_bottom() -> Image.Image:
-    im = draw_ic2_casing(dark=False)
+    im = draw_industrial_casing(dark=False)
     px = im.load()
     c_dk = rgba("#1C232D")
     c_sl = rgba("#303B4A")
@@ -154,7 +154,7 @@ def make_smart_port_bottom() -> Image.Image:
 
 
 def make_smart_port_top() -> Image.Image:
-    im = draw_ic2_casing(dark=False)
+    im = draw_industrial_casing(dark=False)
     px = im.load()
     c_dk = rgba("#1A222C")
     c_sl = rgba("#2B3544")
@@ -194,7 +194,7 @@ def make_smart_port_top() -> Image.Image:
 
 
 def make_smart_port_side() -> Image.Image:
-    im = draw_ic2_casing(dark=False)
+    im = draw_industrial_casing(dark=False)
     px = im.load()
     c_dk = rgba("#161C24")
     c_in = rgba("#26303D")
@@ -226,7 +226,7 @@ def make_smart_port_side() -> Image.Image:
 
 
 def make_smart_port_front(active: bool) -> Image.Image:
-    im = draw_ic2_casing(dark=False)
+    im = draw_industrial_casing(dark=False)
     px = im.load()
     c_dk = rgba("#131922")
     c_bay_d = rgba("#162B47")
@@ -286,7 +286,7 @@ def make_smart_port_front(active: bool) -> Image.Image:
 
 
 def make_cargo_station_bottom() -> Image.Image:
-    im = draw_ic2_casing(dark=True)
+    im = draw_industrial_casing(dark=True)
     px = im.load()
     c_dk = rgba("#131820")
     c_sl = rgba("#242D39")
@@ -312,7 +312,7 @@ def make_cargo_station_bottom() -> Image.Image:
 
 
 def make_cargo_station_top(active: bool) -> Image.Image:
-    im = draw_ic2_casing(dark=True)
+    im = draw_industrial_casing(dark=True)
     px = im.load()
     c_dk = rgba("#141A22")
     c_deck = rgba("#1E2631")
@@ -360,7 +360,7 @@ def make_cargo_station_top(active: bool) -> Image.Image:
 
 
 def make_cargo_station_side(active: bool) -> Image.Image:
-    im = draw_ic2_casing(dark=True)
+    im = draw_industrial_casing(dark=True)
     px = im.load()
     c_dk = rgba("#12171F")
     c_in = rgba("#1E2632")
@@ -404,7 +404,7 @@ def make_cargo_station_side(active: bool) -> Image.Image:
 
 def make_comm_base_station_base() -> Image.Image:
     """16x16 steel industrial base casing side/bottom with ventilation slits & rivets."""
-    im = draw_ic2_casing(dark=False)
+    im = draw_industrial_casing(dark=False)
     px = im.load()
     c_dk = rgba("#151B24")
     c_sl = rgba("#2C3747")
@@ -448,7 +448,7 @@ def make_comm_base_station_top() -> Image.Image:
     Outer ring (0..3, 12..15) renders on the pedestal top [0,9,0]..[16,9,16];
     inner socket (4..11, 4..11) renders 1:1 on the upper collar top [4,11,4]..[12,11,12].
     """
-    im = draw_ic2_casing(dark=False)
+    im = draw_industrial_casing(dark=False)
     px = im.load()
     c_dk = rgba("#141A22")
     c_sl = rgba("#26303E")
@@ -509,7 +509,7 @@ def make_comm_base_station_front(active: bool) -> Image.Image:
       - y=5..6 (x=4..11): upper transceiver collar sides [4,9,4]..[12,11,12]
       - y=7..15 (x=0..15): heavy base pedestal horizontal faces [0,0,0]..[16,9,16]
     """
-    im = draw_ic2_casing(dark=False)
+    im = draw_industrial_casing(dark=False)
     px = im.load()
     c_out = rgba("#151A22")
     c_hi = rgba("#A8B9CE")
@@ -724,7 +724,7 @@ def make_comm_base_station_antenna(active: bool) -> Image.Image:
 # =============================================================================
 
 def make_item_electric_cargo_boat() -> Image.Image:
-    # Combines IC2's electric boat silhouette & silver-steel + cobalt/cyan palette
+    # Combines electric boat silhouette & silver-steel + cobalt/cyan palette
     # with an unmistakable vanilla oak/iron-latched cargo chest mounted inside!
     grid = [
         "................",
@@ -750,7 +750,7 @@ def make_item_electric_cargo_boat() -> Image.Image:
         "L": rgba("#C8D6E2"),  # bright aluminum hull
         "H": rgba("#EBF2F7"),  # white specular
         "C": rgba("#4DE4F7"),  # electric cyan core/trim
-        "B": rgba("#2864B8"),  # IC2 electric cobalt blue stripe
+        "B": rgba("#2864B8"),  # electric cobalt blue stripe
         "M": rgba("#495B6E"),  # shaded metal
         "y": rgba("#F7C844"),  # amber beacon highlight
         "Y": rgba("#D98A1E"),  # amber beacon
@@ -814,7 +814,7 @@ def make_item_transport_drone() -> Image.Image:
         "R": rgba("#3B4756"),  # carbon rotor blade
         "r": rgba("#687A8F"),  # rotor sheen
         "C": rgba("#3CEEFF"),  # glowing cyan LED / rotor tips
-        "H": rgba("#E2ECF5"),  # bright IC2 light-steel
+        "H": rgba("#E2ECF5"),  # bright industrial light-steel
         "L": rgba("#AEC0D2"),  # light steel body
         "M": rgba("#6C7E93"),  # shaded steel
         "D": rgba("#323E4D"),  # dark chassis
@@ -872,7 +872,7 @@ def make_item_heavy_transport_drone() -> Image.Image:
 
 
 def make_item_rf_chip(tier: int) -> Image.Image:
-    # Progressive IC2-style RF transceiver microchips (Tier 1/2/3)
+    # Progressive industrial RF transceiver microchips (Tier 1/2/3)
     if tier == 1:
         # Tier I: Classic green PCB + copper pins + 1-arc RF wave
         grid = [
@@ -969,7 +969,7 @@ def make_item_rf_chip(tier: int) -> Image.Image:
 
 
 def make_item_chunk_loading_upgrade() -> Image.Image:
-    # Matches IC2 upgrade card silhouette (energy_storage / overclocker / remote_interface)
+    # Matches industrial upgrade card silhouette (energy_storage / overclocker / remote_interface)
     # with ender-teal LEDs & crisp luminous 3x3 chunk grid emblem inside!
     grid = [
         "..oooooooooooo..",
@@ -990,15 +990,15 @@ def make_item_chunk_loading_upgrade() -> Image.Image:
         "...oo..oo..oo...",
     ]
     pal = {
-        "o": rgba("#141922"),  # IC2 upgrade dark frame
-        "H": rgba("#D8E3EE"),  # IC2 brushed silver top/side rail
-        "M": rgba("#6E7D8F"),  # IC2 lower metallic bezel
+        "o": rgba("#141922"),  # industrial upgrade dark frame
+        "H": rgba("#D8E3EE"),  # brushed silver top/side rail
+        "M": rgba("#6E7D8F"),  # lower metallic bezel
         "E": rgba("#2AF0BE"),  # ender-teal corner LEDs
         "d": rgba("#0E151C"),  # dark interior screen / chunk grid lines
         "T": rgba("#1BC29A"),  # outer 8 loaded chunks (ender-teal)
         "C": rgba("#6BFFDF"),  # center anchor chunk
-        "G": rgba("#B87616"),  # IC2 gold connector pin top
-        "Y": rgba("#FFE87C"),  # IC2 gold connector pin highlight
+        "G": rgba("#B87616"),  # gold connector pin top
+        "Y": rgba("#FFE87C"),  # gold connector pin highlight
     }
     im = render_grid(grid, pal)
     px = im.load()
@@ -1015,7 +1015,7 @@ def make_item_chunk_loading_upgrade() -> Image.Image:
                 px[ox + 1, oy] = rgba("#1EC29B")
                 px[ox, oy + 1] = rgba("#18A684")
                 px[ox + 1, oy + 1] = rgba("#107D63")
-    # Silver side-rail shading to match IC2 energy_storage.png
+    # Silver side-rail shading to match Machinera energy_storage.png
     for y in range(2, 12):
         px[2, y] = rgba("#B8C6D6")
         px[13, y] = rgba("#8494A6")
@@ -1111,7 +1111,7 @@ def make_entity_electric_cargo_boat() -> Image.Image:
     im = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
     px = im.load()
 
-    # Palette (inspired by IC2 boat_electric.png steel + cobalt blue + cyan, plus oak cargo chest)
+    # Palette (inspired by Machinera boat_electric.png steel + cobalt blue + cyan, plus oak cargo chest)
     s_hi = rgba("#D4DFEA")
     s_lt = rgba("#BCC9D6")
     s_md = rgba("#9BAAB9")
@@ -1474,7 +1474,7 @@ def make_entity_drone(heavy: bool) -> Image.Image:
 # =============================================================================
 
 def _draw_slot(px, item_x: int, item_y: int, accent=None, bg=None, dk=None, lt=None, mid=None):
-    """Draw an authentic IC2 18x18 recessed inventory slot around (item_x, item_y)."""
+    """Draw an industrial 18x18 recessed inventory slot around (item_x, item_y)."""
     x0, y0, x1, y1 = item_x - 1, item_y - 1, item_x + 16, item_y + 16
     c_bg = bg if bg is not None else rgba("#8B9098")
     c_dk = dk if dk is not None else rgba("#373B42")
@@ -1514,7 +1514,7 @@ def _draw_watermark(px, item_x: int, item_y: int, pattern: list[str], col_hi, co
 
 
 def _draw_eu_bolt(px, x0: int, y0: int, lit: bool):
-    # 10x14 crisp IC2 lightning bolt
+    # 10x14 crisp EU lightning bolt
     bolt = [
         "....oo....",
         "...oBBoo..",
@@ -1660,7 +1660,7 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
     im = Image.new("RGBA", (512, 256), (0, 0, 0, 0))
     px = im.load()
 
-    # Authentic IC2 beveled grey panel (392x234 in top-left of 512x256 atlas)
+    # Industrial beveled grey panel (392x234 in top-left of 512x256 atlas)
     PW, PH = 392, 234
     c_out = rgba("#1E232B")
     c_hi = rgba("#F2F4F7")
@@ -1688,7 +1688,7 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
     # Inner subtle industrial horizontal grain
     for y in range(4, PH - 3, 2):
         hline(px, 3, PW - 4, y, c_bg2)
-    # IC2 corner rivets
+    # Industrial corner rivets
     for rx, ry in ((4, 4), (PW - 6, 4), (4, PH - 6), (PW - 6, PH - 6)):
         px[rx, ry] = rgba("#707680")
         px[rx + 1, ry + 1] = c_hi
@@ -2137,7 +2137,7 @@ def make_gui_operation_terminal() -> Image.Image:
     im = Image.new("RGBA", (512, 256), (0, 0, 0, 0))
     px = im.load()
 
-    # Exact IC2 beveled steel panel matching smart_port.png & cargo_station.png
+    # Beveled industrial steel panel matching smart_port.png & cargo_station.png
     PW, PH = 320, 224
     c_out = rgba("#1E232B")
     c_hi = rgba("#F2F4F7")
@@ -2464,7 +2464,7 @@ def generate_preview(out_path: Path, generated: dict[str, Image.Image]):
     sheet = Image.new("RGBA", (W, H), bg)
     draw = ImageDraw.Draw(sheet)
 
-    draw.text((20, 14), "LogisticsCraft2 (lc2) - Complete Original Asset Preview (Nearest-Neighbor)", fill=hdr_col)
+    draw.text((20, 14), "Transitera (trera) - Complete Original Asset Preview (Nearest-Neighbor)", fill=hdr_col)
 
     # Section 1: Blocks (4 rows of up to 5)
     y = 42
@@ -2540,7 +2540,7 @@ def generate_preview(out_path: Path, generated: dict[str, Image.Image]):
 
 
 def generate_gui_preview(out_path: Path, generated: dict[str, Image.Image]):
-    """Render a clean 2x nearest-neighbor preview PNG of all three 512x256 LC2 GUIs."""
+    """Render a clean 2x nearest-neighbor preview PNG of all three 512x256 Transitera GUIs."""
     bg = rgba("#151A22")
     card_bg = rgba("#222936")
     border = rgba("#47556B")
@@ -2555,26 +2555,26 @@ def generate_gui_preview(out_path: Path, generated: dict[str, Image.Image]):
 
     draw.text(
         (24, 14),
-        "LogisticsCraft2 (v1.2.0) - All GUI Atlases (512x256 @ 2x Nearest-Neighbor)",
+        "Transitera (v2.0.1) - All GUI Atlases (512x256 @ 2x Nearest-Neighbor)",
         fill=hdr_col,
     )
 
     entries = [
         (
             "gui/smart_port",
-            "Smart Port (assets/lc2/textures/gui/smart_port.png) - 512x256 -> 392x234 | 0..26 Outbound (Amber) | Swap | 27..53 Storage (Cyan)",
+            "Smart Port (assets/trera/textures/gui/smart_port.png) - 512x256 -> 392x234 | 0..26 Outbound (Amber) | Swap | 27..53 Storage (Cyan)",
             "Dynamic Sprites (u=396..444):\n- EU Fill (396,0 16x40)\n- EU Bolt (414,0 10x14)\n- Ready Badge (396,44 16x16)\n- Warn Badge (414,44 16x16)\n- Chunk Badge (396,64 16x16)\n- Swap Arrows (414,64 12x10)",
             792,
         ),
         (
             "gui/cargo_station",
-            "Cargo Station (assets/lc2/textures/gui/cargo_station.png) - 512x256 -> 392x234 | RF + 6 Drone Bays | 0..26 Outbound | Swap | 27..53 Storage",
+            "Cargo Station (assets/trera/textures/gui/cargo_station.png) - 512x256 -> 392x234 | RF + 6 Drone Bays | 0..26 Outbound | Swap | 27..53 Storage",
             "Dynamic Sprites (u=396..444):\n- EU Fill (396,0 16x40)\n- EU Bolt (414,0 10x14)\n- Ready Badge (396,44 16x16)\n- Warn Badge (414,44 16x16)\n- Chunk Badge (396,64 16x16)\n- Swap Arrows (414,64 12x10)",
             792,
         ),
         (
             "gui/operation_terminal",
-            "Operation Terminal (assets/lc2/textures/gui/operation_terminal.png) - 512x256 -> 320x224 | 6-Row Scrollable List + EU Mini-Bar",
+            "Operation Terminal (assets/trera/textures/gui/operation_terminal.png) - 512x256 -> 320x224 | 6-Row Scrollable List + EU Mini-Bar",
             "Dynamic Sprites (u=328..452):\n- Badges 14x14: Port(328,0) Cargo(344,0) Comm(360,0)\n- LEDs 8x8 @ v=18: Online/Warn/Off/Err\n- EU Fill 124x9: (328,30)\n- Unbind 10x10: (328,44)/(328,56)\n- Scroll Thumb 6x24: (344,44)\n- Connect/Eye 10x10: (358,44)/(370,44)",
             656,
         ),
@@ -2612,7 +2612,7 @@ def generate_v120_preview(out_path: Path, generated: dict[str, Image.Image]):
 
     draw.text(
         (20, 14),
-        "LogisticsCraft2 v1.2.0 - Comm Base Station & Operation Terminal Original Assets (CC BY-SA 4.0)",
+        "Transitera v2.0.1 - Comm Base Station & Operation Terminal Original Assets (CC BY-SA 4.0)",
         fill=hdr_col,
     )
 
@@ -2677,7 +2677,7 @@ def generate_v120_preview(out_path: Path, generated: dict[str, Image.Image]):
 
     # Row 3: Operation Terminal GUI Atlas @ 2x (1024x512)
     y += 128
-    draw.text((20, y), "OPERATION TERMINAL GUI ATLAS (assets/lc2/textures/gui/operation_terminal.png | 512x256 @ 2x)", fill=acc_col)
+    draw.text((20, y), "OPERATION TERMINAL GUI ATLAS (assets/trera/textures/gui/operation_terminal.png | 512x256 @ 2x)", fill=acc_col)
     y += 20
     cx, cy = 16, y
     draw.rectangle([cx, cy, cx + 1055, cy + 536], fill=card_bg, outline=border)
@@ -2705,7 +2705,7 @@ def generate_v120_preview(out_path: Path, generated: dict[str, Image.Image]):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate all LC2 pixel-art textures.")
+    parser = argparse.ArgumentParser(description="Generate all Transitera pixel-art textures.")
     parser.add_argument("--output", type=Path, default=TEX_ROOT, help="Output textures directory")
     parser.add_argument("--preview", type=Path, default=None, help="Optional zoomed full contact sheet PNG")
     parser.add_argument("--gui-preview", type=Path, default=None, help="Optional 2x GUI-only preview PNG")

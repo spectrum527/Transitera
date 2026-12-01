@@ -1,0 +1,87 @@
+package com.transitera.trera.compat;
+
+import com.transitera.trera.TreraRegistries;
+import com.transitera.trera.core.LogisticsConstants;
+import com.transitera.trera.item.OperationTerminalItem;
+import java.util.List;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * NeoForge 26.x JEI plugin adding ingredient info pages for all Transitera stations,
+ * vehicles, remote terminals, RF chips, and upgrades.
+ */
+@JeiPlugin
+public final class TreraJeiPlugin implements IModPlugin {
+
+    private static final Identifier PLUGIN_UID = Identifier.fromNamespaceAndPath(
+            LogisticsConstants.MOD_ID,
+            "jei_plugin"
+    );
+
+    @Override
+    public Identifier getPluginUid() {
+        return PLUGIN_UID;
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.SMART_PORT_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.smart_port")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.CARGO_STATION_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.cargo_station")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.COMM_BASE_STATION_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.comm_base_station")
+        );
+        registration.addIngredientInfo(
+                List.of(
+                        new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get()),
+                        OperationTerminalItem.createChargedStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get())
+                ),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.operation_terminal")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.ELECTRIC_CARGO_BOAT_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.electric_cargo_boat")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.TRANSPORT_DRONE_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.transport_drone")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.HEAVY_TRANSPORT_DRONE_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.heavy_transport_drone")
+        );
+        registration.addIngredientInfo(
+                List.of(
+                        new ItemStack(TreraRegistries.RF_CHIP_1_ITEM.get()),
+                        new ItemStack(TreraRegistries.RF_CHIP_2_ITEM.get()),
+                        new ItemStack(TreraRegistries.RF_CHIP_3_ITEM.get())
+                ),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.rf_chip")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.CHUNK_LOADING_UPGRADE_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.chunk_loading_upgrade")
+        );
+    }
+}

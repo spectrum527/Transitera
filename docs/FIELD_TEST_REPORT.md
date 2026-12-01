@@ -1,4 +1,4 @@
-# Transitera (`trera`) — Natural-World Client+Server & MHERA Production-Line Field Test Report (`v1.0.1`)
+# Transitera (`trera`) — Natural-World Client+Server & Machinera Production-Line Field Test Report (`v1.0.1`)
 
 ## 1. Verified Natural World Seed & Terrain
 
@@ -11,12 +11,12 @@
 
 ---
 
-## 2. End-to-End Automated MHERA Mining → Logistics → Refining Production Line
+## 2. End-to-End Automated Machinera Mining → Logistics → Refining Production Line
 
-Both NeoForge (`1.21.1`, `26.1.2`, `26.2`) and Forge `1.19.2` were tested end-to-end loading the exact packaged `ic2-*-1.0.5.jar` and `lc2-*-1.0.1.jar`:
+Both NeoForge (`1.21.1`, `26.1.2`, `26.2`) and Forge `1.19.2` were tested end-to-end loading the exact packaged `mhera-*-2.0.1.jar` and `trera-*-2.0.1.jar`:
 
 1. **Outpost A (Natural Shore A + Hillside)**:
-   - Real MHERA coal-fueled `mhera:generator` + `mhera:batbox` + `mhera:insulated_copper_cable` (visually connected via `CableBlockMixin` and delivering real EU).
+   - Real Machinera coal-fueled `mhera:generator` + `mhera:batbox` + `mhera:insulated_copper_cable` (visually connected via `CableBlockMixin` and delivering real EU).
    - Real **`mhera:advanced_miner`** (equipped with `mhera:advanced_scanner`) and **`mhera:miner`** (equipped with `mhera:diamond_drill`, `mhera:advanced_scanner`, `mhera:mining_pipe`) actively digging real natural underground ores from seed `20261121`.
    - Mined ores auto-ejected into Chest/Storage Box, driving vanilla **Redstone Comparators** (using our new `hasAnalogOutputSignal` / `getAnalogOutputSignal` support) to trigger both **Smart Port (`trera:smart_port`)** and **Cargo Station (`trera:cargo_station`)** automatically, with `trera:chunk_loading_upgrade` active.
 2. **Real Natural-World Transit**:

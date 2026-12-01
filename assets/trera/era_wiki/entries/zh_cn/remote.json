@@ -21,7 +21,7 @@
         },
         {
           "type": "table",
-          "headers": ["参数", "MHERA EU", "Forge / NeoForge Energy (FE)"],
+          "headers": ["参数", "机电纪元 EU", "Forge / NeoForge Energy (FE)"],
           "rows": [
             ["换算比例", "1 EU", "4 FE"],
             ["六面最高输入", "LV 32 EU/t", "128 FE/t"],
@@ -53,7 +53,7 @@
           "items": [
             "§e绑定与解绑§r：手持 §<item;trera:operation_terminal> §b右键§r 通讯基站即可绑定（未通电或未贴放站点也可预绑，单台最多绑定 §e256§r 座）；§b潜行右键§r 通讯基站或在终端列表点 × 即可解绑。",
             "§e打开快捷键§r：手持终端右键空气/其他方块，或直接按 §<key;key.trera.open_terminal>（默认 G）随时打开同维度不限距离的在线优先站点列表。支持放入 Curios 的护符（charm）或腰带（belt）饰品栏。",
-            "§e双生态充电§r：内置 §e10,000 EU（40,000 FE）§r 电池（LV 32 EU/t / 128 FE/t），既可在 MHERA 蓄电盒、CESU、MFE、MFSU、充电座与电池背包中充电，也兼容各类 FE 物品充电机。"
+            "§e双生态充电§r：内置 §e10,000 EU（40,000 FE）§r 电池（LV 32 EU/t / 128 FE/t），既可在机电纪元蓄电盒、CESU、MFE、MFSU、充电座与电池背包中充电，也兼容各类 FE 物品充电机。"
           ]
         },
         {
