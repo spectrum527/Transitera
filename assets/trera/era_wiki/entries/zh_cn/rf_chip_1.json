@@ -1,0 +1,67 @@
+{
+  "id": "rf_chip_1",
+  "category": "components",
+  "order": 10,
+  "title": "射频芯片 I",
+  "summary": "货运基站一级射频授权模块，解锁最大 256 格三维曼哈顿距离的无人机调度。",
+  "icon": "trera:rf_chip_1",
+  "tags": [
+    "trera",
+    "rf_chip_1",
+    "rf_chip",
+    "range",
+    "射频芯片",
+    "短程空运"
+  ],
+  "item_bindings": [
+    "trera:rf_chip_1"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "芯片参数与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:rf_chip_1> 是安装于 §<link;trera:cargo_station#overview;货运基站> 射频芯片槽（槽位 54）的基础无线电导航模块，允许向三维曼哈顿距离（`|dx| + |dy| + |dz|`）不超过 256 格的目标货运基站放飞无人机，同时也是合成 §<link;trera:rf_chip_2#overview;射频芯片 II> 的核心前置。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "技术参数",
+            "数值"
+          ],
+          "rows": [
+            [
+              "最大曼哈顿通讯距离",
+              "256 格"
+            ],
+            [
+              "运输无人机单程能耗 (≤ 256 格)",
+              "800 EU 或 1 节一次性电池"
+            ],
+            [
+              "重型运输无人机单程能耗 (≤ 256 格)",
+              "1,600 EU 或 2 节一次性电池"
+            ],
+            [
+              "单槽堆叠上限",
+              "1 枚（装入货运基站专用芯片槽）"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:rf_chip_1",
+          "title": "射频芯片 I 合成配方"
+        },
+        {
+          "type": "callout",
+          "style": "info",
+          "title": "自动返航时的目标站芯片要求",
+          "text": "起飞校验仅检查当前出发基站是否装有覆盖该距离的射频芯片；若航线只需单向投递，目标站无需安装芯片，若两端基站都需要主动发运货物，则两座基站均需安装对应等级的射频芯片。"
+        }
+      ]
+    }
+  ]
+}

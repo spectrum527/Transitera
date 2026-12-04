@@ -1,10 +1,10 @@
 {
   "id": "stations",
   "parent": "",
-  "order": 10,
-  "icon": "trera:smart_port",
+  "order": 20,
+  "icon": "trera:cargo_station",
   "title": {
-    "zh_cn": "站点基础",
-    "en_us": "Station Basics"
+    "zh_cn": "站点与基站",
+    "en_us": "Stations"
   }
 }

@@ -1,0 +1,89 @@
+{
+  "id": "smart_port",
+  "category": "stations",
+  "order": 10,
+  "title": "Smart Port",
+  "summary": "LV automated maritime dock for Electric Smart Cargo Boats, charging a flat 3,000 EU one-way or 6,000 EU round-trip.",
+  "icon": "trera:smart_port",
+  "tags": [
+    "trera",
+    "smart_port",
+    "port",
+    "boat",
+    "maritime",
+    "water"
+  ],
+  "item_bindings": [
+    "trera:smart_port"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The §<item;trera:smart_port> is an LV (32 EU/t) automated maritime dock that dispatches and receives §<link;trera:electric_cargo_boat#overview;Electric Smart Cargo Boats> across connected waterways in the same dimension. Its 59 internal slots comprise a 27-slot Outbound zone, a 27-slot Storage zone, 1 Single-Use Battery slot, and 4 machine upgrade slots."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Base EU input and buffer",
+              "LV (32 EU/t), 14,400 EU (expandable via Transformer and Energy Storage Upgrades)"
+            ],
+            [
+              "Battery slot",
+              "1 slot accepting mhera:single_use_battery (stack size up to 64)"
+            ],
+            [
+              "Cargo zones",
+              "27 Outbound slots (0 to 26) + 27 Storage slots (27 to 53)"
+            ],
+            [
+              "Upgrade slots",
+              "4 slots supporting Machinera machine upgrades and Chunk Loading Upgrade"
+            ],
+            [
+              "One-way dispatch cost",
+              "3,000 EU or 2 Single-Use Batteries (flat rate regardless of distance)"
+            ],
+            [
+              "Auto-Return round-trip cost",
+              "6,000 EU or 4 Single-Use Batteries (prepaid at the origin port on launch)"
+            ],
+            [
+              "Water berth detection radius",
+              "3.5 blocks around the port"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:smart_port",
+          "title": "Smart Port recipe"
+        }
+      ]
+    },
+    {
+      "id": "operation",
+      "title": "Waterway routing, launching, and integration",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Place a Smart Port along the water's edge at both ends of a route with the front face toward navigable water (rotatable with a Machinera §<link;mhera:wrench#overview;Wrench>), then right-click the port or adjacent water with an §<item;trera:electric_cargo_boat> to dock.",
+            "Save a station name in the GUI and select a same-dimension target port using the cycle arrows or X/Y/Z coordinates; the port runs A* water pathfinding (up to 64,000 nodes, including 1-block-wide canals) and displays Waterway Connected or Water Disconnected.",
+            "Click Launch Boat or apply a rising-edge redstone signal to dispatch; when Return: ON is enabled, the origin port prepays double energy at departure so the boat returns automatically after unloading.",
+            "Ice, slabs, or solid blocks in the surface channel break water connectivity, so cold-biome canals need lighting or overhead cover to prevent freezing.",
+            "When Monetera is installed, a §<link;mnera:cooperation_hub#overview;Village Cooperation Hub> and §<link;mnera:comm_terminal#overview;Commerce Comm Terminal> automatically detect nearby Smart Ports for village trade shipping."
+          ]
+        }
+      ]
+    }
+  ]
+}

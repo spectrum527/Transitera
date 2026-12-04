@@ -1,0 +1,82 @@
+{
+  "id": "electric_cargo_boat",
+  "category": "vehicles",
+  "order": 10,
+  "title": "Electric Smart Cargo Boat",
+  "summary": "54-slot autonomous electric cargo vessel cruising at 7.0 blocks/s base speed, with passenger riding and canal collision avoidance.",
+  "icon": "trera:electric_cargo_boat",
+  "tags": [
+    "trera",
+    "electric_cargo_boat",
+    "boat",
+    "maritime",
+    "vessel"
+  ],
+  "item_bindings": [
+    "trera:electric_cargo_boat"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The §<item;trera:electric_cargo_boat> upgrades a Machinera Electric Boat with wooden chests, a basic circuit, iron plates, and an electric motor to carry 54 stacks of cargo (Double Chest capacity) on autonomous routes between §<link;trera:smart_port#overview;Smart Ports>."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Cargo hold capacity",
+              "54 slots (Double Chest size)"
+            ],
+            [
+              "Base cruise speed",
+              "0.35 blocks/tick (7.0 blocks/s)"
+            ],
+            [
+              "Max overclocked speed (+40%)",
+              "0.49 blocks/tick (9.8 blocks/s, set by origin port Overclocker Upgrades)"
+            ],
+            [
+              "One-way / round-trip cost",
+              "3,000 EU (2 batteries) one-way; 6,000 EU (4 batteries) with Auto-Return"
+            ],
+            [
+              "Minimum headway spacing",
+              "3.0 blocks between boats"
+            ],
+            [
+              "Wide-channel starboard offset",
+              "0.75 blocks in waterways at least 3 blocks wide"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:electric_cargo_boat",
+          "title": "Electric Smart Cargo Boat recipe"
+        }
+      ]
+    },
+    {
+      "id": "navigation",
+      "title": "Docking, riding along, and waterway traffic control",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Right-click a Smart Port or place the boat in water within 3.5 blocks of the port to dock; while docked, sneak-right-click opens the 54-slot cargo hold and normal right-click boards the boat.",
+            "Players can board a docked boat before launch and trigger the port via redstone (or a second player) to ride along to the destination, dismounting at any time; boarding an already-moving autonomous boat is blocked.",
+            "In channels at least 3 blocks wide, opposing boats shift 0.75 blocks to starboard to pass each other; in narrow 1 to 2 block canals, lower-priority boats hold position, with a 40-tick deadlock escape timer if two vessels meet head-on."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "comm_base_station",
+  "category": "stations",
+  "order": 30,
+  "title": "通讯基站",
+  "summary": "支持 EU 与 FE 供电的远程网络中继方块，待机功耗 2 EU/t，最多接入 6 座紧邻物流站点。",
+  "icon": "trera:comm_base_station",
+  "tags": [
+    "trera",
+    "comm_base_station",
+    "remote",
+    "eu",
+    "fe",
+    "通讯基站",
+    "远程中继"
+  ],
+  "item_bindings": [
+    "trera:comm_base_station"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "设备规格与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:comm_base_station> 是无容器界面的无线电中继方块，紧贴 §<link;trera:smart_port#overview;智能港口> 或 §<link;trera:cargo_station#overview;货运基站> 的任意面放置后，可将该站点接入 §<link;trera:operation_terminal#overview;操作终端> 的同维度远程控制列表。基站同时支持机电纪元 EU 导线与 Forge / NeoForge Energy（FE）线缆供电，换算比例为 1 EU = 4 FE。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "技术参数",
+            "机电纪元 EU",
+            "Forge / NeoForge Energy (FE)"
+          ],
+          "rows": [
+            [
+              "能量换算关系",
+              "1 EU",
+              "4 FE"
+            ],
+            [
+              "最高输入速率",
+              "LV 32 EU/t",
+              "128 FE/t"
+            ],
+            [
+              "内部储能容量",
+              "4,000 EU",
+              "16,000 FE"
+            ],
+            [
+              "在线待机功耗",
+              "2 EU/t",
+              "8 FE/t"
+            ],
+            [
+              "单台最多关联站点数",
+              "6 座（上、下与四个水平相邻面）",
+              "6 座（需处于实体刻加载区块内）"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:comm_base_station",
+          "title": "通讯基站合成配方"
+        }
+      ]
+    },
+    {
+      "id": "binding",
+      "title": "终端绑定与状态探查",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "手持 §<item;trera:operation_terminal> 普通右键通讯基站即可写入绑定坐标（未通电时也可提前绑定），潜行右键即可解除绑定。",
+            "空手或手持其他物品右键通讯基站时，状态栏会直接显示在线或缺电状态、当前存储的 EU 与 FE 电量，以及六个相邻面上已识别的物流站点名称。",
+            "基站通电并维持每刻 2 EU（8 FE）待机消耗时，顶部信标灯常亮并处于在线状态；电量低于 2 EU 时立即离线，已建立的远程站点界面也会同步断开。"
+          ]
+        }
+      ]
+    }
+  ]
+}

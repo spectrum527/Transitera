@@ -1,0 +1,66 @@
+{
+  "id": "rf_chip_1",
+  "category": "components",
+  "order": 10,
+  "title": "RF Chip I",
+  "summary": "Tier I radio-frequency module for Cargo Stations, authorizing drone dispatches up to 256 blocks 3D Manhattan distance.",
+  "icon": "trera:rf_chip_1",
+  "tags": [
+    "trera",
+    "rf_chip_1",
+    "rf_chip",
+    "range",
+    "drone"
+  ],
+  "item_bindings": [
+    "trera:rf_chip_1"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:rf_chip_1> is the entry-level radio navigation module for a §<link;trera:cargo_station#overview;Cargo Station>'s RF Chip slot (slot 54). It authorizes drone launches to target Cargo Stations within a 3D Manhattan distance (`|dx| + |dy| + |dz|`) of 256 blocks, and upgrades into §<link;trera:rf_chip_2#overview;RF Chip II>."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Maximum 3D Manhattan range",
+              "256 blocks"
+            ],
+            [
+              "Transport Drone single-leg cost (<= 256m)",
+              "800 EU or 1 Single-Use Battery"
+            ],
+            [
+              "Heavy Transport Drone single-leg cost (<= 256m)",
+              "1,600 EU or 2 Single-Use Batteries"
+            ],
+            [
+              "Slot placement",
+              "Cargo Station RF Chip slot (1 chip)"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:rf_chip_1",
+          "title": "RF Chip I recipe"
+        },
+        {
+          "type": "callout",
+          "style": "info",
+          "title": "Origin vs destination chip placement",
+          "text": "RF range validation checks the chip installed in the dispatching Cargo Station; a receive-only destination (including Auto-Return turnaround) does not require its own RF Chip unless it also initiates independent outbound dispatches."
+        }
+      ]
+    }
+  ]
+}

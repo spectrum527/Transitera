@@ -1,0 +1,83 @@
+{
+  "id": "operation_terminal",
+  "category": "components",
+  "order": 50,
+  "title": "Operation Terminal",
+  "summary": "EU and FE rechargeable handheld controller that binds up to 256 Communication Base Stations for free remote configuration and 100 EU remote launches.",
+  "icon": "trera:operation_terminal",
+  "tags": [
+    "trera",
+    "operation_terminal",
+    "terminal",
+    "remote",
+    "curios"
+  ],
+  "item_bindings": [
+    "trera:operation_terminal"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The §<item;trera:operation_terminal> is a rechargeable handheld controller for managing bound §<link;trera:comm_base_station#overview;Communication Base Stations> and their adjacent stations from anywhere in the same dimension, either held in the inventory or worn in a Curios charm or belt slot. It recharges in Machinera §<link;mhera:batbox#overview;BatBoxes>, higher-tier EU storage blocks, chargepads, battery packs, and Forge or NeoForge FE chargers."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Battery capacity and tier",
+              "10,000 EU / 40,000 FE (LV Tier 1, max charge rate 32 EU/t = 128 FE/t)"
+            ],
+            [
+              "Maximum bound base stations",
+              "Up to 256 Communication Base Stations per terminal"
+            ],
+            [
+              "Viewing and configuration cost",
+              "0 EU (works even at 0 EU for inspecting cargo and editing settings)"
+            ],
+            [
+              "Remote launch energy cost",
+              "100 EU / 400 FE deducted only when a boat or drone actually launches (free in Creative)"
+            ],
+            [
+              "Activation controls",
+              "Right-click air or non-relay blocks, or press §<key;key.trera.open_terminal> (default G)"
+            ],
+            [
+              "Curios compatibility",
+              "Equippable in charm and belt slots"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:operation_terminal",
+          "title": "Operation Terminal recipe"
+        }
+      ]
+    },
+    {
+      "id": "remote_control",
+      "title": "Remote read-only screen and disconnect rules",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Right-click a §<link;trera:comm_base_station#overview;Communication Base Station> to bind it, and sneak-right-click the relay or click Unbind in the terminal list to remove it; the list supports searching by name, type, or coordinates and sorts online same-dimension stations to the top.",
+            "Clicking Connect opens the station GUI in Remote Read-Only mode with a Back button: cargo slots, battery slots, RF Chip slots, drone bays, and upgrade slots are read-only so items cannot be moved remotely.",
+            "All dispatch controls remain interactive remotely, including renaming the station, selecting target coordinates, toggling Auto-Return, switching EU First or Bat First, clicking the Swap button between Outbound and Storage, and triggering a manual launch.",
+            "An open remote session closes immediately with a status message if the player changes dimensions, the target chunk unloads, the Communication Base Station loses power or is broken, the station is no longer adjacent, or the terminal leaves the player's inventory and Curios slots."
+          ]
+        }
+      ]
+    }
+  ]
+}

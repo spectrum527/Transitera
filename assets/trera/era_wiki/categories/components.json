@@ -1,0 +1,10 @@
+{
+  "id": "components",
+  "parent": "",
+  "order": 40,
+  "icon": "trera:operation_terminal",
+  "title": {
+    "zh_cn": "芯片、升级与终端",
+    "en_us": "Chips, upgrades, and terminal"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "id": "chunk_loading_upgrade",
+  "category": "components",
+  "order": 40,
+  "title": "区块加载升级",
+  "summary": "强制加载所在方块周围 3×3 区块的升级模块，兼容物流纪元站点与经贸纪元村庄合作枢纽。",
+  "icon": "trera:chunk_loading_upgrade",
+  "tags": [
+    "trera",
+    "chunk_loading_upgrade",
+    "chunk",
+    "upgrade",
+    "区块加载升级",
+    "常加载"
+  ],
+  "item_bindings": [
+    "trera:chunk_loading_upgrade"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "模块参数与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:chunk_loading_upgrade> 由机电纪元 §<link;mhera:chunk_loader#overview;区块加载器> 与高级合金，配合高级电路板、绝缘金质导线及末影之眼合成，装入支持的机器升级槽后可强制保持以宿主区块为中心的 3×3 区块（共 9 个区块）处于实体刻加载状态。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "技术参数",
+            "数值 / 规则"
+          ],
+          "rows": [
+            [
+              "强制加载范围",
+              "以宿主区块为中心的 3×3 区块（半径 1 区块）"
+            ],
+            [
+              "智能港口 / 货运基站待机功耗",
+              "2 EU/t（仅从站点 EU 缓存扣除，不消耗一次性电池；多张升级不叠加耗电与范围）"
+            ],
+            [
+              "断电与移除行为",
+              "站点存储电量低于 2 EU、取下升级或拆除方块时立即释放区块加载票据"
+            ],
+            [
+              "经贸纪元合作枢纽兼容",
+              "可装入 mnera:cooperation_hub 的 2 个升级槽，无需供电即可维持周围 3×3 区块加载"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:chunk_loading_upgrade",
+          "title": "区块加载升级合成配方"
+        }
+      ]
+    },
+    {
+      "id": "hosts",
+      "title": "物流站点与村庄合作枢纽用法",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "在 §<link;trera:smart_port#overview;智能港口> 或 §<link;trera:cargo_station#overview;货运基站> 中安装后，即使无玩家在场，站点周围的红石发车电路、相邻容器管道与紧贴的 §<link;trera:comm_base_station#overview;通讯基站> 均会保持运行，方便玩家用 §<link;trera:operation_terminal#overview;操作终端> 随时远程连入。",
+            "安装经贸纪元后，将该升级放入 §<link;mnera:cooperation_hub#overview;村庄合作枢纽> 的升级槽，可在玩家远离村庄时继续维持合作枢纽与相邻管道、运输船及无人机的实体装卸交互，且重启服务端后自动恢复加载票据。"
+          ]
+        }
+      ]
+    }
+  ]
+}

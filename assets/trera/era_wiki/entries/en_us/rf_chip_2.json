@@ -1,0 +1,55 @@
+{
+  "id": "rf_chip_2",
+  "category": "components",
+  "order": 20,
+  "title": "RF Chip II",
+  "summary": "Tier II radio-frequency module for Cargo Stations, extending maximum drone dispatch range to 512 blocks 3D Manhattan distance.",
+  "icon": "trera:rf_chip_2",
+  "tags": [
+    "trera",
+    "rf_chip_2",
+    "rf_chip",
+    "range",
+    "drone"
+  ],
+  "item_bindings": [
+    "trera:rf_chip_2"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:rf_chip_2> upgrades §<link;trera:rf_chip_1#overview;RF Chip I> with insulated gold cables, advanced circuits, gold plates, and ender pearls, raising a §<link;trera:cargo_station#overview;Cargo Station>'s maximum dispatch range to 512 blocks (3D Manhattan distance). It is also an ingredient in §<link;trera:rf_chip_3#overview;RF Chip III>. Flight energy depends on actual distance instead of chip tier, so routes within 256 blocks still pay Band 1 rates."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Actual 3D Manhattan distance",
+            "Transport Drone single-leg cost",
+            "Heavy Transport Drone single-leg cost"
+          ],
+          "rows": [
+            [
+              "0 to 256 blocks",
+              "800 EU or 1 Single-Use Battery",
+              "1,600 EU or 2 Single-Use Batteries"
+            ],
+            [
+              "257 to 512 blocks",
+              "2,000 EU or 2 Single-Use Batteries",
+              "4,000 EU or 4 Single-Use Batteries"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:rf_chip_2",
+          "title": "RF Chip II recipe"
+        }
+      ]
+    }
+  ]
+}

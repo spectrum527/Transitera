@@ -1,0 +1,77 @@
+{
+  "id": "heavy_transport_drone",
+  "category": "vehicles",
+  "order": 30,
+  "title": "Heavy Transport Drone",
+  "summary": "36-slot armored cargo drone cruising at 10 blocks/s base speed, hauling 3x the cargo of a Transport Drone for 2x the energy.",
+  "icon": "trera:heavy_transport_drone",
+  "tags": [
+    "trera",
+    "heavy_transport_drone",
+    "drone",
+    "aviation",
+    "heavy"
+  ],
+  "item_bindings": [
+    "trera:heavy_transport_drone"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications, distance bands, and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The §<item;trera:heavy_transport_drone> upgrades a §<link;trera:transport_drone#overview;Transport Drone> with carbon rotor blades, an advanced circuit, wooden chests, advanced alloy plates, and an extra electric motor. It carries 36 cargo slots (triple the capacity of a standard drone) at twice the per-trip energy cost, cutting energy spent per stack hauled by one-third."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter / Manhattan distance band",
+            "Value / single-leg cost"
+          ],
+          "rows": [
+            [
+              "Cargo hold and item stack size",
+              "36 cargo slots; stacks to 1 in inventories and drone bays"
+            ],
+            [
+              "Base / max overclocked speed",
+              "0.50 blocks/tick (10.0 blocks/s) / 0.70 blocks/tick (14.0 blocks/s at +40%)"
+            ],
+            [
+              "Band 1 (0 to 256 blocks, RF Chip I+)",
+              "1,600 EU or 2 Single-Use Batteries"
+            ],
+            [
+              "Band 2 (257 to 512 blocks, RF Chip II+)",
+              "4,000 EU or 4 Single-Use Batteries"
+            ],
+            [
+              "Band 3 (513 to 1,024 blocks, RF Chip III)",
+              "14,000 EU or 10 Single-Use Batteries"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:heavy_transport_drone",
+          "title": "Heavy Transport Drone recipe"
+        }
+      ]
+    },
+    {
+      "id": "usage",
+      "title": "Full-load handling and buffer sizing",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Because 36 drone slots exceed a Cargo Station's 27-slot Outbound or Storage zone, install a §<link;mhera:pulling_upgrade#overview;Pulling Upgrade> at the origin station to fill the remaining 9 stacks from an adjacent chest on takeoff, and install an §<link;mhera:ejector_upgrade#overview;Ejector Upgrade> at the destination station so arriving loads push straight into adjacent storage without waiting for manual emptying.",
+            "A Band 3 flight (513 to 1,024 blocks) requires 14,000 EU, close to the base 14,400 EU station buffer; if the station also runs a §<link;trera:chunk_loading_upgrade#overview;Chunk Loading Upgrade> (2 EU/t standby), adding at least one §<link;mhera:energy_storage_upgrade#overview;Energy Storage Upgrade> (raising capacity to 24,400 EU) keeps a comfortable margin for immediate launches."
+          ]
+        }
+      ]
+    }
+  ]
+}

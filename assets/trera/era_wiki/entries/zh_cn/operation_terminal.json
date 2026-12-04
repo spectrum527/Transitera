@@ -1,0 +1,85 @@
+{
+  "id": "operation_terminal",
+  "category": "components",
+  "order": 50,
+  "title": "操作终端",
+  "summary": "支持 EU 与 FE 充电的同维度远程站点控制器，可绑定 256 座通讯基站，免费查看配置，远程发车每次消耗 100 EU。",
+  "icon": "trera:operation_terminal",
+  "tags": [
+    "trera",
+    "operation_terminal",
+    "terminal",
+    "remote",
+    "curios",
+    "操作终端",
+    "远程发车"
+  ],
+  "item_bindings": [
+    "trera:operation_terminal"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "终端规格与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:operation_terminal> 是用于同维度远程管理物流站点的便携式充电设备，支持手持使用或装备于 Curios 护符（charm）及腰带（belt）饰品栏。终端可在机电纪元 §<link;mhera:batbox#overview;储电箱>、充电座与电池背包中充电，也可放入各类 Forge / NeoForge Energy（FE）充电机补电。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "技术参数",
+            "数值 / 规则"
+          ],
+          "rows": [
+            [
+              "储能容量与充电等级",
+              "10,000 EU / 40,000 FE（LV 1 级，最高充电速率 32 EU/t = 128 FE/t）"
+            ],
+            [
+              "通讯基站绑定上限",
+              "单台终端最多保存 256 座通讯基站坐标"
+            ],
+            [
+              "列表查看与参数修改耗电",
+              "0 EU（空电状态仍可查看库存、改名、设目标、互换货区与切换开关）"
+            ],
+            [
+              "远程手动发车耗电",
+              "100 EU / 400 FE（仅在载具实际成功发船或放飞时扣除，失败或创造模式不扣电）"
+            ],
+            [
+              "打开方式与默认按键",
+              "手持右键空气/普通方块，或按 §<key;key.trera.open_terminal>（默认 G 键）"
+            ],
+            [
+              "饰品栏兼容",
+              "Curios API 的 charm 与 belt 栏位"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:operation_terminal",
+          "title": "操作终端合成配方"
+        }
+      ]
+    },
+    {
+      "id": "remote_control",
+      "title": "远程只读界面与断线保护",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "手持终端右键 §<link;trera:comm_base_station#overview;通讯基站> 完成绑定，潜行右键基站或在终端列表点击解绑按钮移除记录；打开列表后支持按站点名称、类型或坐标搜索，同维度在线站点自动排在列表顶部。",
+            "点击在线站点的连接按钮可打开远程站点界面（顶栏标注远程只读并提供返回列表按钮）：所有物品槽、电池槽、芯片槽、无人机槽与升级槽均为只读，禁止远程拿取或放入物品。",
+            "远程界面完整保留调度控制权，玩家可修改站点名称、切换目标站点、开关自动返航、切换 EU优先 或 电池优先、点击中央互换按钮对调待发货区与存储区，以及点击发车按钮远程发船或放飞无人机。",
+            "远程连接期间，若玩家切换维度、目标区块卸载、通讯基站断电或被拆、站点与基站不再相邻，或终端移出背包与饰品栏，界面会立即安全关闭并提示具体断开原因。"
+          ]
+        }
+      ]
+    }
+  ]
+}

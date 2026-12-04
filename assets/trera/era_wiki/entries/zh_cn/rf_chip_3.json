@@ -1,0 +1,61 @@
+{
+  "id": "rf_chip_3",
+  "category": "components",
+  "order": 30,
+  "title": "射频芯片 III",
+  "summary": "货运基站三级射频授权模块，解锁最高 1,024 格三维曼哈顿距离的远程无人机航线。",
+  "icon": "trera:rf_chip_3",
+  "tags": [
+    "trera",
+    "rf_chip_3",
+    "rf_chip",
+    "range",
+    "射频芯片",
+    "远程空运"
+  ],
+  "item_bindings": [
+    "trera:rf_chip_3"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "芯片参数与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:rf_chip_3> 由 §<link;trera:rf_chip_2#overview;射频芯片 II> 结合玻璃纤维导线与高级电路板，外加碳板和兰波顿水晶制成，可将 §<link;trera:cargo_station#overview;货运基站> 的无人机航程扩展至上限 1,024 格（三维曼哈顿距离），适合连接矿区前哨站、远距离合作村庄与主基地。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "实际曼哈顿距离",
+            "运输无人机单程能耗",
+            "重型运输无人机单程能耗"
+          ],
+          "rows": [
+            [
+              "0 至 256 格",
+              "800 EU 或 1 节一次性电池",
+              "1,600 EU 或 2 节一次性电池"
+            ],
+            [
+              "257 至 512 格",
+              "2,000 EU 或 2 节一次性电池",
+              "4,000 EU 或 4 节一次性电池"
+            ],
+            [
+              "513 至 1,024 格",
+              "7,000 EU 或 5 节一次性电池",
+              "14,000 EU 或 10 节一次性电池"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:rf_chip_3",
+          "title": "射频芯片 III 合成配方"
+        }
+      ]
+    }
+  ]
+}

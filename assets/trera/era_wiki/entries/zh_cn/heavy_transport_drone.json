@@ -1,0 +1,78 @@
+{
+  "id": "heavy_transport_drone",
+  "category": "vehicles",
+  "order": 30,
+  "title": "重型运输无人机",
+  "summary": "36 格货舱装甲货运无人机，基础巡航速度 10 格/秒，以 2 倍单程能耗运送 3 倍于标准无人机的货量。",
+  "icon": "trera:heavy_transport_drone",
+  "tags": [
+    "trera",
+    "heavy_transport_drone",
+    "drone",
+    "aviation",
+    "重型运输无人机",
+    "重型无人机"
+  ],
+  "item_bindings": [
+    "trera:heavy_transport_drone"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "载具规格、分档能耗与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:heavy_transport_drone> 由 §<link;trera:transport_drone#overview;运输无人机> 换装碳纤维转子叶片、高级电路板与高级合金装甲升级而成。其货舱容量扩充至 36 格（为标准无人机的 3 倍），单程能耗倍率为标准无人机的 2 倍，单位格位运输能耗降低三分之一。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "参数 / 曼哈顿距离档位",
+            "数值 / 单程消耗"
+          ],
+          "rows": [
+            [
+              "货舱容量与堆叠上限",
+              "36 格货舱，物品栏与停机位单格堆叠上限 1 架"
+            ],
+            [
+              "基础 / 满超频巡航速度",
+              "0.50 格/tick（10.0 格/秒）/ 满超频 +40% 时 0.70 格/tick（14.0 格/秒）"
+            ],
+            [
+              "近程档（0 至 256 格，射频芯片 I+）",
+              "1,600 EU 或 2 节一次性电池"
+            ],
+            [
+              "中程档（257 至 512 格，射频芯片 II+）",
+              "4,000 EU 或 4 节一次性电池"
+            ],
+            [
+              "远程档（513 至 1,024 格，射频芯片 III）",
+              "14,000 EU 或 10 节一次性电池"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:heavy_transport_drone",
+          "title": "重型运输无人机合成配方"
+        }
+      ]
+    },
+    {
+      "id": "usage",
+      "title": "满仓装卸与供电配置要点",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "重型无人机货舱（36 格）大于货运基站单侧待发货区或存储区（27 格）：在起点站加装 §<link;mhera:pulling_upgrade#overview;抽入升级> 可在发车时从相邻箱体补足其余 9 格舱位，在终点站加装 §<link;mhera:ejector_upgrade#overview;弹出升级> 可在卸货瞬间将超出 27 格的货物直接推入相邻容器。",
+            "远程档（513 至 1,024 格）单程耗电 14,000 EU，接近货运基站默认 14,400 EU 缓存上限；若站点同时装有持续耗电 2 EU/t 的 §<link;trera:chunk_loading_upgrade#overview;区块加载升级>，建议至少加装 1 张机电纪元 §<link;mhera:energy_storage_upgrade#overview;储能升级>（缓存提升至 24,400 EU），确保缓存随时够付单程电费。"
+          ]
+        }
+      ]
+    }
+  ]
+}

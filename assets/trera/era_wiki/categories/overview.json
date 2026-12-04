@@ -1,0 +1,10 @@
+{
+  "id": "overview",
+  "parent": "",
+  "order": 10,
+  "icon": "trera:smart_port",
+  "title": {
+    "zh_cn": "系统总览",
+    "en_us": "Overview"
+  }
+}

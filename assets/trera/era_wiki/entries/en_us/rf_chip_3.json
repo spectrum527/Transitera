@@ -1,0 +1,60 @@
+{
+  "id": "rf_chip_3",
+  "category": "components",
+  "order": 30,
+  "title": "RF Chip III",
+  "summary": "Tier III radio-frequency module for Cargo Stations, unlocking the maximum 1,024-block 3D Manhattan drone range.",
+  "icon": "trera:rf_chip_3",
+  "tags": [
+    "trera",
+    "rf_chip_3",
+    "rf_chip",
+    "range",
+    "drone"
+  ],
+  "item_bindings": [
+    "trera:rf_chip_3"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:rf_chip_3> upgrades §<link;trera:rf_chip_2#overview;RF Chip II> with glass fibre cables, advanced circuits, carbon plates, and lapotron crystals, unlocking the full 1,024-block 3D Manhattan range on a §<link;trera:cargo_station#overview;Cargo Station> for long-haul links between remote mining outposts, partnered villages, and main factories."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Actual 3D Manhattan distance",
+            "Transport Drone single-leg cost",
+            "Heavy Transport Drone single-leg cost"
+          ],
+          "rows": [
+            [
+              "0 to 256 blocks",
+              "800 EU or 1 Single-Use Battery",
+              "1,600 EU or 2 Single-Use Batteries"
+            ],
+            [
+              "257 to 512 blocks",
+              "2,000 EU or 2 Single-Use Batteries",
+              "4,000 EU or 4 Single-Use Batteries"
+            ],
+            [
+              "513 to 1,024 blocks",
+              "7,000 EU or 5 Single-Use Batteries",
+              "14,000 EU or 10 Single-Use Batteries"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:rf_chip_3",
+          "title": "RF Chip III recipe"
+        }
+      ]
+    }
+  ]
+}
