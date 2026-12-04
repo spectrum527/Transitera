@@ -1,0 +1,10 @@
+{
+  "id": "vehicles",
+  "parent": "",
+  "order": 30,
+  "icon": "trera:electric_cargo_boat",
+  "title": {
+    "zh_cn": "运输载具",
+    "en_us": "Vehicles"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "cargo_station",
+  "category": "stations",
+  "order": 20,
+  "title": "Cargo Station",
+  "summary": "LV aerial drone hub with 6 landing bays and an RF Chip slot for dispatches up to 1,024 blocks Manhattan distance.",
+  "icon": "trera:cargo_station",
+  "tags": [
+    "trera",
+    "cargo_station",
+    "drone",
+    "aviation",
+    "rf_chip"
+  ],
+  "item_bindings": [
+    "trera:cargo_station"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The §<item;trera:cargo_station> is an LV (32 EU/t) aerial logistics hub with 6 roof-rendered landing bays for §<link;trera:transport_drone#overview;Transport Drones> and §<link;trera:heavy_transport_drone#overview;Heavy Transport Drones>. Its 66 internal slots hold 27 Outbound slots, 27 Storage slots, 1 RF Chip slot, 6 Drone Landing Bay slots, 1 Single-Use Battery slot, and 4 machine upgrade slots."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Base EU input and buffer",
+              "LV (32 EU/t), 14,400 EU (expandable via Transformer and Energy Storage Upgrades)"
+            ],
+            [
+              "RF Chip slot",
+              "1 slot (index 54); requires RF Chip I, II, or III to authorize launch"
+            ],
+            [
+              "Drone landing bays",
+              "6 bays (indices 55 to 60), 1 Transport or Heavy Transport Drone per bay"
+            ],
+            [
+              "Battery and upgrade slots",
+              "1 Single-Use Battery slot (index 61) + 4 upgrade slots (indices 62 to 65)"
+            ],
+            [
+              "Dispatch range limit",
+              "256 / 512 / 1,024 blocks 3D Manhattan distance by RF Chip tier"
+            ],
+            [
+              "Auto-Return billing",
+              "Origin pays outbound flight; destination Cargo Station pays return flight separately"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:cargo_station",
+          "title": "Cargo Station recipe"
+        }
+      ]
+    },
+    {
+      "id": "operation",
+      "title": "Bay reservation and target-paid return flights",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Keep clear vertical sky access above both origin and destination Cargo Stations, install §<link;trera:rf_chip_1#overview;RF Chip I>, §<link;trera:rf_chip_2#overview;RF Chip II>, or §<link;trera:rf_chip_3#overview;RF Chip III>, and load drones into the 6 bay slots.",
+            "Before takeoff, the dispatcher reserves an open bay at the target Cargo Station; if all 6 target bays are already occupied or reserved by inbound drones, launch waits with a Bays Full (6/6) status.",
+            "Unlike Smart Ports, drone Auto-Return does not double origin energy cost: the origin station pays for the outbound leg, and the destination Cargo Station pays for the return leg after unloading.",
+            "If the destination station lacks EU or batteries, or if all 6 bays at the origin station are full, the returning drone waits in its destination bay and launches automatically once power and bay space become available.",
+            "When Monetera is installed, nearby Cargo Stations appear in the §<link;mnera:cooperation_hub#overview;Village Cooperation Hub> and §<link;mnera:comm_terminal#overview;Commerce Comm Terminal> logistics scanner."
+          ]
+        }
+      ]
+    }
+  ]
+}

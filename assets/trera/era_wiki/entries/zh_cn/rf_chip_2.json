@@ -1,0 +1,56 @@
+{
+  "id": "rf_chip_2",
+  "category": "components",
+  "order": 20,
+  "title": "射频芯片 II",
+  "summary": "货运基站二级射频授权模块，将无人机最大调度距离提升至 512 格（三维曼哈顿距离）。",
+  "icon": "trera:rf_chip_2",
+  "tags": [
+    "trera",
+    "rf_chip_2",
+    "rf_chip",
+    "range",
+    "射频芯片",
+    "中程空运"
+  ],
+  "item_bindings": [
+    "trera:rf_chip_2"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "芯片参数与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:rf_chip_2> 由 §<link;trera:rf_chip_1#overview;射频芯片 I> 搭配绝缘金质导线与高级电路板，外加金板和末影珍珠升级制成，可将 §<link;trera:cargo_station#overview;货运基站> 的最大无人机调度距离扩展至 512 格，并可进一步升级为 §<link;trera:rf_chip_3#overview;射频芯片 III>。能耗按实际距离分档计算，安装二级芯片飞往 256 格以内的站点仍按第一档（800 / 1,600 EU）扣费。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "实际曼哈顿距离",
+            "运输无人机单程能耗",
+            "重型运输无人机单程能耗"
+          ],
+          "rows": [
+            [
+              "0 至 256 格",
+              "800 EU 或 1 节一次性电池",
+              "1,600 EU 或 2 节一次性电池"
+            ],
+            [
+              "257 至 512 格",
+              "2,000 EU 或 2 节一次性电池",
+              "4,000 EU 或 4 节一次性电池"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:rf_chip_2",
+          "title": "射频芯片 II 合成配方"
+        }
+      ]
+    }
+  ]
+}

@@ -9,8 +9,8 @@
     "en_us": "Transitera"
   },
   "subtitle": {
-    "zh_cn": "跨区块水运与无人机空运，以及远程调度指南",
-    "en_us": "Autonomous cargo boats, transport drones, and remote dispatch"
+    "zh_cn": "电动货运船只与运输无人机，以及同维度远程站点调度",
+    "en_us": "Autonomous cargo boats, transport drones, and remote station dispatch"
   },
-  "landing_entry": "trera:stations"
+  "landing_entry": "trera:overview"
 }

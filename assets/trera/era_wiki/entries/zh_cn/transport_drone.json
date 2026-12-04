@@ -1,0 +1,79 @@
+{
+  "id": "transport_drone",
+  "category": "vehicles",
+  "order": 20,
+  "title": "运输无人机",
+  "summary": "12 格货舱轻型高速货运无人机，基础巡航速度 16 格/秒，单程能耗按距离分 800 / 2,000 / 7,000 EU 三档。",
+  "icon": "trera:transport_drone",
+  "tags": [
+    "trera",
+    "transport_drone",
+    "drone",
+    "aviation",
+    "运输无人机",
+    "轻型无人机"
+  ],
+  "item_bindings": [
+    "trera:transport_drone"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "载具规格、分档能耗与合成",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "§<item;trera:transport_drone> 是部署于 §<link;trera:cargo_station#overview;货运基站> 停机位的标准轻型货运无人机，具备 12 格货舱与 16 格/秒的高巡航速度，适合高频次、中小批量的跨地形快速补给，同时也是合成 §<link;trera:heavy_transport_drone#overview;重型运输无人机> 的前置机体。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "参数 / 曼哈顿距离档位",
+            "数值 / 单程消耗"
+          ],
+          "rows": [
+            [
+              "货舱容量与堆叠上限",
+              "12 格货舱，物品栏与停机位单格堆叠上限 1 架"
+            ],
+            [
+              "基础 / 满超频巡航速度",
+              "0.80 格/tick（16.0 格/秒）/ 满超频 +40% 时 1.12 格/tick（22.4 格/秒）"
+            ],
+            [
+              "近程档（0 至 256 格，射频芯片 I+）",
+              "800 EU 或 1 节一次性电池"
+            ],
+            [
+              "中程档（257 至 512 格，射频芯片 II+）",
+              "2,000 EU 或 2 节一次性电池"
+            ],
+            [
+              "远程档（513 至 1,024 格，射频芯片 III）",
+              "7,000 EU 或 5 节一次性电池"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:transport_drone",
+          "title": "运输无人机合成配方"
+        }
+      ]
+    },
+    {
+      "id": "airspace",
+      "title": "分层巡航走廊与空中避撞",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "起飞后无人机先垂直爬升至巡航高度（高于起终点与沿途最高障碍物至少 16 格），再沿水平航线平飞至目标货运基站上空垂直降落。",
+            "空域路由器将并发航线分配至 6 层高度走廊（层间步进 3 格），反向航向额外错开 4 格高度，避免对头航线同层相遇。",
+            "两架无人机三维间距缩小至 3.5 格以内时，低优先级无人机会临时抬升 3 格高度完成避让。"
+          ]
+        }
+      ]
+    }
+  ]
+}

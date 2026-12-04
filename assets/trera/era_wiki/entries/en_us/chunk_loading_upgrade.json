@@ -1,0 +1,73 @@
+{
+  "id": "chunk_loading_upgrade",
+  "category": "components",
+  "order": 40,
+  "title": "Chunk Loading Upgrade",
+  "summary": "Machine upgrade module that force-loads a 3x3 chunk area around Smart Ports, Cargo Stations, and Monetera Cooperation Hubs.",
+  "icon": "trera:chunk_loading_upgrade",
+  "tags": [
+    "trera",
+    "chunk_loading_upgrade",
+    "chunk",
+    "upgrade",
+    "mnera"
+  ],
+  "item_bindings": [
+    "trera:chunk_loading_upgrade"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The §<item;trera:chunk_loading_upgrade> combines a Machinera §<link;mhera:chunk_loader#overview;Chunk Loader>, advanced alloy plates, advanced circuits, an insulated gold cable, and an eye of ender into a slot-installable module that keeps a 3x3 chunk area (9 chunks) centered on the host block entity-ticking."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Force-loaded area",
+              "3x3 chunks centered on the host block (chunk radius 1)"
+            ],
+            [
+              "Smart Port / Cargo Station drain",
+              "2 EU/t from the EU buffer (does not burn Single-Use Batteries; extra copies do not stack)"
+            ],
+            [
+              "Power-loss and removal safety",
+              "Releases forced chunk tickets as soon as stored EU drops below 2 EU, or when removed"
+            ],
+            [
+              "Monetera Cooperation Hub support",
+              "Fits in mnera:cooperation_hub upgrade slots to keep 3x3 chunks loaded with zero EU drain"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:chunk_loading_upgrade",
+          "title": "Chunk Loading Upgrade recipe"
+        }
+      ]
+    },
+    {
+      "id": "hosts",
+      "title": "Unattended station and village hub operation",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Installed in a §<link;trera:smart_port#overview;Smart Port> or §<link;trera:cargo_station#overview;Cargo Station>, it keeps local redstone triggers, adjacent storage pipes, and any face-adjacent §<link;trera:comm_base_station#overview;Communication Base Station> loaded while players are away so an §<link;trera:operation_terminal#overview;Operation Terminal> can still connect remotely.",
+            "When Monetera is installed, placing this upgrade in a §<link;mnera:cooperation_hub#overview;Village Cooperation Hub> keeps physical hoppers, pipes, cargo boats, and drones loading and unloading at the village warehouse across server restarts."
+          ]
+        }
+      ]
+    }
+  ]
+}

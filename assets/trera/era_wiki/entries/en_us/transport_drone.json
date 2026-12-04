@@ -1,0 +1,77 @@
+{
+  "id": "transport_drone",
+  "category": "vehicles",
+  "order": 20,
+  "title": "Transport Drone",
+  "summary": "12-slot high-speed light cargo drone cruising at 16 blocks/s base speed, consuming 800, 2,000, or 7,000 EU per leg by distance.",
+  "icon": "trera:transport_drone",
+  "tags": [
+    "trera",
+    "transport_drone",
+    "drone",
+    "aviation"
+  ],
+  "item_bindings": [
+    "trera:transport_drone"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Specifications, distance bands, and crafting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The §<item;trera:transport_drone> is the standard light-lift aerial vehicle for §<link;trera:cargo_station#overview;Cargo Stations>, carrying 12 cargo slots at a 16 blocks/s base cruise speed for frequent, low-latency deliveries over mountains and water. It is also the base airframe used to craft the §<link;trera:heavy_transport_drone#overview;Heavy Transport Drone>."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Parameter / Manhattan distance band",
+            "Value / single-leg cost"
+          ],
+          "rows": [
+            [
+              "Cargo hold and item stack size",
+              "12 cargo slots; stacks to 1 in inventories and drone bays"
+            ],
+            [
+              "Base / max overclocked speed",
+              "0.80 blocks/tick (16.0 blocks/s) / 1.12 blocks/tick (22.4 blocks/s at +40%)"
+            ],
+            [
+              "Band 1 (0 to 256 blocks, RF Chip I+)",
+              "800 EU or 1 Single-Use Battery"
+            ],
+            [
+              "Band 2 (257 to 512 blocks, RF Chip II+)",
+              "2,000 EU or 2 Single-Use Batteries"
+            ],
+            [
+              "Band 3 (513 to 1,024 blocks, RF Chip III)",
+              "7,000 EU or 5 Single-Use Batteries"
+            ]
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:transport_drone",
+          "title": "Transport Drone recipe"
+        }
+      ]
+    },
+    {
+      "id": "airspace",
+      "title": "Layered cruise corridors and 3D avoidance",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "On launch, a drone climbs vertically to a cruise altitude at least 16 blocks above the higher of its endpoints and obstacles along the corridor, cruises horizontally, and descends vertically onto the target bay.",
+            "The airspace router assigns concurrent flights across 6 vertical lane layers spaced 3 blocks apart and shifts reverse headings by 4 blocks so opposing traffic stays separated.",
+            "If two drones come within 3.5 blocks in 3D space, the lower-priority drone climbs an extra 3 blocks until clear."
+          ]
+        }
+      ]
+    }
+  ]
+}
