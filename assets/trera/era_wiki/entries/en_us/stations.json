@@ -2,8 +2,8 @@
   "id": "stations",
   "category": "stations",
   "order": 10,
-  "title": "Station Zones & Power",
-  "summary": "Shared 54-slot loop-free cargo zones, one-click swap, EU/battery priority power rules, and Chunk Loading Upgrades.",
+  "title": "Station zones and power",
+  "summary": "Shared 54-slot cargo zones, slot swap, EU and battery priority rules, and Chunk Loading Upgrades.",
   "icon": "trera:smart_port",
   "tags": ["trera", "station", "outbound", "storage", "power", "chunk", "upgrade"],
   "item_bindings": [
@@ -12,65 +12,65 @@
   "sections": [
     {
       "id": "zones",
-      "title": "Loop-Free Cargo Zones & Swap",
+      "title": "Cargo zones and swap",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Both the §<link;trera:maritime#setup;Smart Port> and the §<link;trera:aviation#setup;Cargo Station> share a 54-slot internal buffer split cleanly into two 27-slot zones so arriving cargo never loops back onto departing vehicles."
+          "text": "The §<link;trera:maritime#setup;Smart Port> and §<link;trera:aviation#setup;Cargo Station> share a 54-slot internal buffer split into two 27-slot zones so arriving cargo does not reload onto departing vehicles."
         },
         {
           "type": "bullets",
           "items": [
-            "§eOutbound (Left, 27 slots)§r: Hoppers, pipes, and Machinera Pulling Upgrades insert only here. Departing boats and drones load from Outbound first before pulling extra cargo from adjacent containers. Vanilla redstone comparators read only Outbound, making stock-based launch circuits easy.",
-            "§bStorage (Right, 27 slots)§r: Arriving vehicles unload into adjacent containers first and place overflow into Storage. Hoppers, pipes, and Machinera Ejector Upgrades extract only from Storage.",
-            "§aOne-Click Swap (<->)§r: Click the center Swap button to atomically exchange all 27 Outbound slots with all 27 Storage slots for fast relaying or return shipments."
+            "§eOutbound (left, 27 slots)§r: hoppers, pipes, and Machinera Pulling Upgrades insert only here. Departing boats and drones load from Outbound first and then pull from adjacent containers. Redstone comparators read only Outbound.",
+            "§bStorage (right, 27 slots)§r: arriving vehicles unload into adjacent containers first and place overflow into Storage. Hoppers, pipes, and Machinera Ejector Upgrades extract only from Storage.",
+            "§aSwap (<->)§r: exchanges all 27 Outbound slots with all 27 Storage slots at once for relay or return shipments."
           ]
         },
         {
           "type": "callout",
           "style": "tip",
-          "title": "Adjacent Container Integration",
-          "text": "Stations interface directly with adjacent vanilla chests, double chests, barrels, shulker boxes, and Machinera storage boxes without dropping or deleting items on overflow."
+          "title": "Adjacent containers",
+          "text": "Stations transfer directly to and from adjacent chests, double chests, barrels, shulker boxes, and Machinera storage boxes without dropping or deleting overflow items."
         }
       ]
     },
     {
       "id": "power",
-      "title": "EU First & Single-Use Battery Rules",
+      "title": "EU First and Single-Use Battery rules",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Stations accept both Machinera EU cables and Single-Use Batteries. Use the top-bar toggle to choose §eEU First§r or §eBat First§r. If the preferred source cannot cover the full trip cost, the station falls back to the other source in full—it §cnever splits§r a single launch cost across both."
+          "text": "Stations accept Machinera EU cables and Single-Use Batteries. Toggle §eEU First§r or §eBat First§r in the top bar. If the chosen source cannot pay the full trip cost, the station charges the entire cost to the other source. It §cnever splits§r one launch across both."
         },
         {
           "type": "table",
-          "headers": ["Power Source", "Input Method", "Capacity / Limit", "Notes"],
+          "headers": ["Power source", "Input", "Capacity / limit", "Notes"],
           "rows": [
-            ["Machinera EU", "All 6 faces via cables", "14,400 EU (LV 32 EU/t base)", "Expandable with Transformer & Energy Storage upgrades"],
-            ["Single-Use Battery", "Right battery slot", "mhera:single_use_battery only", "Ideal for off-grid outposts"]
+            ["Machinera EU", "All 6 faces via cables", "14,400 EU (LV 32 EU/t base)", "Expandable with Transformer and Energy Storage upgrades"],
+            ["Single-Use Battery", "Right battery slot", "mhera:single_use_battery only", "Used at off-grid outposts"]
           ]
         }
       ]
     },
     {
       "id": "upgrades",
-      "title": "Unloaded Chunks & Machine Upgrades",
+      "title": "Unloaded chunks and machine upgrades",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Once a boat or drone leaves loaded chunks, the server simulates its journey in the background with zero intermediate chunk loading, surviving world restarts cleanly. To keep stations dispatching, unloading, and reachable via a §<link;trera:remote#comm_station;Communication Base Station> when no player is nearby, install a §<item;trera:chunk_loading_upgrade>."
+          "text": "When a boat or drone leaves loaded chunks, the server simulates its trip in the background without loading intermediate chunks and preserves it across world restarts. Install a §<item;trera:chunk_loading_upgrade> so stations keep launching, unloading, and answering a §<link;trera:remote#comm_station;Communication Base Station> with no player nearby."
         },
         {
           "type": "bullets",
           "items": [
-            "§bChunk Loading Upgrade§r: Drains §e2 EU/t§r while powered to force-load a §e3x3 chunk area§r around the station; releases chunks immediately if EU runs out or the upgrade is removed.",
-            "§bMachinera Upgrades§r: The 4 upgrade slots accept Transformer, Energy Storage (+10,000 EU each), Overclocker (higher transfer rate and up to +40% cruise speed), Ejector / Advanced Ejector, Pulling / Advanced Pulling, and Redstone Inverter upgrades."
+            "§bChunk Loading Upgrade§r draws §e2 EU/t§r while powered to force-load a §e3x3 chunk area§r around the station, and releases those chunks as soon as power stops or the upgrade is removed.",
+            "The 4 upgrade slots also accept Machinera Transformer, Energy Storage (+10,000 EU each), Overclocker (faster loading and up to +40% cruise speed), Ejector, Advanced Ejector, Pulling, Advanced Pulling, and Redstone Inverter upgrades."
           ]
         },
         {
           "type": "recipe",
           "item": "trera:chunk_loading_upgrade",
-          "title": "Chunk Loading Upgrade Recipe"
+          "title": "Chunk Loading Upgrade recipe"
         }
       ]
     }
