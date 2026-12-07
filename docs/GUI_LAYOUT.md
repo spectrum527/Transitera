@@ -2,7 +2,7 @@
 
 Both machine screens (`trera:smart_port` and `trera:cargo_station`) use an identical **`512 × 256`** RGBA PNG atlas with the main beveled Machinera-style panel occupying `(0, 0)` to `(391, 233)` (**`imageWidth = 392`**, **`imageHeight = 234`** — fits cleanly inside `1280 × 720` at GUI Scale 3: `1176 × 702`). Dynamic overlay sprites live in the right margin (`u = 396..444`). The **Operation Terminal Selection Screen** (`assets/trera/textures/gui/operation_terminal.png`, Section 6) also uses a **`512 × 256`** RGBA PNG atlas with a **`320 × 224`** main panel and right-margin sprites (`u = 328..452`).
 
-> **IMPORTANT (Atlas Dimensions):** Because all custom GUI texture atlases are **`512 × 256`** (not `256 × 256`), every `GuiGraphics.blit(...)` / `GuiComponent.blit(...)` call MUST explicitly pass **`textureWidth = 512, textureHeight = 256`** across all four targets (NeoForge 1.21.1, 26.1.2, 26.2, and Forge 1.19.2).
+> **IMPORTANT (Atlas Dimensions):** Because all custom GUI texture atlases are **`512 × 256`** (not `256 × 256`), every `GuiGraphics.blit(...)` / `GuiComponent.blit(...)` call MUST explicitly pass **`textureWidth = 512, textureHeight = 256`** across all five targets (Forge 1.19.2, Forge 1.20.1, NeoForge 1.21.1, 26.1.2, and 26.2).
 
 All slot `(x, y)` coordinates below are **Minecraft `Slot(container, index, x, y)` item top-left coordinates** (the 18×18 recessed slot frame baked into the PNG sits at `(x - 1, y - 1)` through `(x + 16, y + 16)`).
 
@@ -54,7 +54,7 @@ When a Smart Port or Cargo Station is opened remotely (`menu.isRemoteMode() == t
 
 | Element | Coordinates `(x, y, w, h)` | Notes |
 |---|---|---|
-| Remote Read-Only Indicator Pill | Dynamic right of title, strictly `x + w <= 275`, `y = 1, h = 11` (NeoForge) / `y = 2, h = 10` (Forge 1.19.2) | Displays `gui.trera.remote_readonly` in cyan on a dark pill (`0xFF142D3E` fill / `0xFF38A8CC` outline + `10×10` eye icon from `operation_terminal.png` UV `(370, 44, 10, 10)` on NeoForge; `0xFF1A2D40` fill / `0xFF38D9FF` outline on Forge 1.19.2). Hover displays `gui.trera.remote_readonly.tooltip`. |
+| Remote Read-Only Indicator Pill | Dynamic right of title, strictly `x + w <= 275`, `y = 1, h = 11` (NeoForge) / `y = 2, h = 10` (Forge 1.19.2 & 1.20.1) | Displays `gui.trera.remote_readonly` in cyan on a dark pill (`0xFF142D3E` fill / `0xFF38A8CC` outline + `10×10` eye icon from `operation_terminal.png` UV `(370, 44, 10, 10)` on NeoForge; `0xFF1A2D40` fill / `0xFF38D9FF` outline on Forge 1.19.2 & 1.20.1). Hover displays `gui.trera.remote_readonly.tooltip`. |
 | `"Back"` / `"返回列表"` `Button` | `(279, 1, 68, 11)` | `gui.trera.back_to_terminal`; aligned directly above Energy Priority `(279, 13, 68, 12)` and added as Button 8 (preserving local button indices `0..7`). Clicking sends `RETURN_TO_LIST` to reopen the Operation Terminal Selection Screen. |
 
 ### 2-Zone Cargo Section (`y = 77..141`, IDENTICAL on both machines)

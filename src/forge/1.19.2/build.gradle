@@ -1,0 +1,14 @@
+plugins { id 'net.neoforged.moddev.legacyforge' }
+ext.minecraftVersion = '1.19.2'
+ext.forgeVersionProp = providers.gradleProperty('forge_1192').get()
+apply from: '../platform.gradle'
+apply from: rootProject.file('src/qa/forge-qa.gradle')
+
+dependencies {
+    modCompileOnly('maven.modrinth:the-one-probe:KCnKC3d7') { transitive = false }
+    modCompileOnly('maven.modrinth:curios:uUAY30IE') { transitive = false }
+    modCompileOnly('maven.modrinth:jade:kp0HjPre') { transitive = false }
+    modCompileOnly('maven.modrinth:wthit:FuMynGus') { transitive = false }
+    modCompileOnly('maven.modrinth:jei:yr59GtS6') { transitive = false }
+    modCompileOnly('maven.modrinth:emi:lvh62wOB') { transitive = false }
+}

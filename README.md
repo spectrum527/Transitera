@@ -15,6 +15,7 @@
 | Minecraft | 加载器 | Java | 下载 |
 | --- | --- | ---: | --- |
 | 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-forge-1.19.2-3.0.0.jar) |
+| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-forge-1.20.1-3.0.0.jar) |
 | 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-1.21.1-3.0.0.jar) |
 | 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-26.1.2-3.0.0.jar) |
 | 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-26.2-3.0.0.jar) |
@@ -102,7 +103,7 @@
 
 ### 准备环境
 
-- **JDK**：按构建目标准备对应 JDK。Forge 1.19.2 用 **Java 17**，核心单测与 NeoForge 1.21.1 用 **Java 21**，NeoForge 26.1.2 与 26.2 用 **Java 25**。
+- **JDK**：按构建目标准备对应 JDK。Forge 1.19.2 与 Forge 1.20.1 用 **Java 17**，核心单测与 NeoForge 1.21.1 用 **Java 21**，NeoForge 26.1.2 与 26.2 用 **Java 25**。
 - **Python 3**：构建时会自动调用 `src/datagen/generate_resources.py` 生成方块模型、配方和战利品表。
 
 ### 放入机电纪元依赖 JAR
@@ -112,36 +113,39 @@
 ```text
 .mhera-deps/
 ├── mhera-forge-1.19.2-3.0.0.jar
+├── mhera-forge-1.20.1-3.0.0.jar
 ├── mhera-neoforge-1.21.1-3.0.0.jar
 ├── mhera-neoforge-26.1.2-3.0.0.jar
 └── mhera-neoforge-26.2-3.0.0.jar
 ```
 
-> 根目录 Gradle 在配置阶段会检查全部三个 NeoForge 子项目，构建任一 NeoForge 版本时，三个 NeoForge 版 Machinera JAR 都需要放在 `.mhera-deps/` 中；只构建 Forge 1.19.2 时只需 `mhera-forge-1.19.2-3.0.0.jar`。
+> 根目录统一多模块 Gradle 9.2.1 工程在配置阶段会校验各 NeoForge 子项目的 `.mhera-deps/` 依赖；构建全部五个平台版本前请将上述 5 个 `mhera` JAR 放入 `.mhera-deps/`。
 
 ### 运行构建命令
 
 在仓库根目录执行下列命令（Windows 请把 `./gradlew` 换成 `gradlew.bat`）。
 
 ```sh
-# 跑核心单测（91 项纯 Java 17 单元测试）并构建全部三个 NeoForge 版本
-./gradlew :checkCommonImports :test:test :neoforge:1.21.1:jar :neoforge:26.1.2:jar :neoforge:26.2:jar
+# 跑核心单测并构建全部五个版本（含 Forge 1.19.2 / 1.20.1 SRG 重混淆发行包）
+./gradlew check build
 
-# 只构建单个 NeoForge 版本（以 1.21.1 为例）
+# 只构建单个版本（以 Forge 1.20.1 或 NeoForge 1.21.1 为例）
+./gradlew :forge:1.20.1:reobfJar
 ./gradlew :neoforge:1.21.1:jar
 
-# 构建 Forge 1.19.2 重混淆发行包并运行静态审计（独立工程，需 Java 17）
-./forge-1.19.2/gradlew -p forge-1.19.2 build reobfJar auditPackagedTreraJar
+# 运行五端生产 JAR 静态与字节码审计
+python3 src/qa/audit_jars.py
 ```
 
 ### 构建产物位置
 
 构建完成后，各版本 JAR 会输出到对应模块的 `build/libs/` 目录，直接放入游戏 `mods/` 即可使用。
 
+- Forge 1.19.2：`src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.0.0.jar`
+- Forge 1.20.1：`src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.0.0.jar`
 - NeoForge 1.21.1：`src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.0.0.jar`
 - NeoForge 26.1.2：`src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.0.0.jar`
 - NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.0.0.jar`
-- Forge 1.19.2：`forge-1.19.2/build/libs/trera-forge-1.19.2-3.0.0.jar`
 
 更多工程规格与开发接口见 [附属与数据包开发指南](docs/ADDON_INTEGRATION.md)、[设计文档](docs/DESIGN.md)、[GUI 布局](docs/GUI_LAYOUT.md) 与 [无人机模型 UV](docs/DRONE_MODEL_UV.md)。
 

@@ -17,30 +17,33 @@
 |---|---|---|---|---|---|
 | **机电纪元** | **Machinera** | `mhera` | `com.machinera.mhera` | `Machinera` | 硬前置依赖（JAR 置于 `.mhera-deps/`） |
 | **环保纪元** | **Ecolera** | `ecera` | `com.ecolera.ecera` | `Ecolera` | 同生态新能源与巨型工业扩展 |
-| **物流纪元** | **Transitera** | `trera` | `com.transitera.trera`（待由 `com.logisticscraft.lc2` 迁移） | `TransiteraMod` / `TransiteraForgeMod` | **本仓** |
+| **物流纪元** | **Transitera** | `trera` | `com.transitera.trera` | `TransiteraMod` / `TransiteraForgeMod` | **本仓** |
 | **经贸纪元** | **Monetera** | `mnera` | `com.monetera.mnera` | `MoneteraMod` / `MoneteraForgeMod` | 软联动识别 `trera:smart_port` / `trera:cargo_station` / `trera:chunk_loading_upgrade` |
 | **计算纪元** | **Computera** | `cpera` | `com.computera.cpera` | `Computera` | 同生态计算与自动化模组 |
 | **百科纪元** | **Wikiera** | `wikiera` | `com.wikiera` | `WikieraNeoForgeMod` / `WikieraForgeMod` | 自动加载 `assets/trera/era_wiki/` |
 
 ## 3. 多平台架构与工程规约
 
-- **四端工程结构**：
-  - 根工程管理 `:common`（Java 17 纯路由与虚拟运输核心逻辑，零 Minecraft/加载器依赖）及 `:neoforge:1.21.1`（Java 21）、`:neoforge:26.1.2` / `:neoforge:26.2`（Java 25）。
-  - `forge-1.19.2/` 管理 Forge `43.5.0`（Java 17）及 `reobfJar` 重混淆构建。
+- **五端统一构建结构（Gradle `9.2.1` + ModDevGradle `2.0.148`）**：
+  - 根工程统一管理 `:common`（Java 17 纯路由与虚拟运输核心逻辑，零 Minecraft/加载器依赖）、`:test`（JUnit 5 领域单测）、`:forge:1.19.2`（Forge `43.5.0` / Java 17，`net.neoforged.moddev.legacyforge`）、`:forge:1.20.1`（Forge `47.4.28` / Java 17，`net.neoforged.moddev.legacyforge`）及 `:neoforge:1.21.1`（Java 21）、`:neoforge:26.1.2` / `:neoforge:26.2`（Java 25）。
+  - Forge 双端共用 `src/forge/shared/`（`1.19.2` 与 `1.20.1` 各仅保留薄适配层，通过 `src/forge/platform.gradle` 以本地 Ivy 仓库 + `modCompileOnly`/`modLocalRuntime` 消费 `.mhera-deps/mhera-forge-*-3.0.0.jar` 并由 `reobfJar` 输出 SRG 发行包）；全五端 **零 Mixin、零反射**。
 - **跨模组契约注意事项**：
-  - `Monetera` 通过方块与物品注册 ID（`trera:smart_port`、`trera:cargo_station`、`trera:chunk_loading_upgrade`）自动发现本模组站点与区块加载升级，严禁擅自更改这些注册表 ID。
-  - 重构 `com.industrialage.ia2 -> com.machinera.mhera` 时，需先将重构后的 `Machinera` 四端 JAR 放入 `.mhera-deps/`，同步更新 NeoForge 与 Forge 两端 Mixin 目标类路径。
+  - `Monetera` 通过方块与物品注册 ID（`trera:smart_port`、`trera:cargo_station`、`trera:chunk_loading_upgrade`）及 `MoneteraApi.logistics()` 软桥接发现本模组站点与区块加载升级，严禁擅自更改这些注册表 ID。
+  - 更新 `Machinera` 依赖时需同步更新 `.mhera-deps/` 下五端 `mhera-*-3.0.0.jar` 并运行全五端构建与静态审计。
 - **许可证一致性**：全仓生产与 QA 元数据代码许可证统一为 `LGPL-3.0-only`（`LICENSE` + `COPYING`），原创游戏美术资源采用 `CC BY-SA 4.0`（`LICENSE-ASSETS`）。
 
 ## 4. 常用构建与验证命令
 
 ```bash
-# 重新生成本地化与数据包资源（修改 src/datagen/generate_resources.py 后执行）
-python3 src/datagen/generate_resources.py
+# 重新生成单个目标的本地化与数据包资源（修改 src/datagen/generate_resources.py 后由 Gradle 自动调用）
+python3 src/datagen/generate_resources.py --target forge-1.20.1 --output src/forge/1.20.1/build/generated/trera-resources
 
-# NeoForge 三端与核心单元测试 + 打包
-./gradlew check build
+# 五端统一编译、纯 Java 核心单测与 SRG 重混淆打包
+./gradlew check build :forge:1.19.2:reobfJar :forge:1.20.1:reobfJar
 
-# Forge 1.19.2 构建与 SRG 重混淆
-./gradlew -p forge-1.19.2 build reobfJar
+# 五端发行 JAR 静态与字节码隔离审计
+python3 src/qa/audit_jars.py
+
+# Forge 1.19.2 / 1.20.1 真机服务端 E2E 自动化验证（含冷重启存档恢复）
+./gradlew :forge:1.20.1:treraQaTest :forge:1.19.2:treraQaTest
 ```

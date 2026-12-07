@@ -17,14 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies Transitera's version-aware resource generator across all 4 targets (Forge 1.19.2,
- * NeoForge 1.21.1, NeoForge 26.1.2, NeoForge 26.2) for common/mod tag paths, namespace
- * isolation, relocation protection, and crafting recipe tag consumption.
+ * Verifies Transitera's version-aware resource generator across all 5 targets (Forge 1.19.2,
+ * Forge 1.20.1, NeoForge 1.21.1, NeoForge 26.1.2, NeoForge 26.2) for common/mod tag paths,
+ * namespace isolation, relocation protection, Curios 5.x slot JSONs, and crafting recipe tag consumption.
  */
 class CommonTagAndDatagenTest {
 
     private static final List<String> TARGETS = List.of(
             "forge-1.19.2",
+            "forge-1.20.1",
             "neoforge-1.21.1",
             "neoforge-26.1.2",
             "neoforge-26.2"
@@ -64,7 +65,7 @@ class CommonTagAndDatagenTest {
     }
 
     @Test
-    void datagenProducesValidCommonTagsAndRecipesAcrossAllFourTargets(@TempDir Path tempDir) throws Exception {
+    void datagenProducesValidCommonTagsAndRecipesAcrossAllFiveTargets(@TempDir Path tempDir) throws Exception {
         Path repoRoot = resolveRepoRoot();
         Path generator = repoRoot.resolve("src/datagen/generate_resources.py");
         assertTrue(Files.isRegularFile(generator), "Missing generator script: " + generator);
@@ -81,7 +82,8 @@ class CommonTagAndDatagenTest {
             int exit = process.waitFor();
             assertEquals(0, exit, "Generator failed for " + target + ":\n" + output);
 
-            boolean forge = target.equals("forge-1.19.2");
+            boolean forge = target.startsWith("forge-");
+            boolean forge1201 = target.equals("forge-1.20.1");
             boolean newest = target.equals("neoforge-26.1.2") || target.equals("neoforge-26.2");
             String ns = forge ? "forge" : "c";
             String otherNs = forge ? "c" : "forge";
@@ -128,6 +130,14 @@ class CommonTagAndDatagenTest {
                     "trera:operation_terminal");
             assertTagValues(outDir.resolve("data/curios/" + itemTagDir + "/belt.json"),
                     "trera:operation_terminal");
+            if (forge1201) {
+                String curioEntities = readUtf8(outDir.resolve("data/trera/curios/entities/trera_player.json"));
+                assertTrue(curioEntities.contains("\"minecraft:player\""), target + " missing player entity in Curios 5.x JSON");
+                assertTrue(curioEntities.contains("\"charm\"") && curioEntities.contains("\"belt\""),
+                        target + " missing charm/belt slots in Curios 5.x JSON");
+                String packMeta = readUtf8(outDir.resolve("pack.mcmeta"));
+                assertTrue(packMeta.contains("\"pack_format\": 15"), target + " must emit pack_format 15");
+            }
 
             // 4. All 11 recipes: common tags present, exact version schema, no legacy hardcoded IDs or wrong namespace
             int totalTagMatches = 0;

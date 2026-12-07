@@ -15,6 +15,7 @@ Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.0.0
 | Minecraft | Loader | Java | Download |
 | --- | --- | ---: | --- |
 | 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-forge-1.19.2-3.0.0.jar) |
+| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-forge-1.20.1-3.0.0.jar) |
 | 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-1.21.1-3.0.0.jar) |
 | 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-26.1.2-3.0.0.jar) |
 | 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-26.2-3.0.0.jar) |
@@ -101,7 +102,7 @@ Optional integrations (no hard dependencies, strictly isolated in `compat/`):
 
 ### Requirements
 
-- JDK matching your target version: Java 17 for Forge 1.19.2, Java 21 for core tests and NeoForge 1.21.1, and Java 25 for NeoForge 26.1.2 and 26.2.
+- JDK matching your target version: Java 17 for Forge 1.19.2 and Forge 1.20.1, Java 21 for core tests and NeoForge 1.21.1, and Java 25 for NeoForge 26.1.2 and 26.2.
 - Python 3, which the build invokes via `src/datagen/generate_resources.py` to generate block models, recipes, and loot tables.
 
 ### Add the Machinera dependency JARs
@@ -111,36 +112,39 @@ Download the `mhera` `v3.0.0-hotfix` JARs from the [Machinera releases](https://
 ```text
 .mhera-deps/
 ├── mhera-forge-1.19.2-3.0.0.jar
+├── mhera-forge-1.20.1-3.0.0.jar
 ├── mhera-neoforge-1.21.1-3.0.0.jar
 ├── mhera-neoforge-26.1.2-3.0.0.jar
 └── mhera-neoforge-26.2-3.0.0.jar
 ```
 
-The root Gradle build checks all three NeoForge targets during configuration, so keep all three NeoForge Machinera JARs in `.mhera-deps/` when running the root wrapper. Building only Forge 1.19.2 requires just `mhera-forge-1.19.2-3.0.0.jar`.
+The unified root Gradle 9.2.1 build checks the NeoForge dependency JARs during configuration; keep all five `mhera` JARs in `.mhera-deps/` to build every target from the root wrapper.
 
 ### Run the build
 
 Run Gradle from the repository root (on Windows, replace `./gradlew` with `gradlew.bat`).
 
 ```sh
-# Core unit tests (91 pure Java 17 tests) + all three NeoForge JARs
-./gradlew :checkCommonImports :test:test :neoforge:1.21.1:jar :neoforge:26.1.2:jar :neoforge:26.2:jar
+# Core unit tests + all five release JARs (including SRG-reobfuscated Forge 1.19.2 & 1.20.1)
+./gradlew check build
 
-# Single NeoForge target (for example, 1.21.1)
+# Single target examples
+./gradlew :forge:1.20.1:reobfJar
 ./gradlew :neoforge:1.21.1:jar
 
-# Forge 1.19.2 reobfuscated JAR + static audit (separate Gradle project, Java 17)
-./forge-1.19.2/gradlew -p forge-1.19.2 build reobfJar auditPackagedTreraJar
+# Static & bytecode audit across all five production JARs
+python3 src/qa/audit_jars.py
 ```
 
 ### Find the built JARs
 
 Copy the finished JAR for your version from its `build/libs/` folder into `mods/`.
 
+- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.0.0.jar`
+- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.0.0.jar`
 - `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.0.0.jar`
 - `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.0.0.jar`
 - `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.0.0.jar`
-- `forge-1.19.2/build/libs/trera-forge-1.19.2-3.0.0.jar`
 
 For technical details and addon APIs, see [docs/ADDON_INTEGRATION.md](docs/ADDON_INTEGRATION.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/GUI_LAYOUT.md](docs/GUI_LAYOUT.md), and [docs/DRONE_MODEL_UV.md](docs/DRONE_MODEL_UV.md).
 

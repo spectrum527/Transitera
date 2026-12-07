@@ -1,6 +1,6 @@
 # Transitera (`trera`) 3.0.0 Addon & Datapack Integration Guide
 
-> **Target audience**: Modpack authors, datapack creators, and third-party Minecraft mod developers integrating with **Transitera (`trera` >= 3.0.0)** across Forge 1.19.2 and NeoForge 1.21.1 / 26.1.2 / 26.2.
+> **Target audience**: Modpack authors, datapack creators, and third-party Minecraft mod developers integrating with **Transitera (`trera` >= 3.0.0)** across Forge 1.19.2 / 1.20.1 and NeoForge 1.21.1 / 26.1.2 / 26.2.
 
 Transitera 3.0.0 is built on a **zero-Mixin, zero-reflection, four-layer autonomous logistics architecture**:
 
@@ -267,13 +267,13 @@ NetworkDispatchOutcome outcome = net.dispatch(
 Append extra tooltip lines to Transitera stations or Communication Base Stations across **Jade**, **WTHIT**, and **The One Probe** simultaneously with zero compile-time dependency on any HUD mod:
 
 - On NeoForge: `com.transitera.trera.compat.TreraTelemetryProvider.Registry.registerBlockContributor(...)`
-- On Forge 1.19.2: `com.transitera.trera.forge.compat.TreraTelemetryProvider.Registry.registerBlockContributor(...)`
+- On Forge (1.19.2 & 1.20.1): `com.transitera.trera.forge.compat.TreraTelemetryProvider.Registry.registerBlockContributor(...)`
 
 Raw EU buffer lines are deduplicated against Machinera 3.0.0's built-in `EuBuffer` probe, displaying `probe.trera.station.tier` and `probe.trera.comm.fe` cleanly alongside Machinera's EU readout.
 
 ### 5.4 Administrative Commands & `TreraCommandRegistry`
 
-Built-in `/trera` commands across all 4 loaders:
+Built-in `/trera` commands across all 5 targets:
 
 - `/trera status` — Displays API version, active dimensions, station count, active transits, and loaded extensions.
 - `/trera stations` — Lists all registered stations in the current dimension (loaded & unloaded).

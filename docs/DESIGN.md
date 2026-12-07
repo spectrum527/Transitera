@@ -1,17 +1,18 @@
 # Transitera (`trera`) — Design & Engineering Specification
 
-Addon mod for **Machinera (`mhera` v2.0.1+)** supporting four targets:
-- **Forge 1.19.2** (Forge 43.5.0, Java 17) — built from `forge-1.19.2/` (Gradle 8.8)
+Addon mod for **Machinera (`mhera` v3.0.0+)** supporting five targets under unified root Gradle 9.2.1:
+- **Forge 1.19.2** (Forge 43.5.0, Java 17) — built from root `:forge:1.19.2` (`net.neoforged.moddev.legacyforge`)
+- **Forge 1.20.1** (Forge 47.4.28, Java 17) — built from root `:forge:1.20.1` (`net.neoforged.moddev.legacyforge`)
 - **NeoForge 1.21.1** (NeoForge 21.1.265, Java 21) — built from root `:neoforge:1.21.1` (Gradle 9.2.1)
 - **NeoForge 26.1.2** (NeoForge 26.1.2.128, Java 25) — built from root `:neoforge:26.1.2` (Gradle 9.2.1)
 - **NeoForge 26.2** (NeoForge 26.2.0.95, Java 25) — built from root `:neoforge:26.2` (Gradle 9.2.1)
 
 License: **LGPL-3.0-only** (code; `LICENSE` + `COPYING`) / **CC BY-SA 4.0** (original authored artwork & textures; `LICENSE-ASSETS`).
-Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `2.0.1`
+Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 
 ---
 
-## 1. Registry IDs (Canonical across all 4 versions)
+## 1. Registry IDs (Canonical across all 5 versions)
 
 ### Blocks (3)
 | ID | English | 中文 |
@@ -214,13 +215,13 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `2.0.1`
     7. Target logistics station still face-adjacent to the Communication Base Station (`NOT_ADJACENT`)
     8. Bound Operation Terminal still carried in player inventory or Curios (`TERMINAL_MISSING`)
     - Breaking any condition closes the remote screen immediately and shows a one-shot localized actionbar disconnect reason (`status.trera.remote.disconnected.*`).
-- **Optional Soft-Compat Integrations (All 4 Targets — Zero Hard Dependencies)**:
-  - **Machinera (`mhera` v2.0.1+)**: Cable visuals (`CableBlockMixin`), Machinera Wrench (`WrenchTarget`), and full portable EU charging (`PortableGearMixin` / `ForgeGearMixin`).
-  - **FE (Forge / NeoForge Energy)**: 6-face FE block input on `trera:comm_base_station` and FE item charging on `trera:operation_terminal` (`ForgeCapabilities.ENERGY` on 1.19.2; `Capabilities.EnergyStorage` on 1.21.1; `Capabilities.Energy` transactional `EnergyHandler` on 26.x).
+- **Optional Soft-Compat Integrations (All 5 Targets — Zero Hard Dependencies)**:
+  - **Machinera (`mhera` v3.0.0+)**: Cable visuals (`#mhera:cable_connectable`), Machinera Wrench (`WrenchTarget`), and full portable EU charging (`EuItems.registerAdapter(...)`), with zero Mixins and zero reflection.
+  - **FE (Forge / NeoForge Energy)**: 6-face FE block input on `trera:comm_base_station` and FE item charging on `trera:operation_terminal` (`ForgeCapabilities.ENERGY` on Forge 1.19.2 / 1.20.1; `Capabilities.EnergyStorage` on 1.21.1; `Capabilities.Energy` transactional `EnergyHandler` on 26.x).
   - **The One Probe (TOP)**: Soft IMC provider (`TreraTopCompat` + `TreraTopProvider`) reporting Comm Base Station online/offline state, EU/FE energy, and linked stations (plus station telemetry).
   - **Jade**: `@WailaPlugin` (`TreraJadePlugin`, `config.jade.plugin_trera.comm_base_station`) with server-synced Comm Base Station status, EU/FE energy, and linked stations.
-  - **WTHIT**: `wthit_plugins.json` + `TreraWthitCommonPlugin` / `TreraWthitClientPlugin` (`TreraWthitPlugin` on 1.19.2, `config.waila.plugin_trera`) with server-synced Comm Base Station status, EU/FE energy, and linked stations.
-  - **Curios API**: Item tags `data/curios/tags/items/{charm,belt}.json` (1.19.2) / `data/curios/tags/item/{charm,belt}.json` (1.21.1/26.x) + bytecode-isolated `TreraCuriosCompat` allowing `trera:operation_terminal` in `charm` or `belt` slots with full `G` hotkey & remote session support.
+  - **WTHIT**: `wthit_plugins.json` + `TreraWthitCommonPlugin` / `TreraWthitClientPlugin` (`TreraWthitPlugin` on Forge 1.19.2 / 1.20.1, `config.waila.plugin_trera`) with server-synced Comm Base Station status, EU/FE energy, and linked stations.
+  - **Curios API**: Item tags `data/curios/tags/items/{charm,belt}.json` (Forge 1.19.2 / 1.20.1, plus Curios 5.x `data/trera/curios/entities/trera_player.json` on 1.20.1) / `data/curios/tags/item/{charm,belt}.json` (1.21.1/26.x) + bytecode-isolated `TreraCuriosCompat` allowing `trera:operation_terminal` in `charm` or `belt` slots with full `G` hotkey & remote session support.
   - **JEI & EMI**: `@JeiPlugin` (`TreraJeiPlugin`) and `@EmiEntrypoint` (`TreraEmiPlugin`) registering custom info pages (`info.trera.comm_base_station` and `info.trera.operation_terminal`).
 
 ### 2.6 GUI & Networking Specification (v1.2.0 2-Zone Layout & Operation Terminal — see `docs/GUI_LAYOUT.md`)
@@ -243,7 +244,7 @@ Both **Smart Port** and **Cargo Station** use an identical **`392×234`** Machin
 - **Operation Terminal Selection Screen (`assets/trera/textures/gui/operation_terminal.png`)**:
   - **`320×224`** Machinera-styled panel on a **`512×256`** RGBA PNG atlas (dynamic sprites in right margin `u = 328..452`): header title + `124×9` EU/FE LCD mini-bar, search `EditBox` + Refresh button, 6-row scrollable station list viewport (`296×166`) with vertical scrollbar (`6×166`), type badges, status LEDs, Connect / Unbind buttons, and footer status LCD (`304×12`).
 - **Networking**:
-  - NeoForge `TreraNetwork` protocol v3 (`StationActionPayload`, `StationSyncPayload`, `TerminalActionPayload`, `TerminalSyncPayload`) and Forge 1.19.2 `TreraNetwork` `PROTOCOL_VERSION = "2"` (`C2SStationActionPacket`, `S2CStationSyncPacket`, `C2STerminalActionPacket`, `S2CTerminalSyncPacket`).
+  - NeoForge `TreraNetwork` protocol v3 (`StationActionPayload`, `StationSyncPayload`, `TerminalActionPayload`, `TerminalSyncPayload`) and Forge (1.19.2 & 1.20.1) `TreraNetwork` `PROTOCOL_VERSION = "2"` (`C2SStationActionPacket`, `S2CStationSyncPacket`, `C2STerminalActionPacket`, `S2CTerminalSyncPacket`).
 
 ---
 
@@ -269,6 +270,6 @@ Both **Smart Port** and **Cargo Station** use an identical **`392×234`** Machin
 - `src/test/` — JUnit 5 unit & simulation tests for `common`. Owned by `core-engine` & `qa-verifier`.
 - `assets/trera/` & `src/datagen/` — Textures, lang files, and version-aware resource/recipe/loot/model generator. Owned by `art-assets`.
 - `src/neoforge/` — NeoForge 1.21.1, 26.1.2, 26.2 implementation (`shared`, `1.21.1`, `26.x`, `pre-26.2`, `26.2`, `metadata`). Owned by `neoforge-impl`.
-- `forge-1.19.2/` — Standalone Forge 1.19.2 (Gradle 8.8, Java 17) project sharing `../src/common`, `../assets`, `../src/datagen`. Owned by `forge-1192`.
-- `src/qa/` — Cross-version live dedicated-server integration tests loading real Machinera v1.0.5 + Transitera v1.2.0. Owned by `qa-verifier`.
-- `.mhera-deps/` — Gitignored directory holding the 4 official Machinera v1.0.5 JARs.
+- `src/forge/` — Unified Forge 1.19.2 & Forge 1.20.1 implementation (`shared`, `1.19.2`, `1.20.1`, `platform.gradle`) managed by root Gradle 9.2.1 (`net.neoforged.moddev.legacyforge`, Java 17).
+- `src/qa/` — Cross-version live dedicated-server integration tests & static JAR auditor (`audit_jars.py`) loading real Machinera 3.0.0 + Transitera 3.0.0 across all 5 targets.
+- `.mhera-deps/` — Gitignored directory holding the 5 official Machinera 3.0.0 JARs.

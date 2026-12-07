@@ -1,0 +1,90 @@
+import java.time.Duration
+
+// Isolated Forge QA sourceSet (1.19.2 & 1.20.1).
+// ZERO QA classes or resources ever enter the production trera-forge-<mc>-<ver>.jar.
+
+def qaRoot = rootProject.layout.projectDirectory.dir('src/qa/forge')
+
+sourceSets {
+    qa {
+        java.setSrcDirs([
+                qaRoot.dir('shared/src/main/java'),
+                qaRoot.dir("${minecraftVersion}/src/main/java")
+        ])
+        resources.setSrcDirs([qaRoot.dir("${minecraftVersion}/src/main/resources")])
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+legacyForge.addModdingDependenciesTo(sourceSets.qa)
+
+def qaMod = legacyForge.mods.create('trera_qa') {
+    sourceSet sourceSets.qa
+}
+
+def loadQaProps = { File file ->
+    if (!file.isFile()) {
+        throw new GradleException("Missing Forge QA report file: ${file}")
+    }
+    def props = new Properties()
+    file.withReader('UTF-8') { props.load(it) }
+    props
+}
+
+['write', 'read'].each { phase ->
+    def runDir = layout.buildDirectory.dir('run/trera-qa')
+    def runName = "qa${phase.capitalize()}"
+    legacyForge.runs.create(runName) {
+        server()
+        programArgument '--nogui'
+        sourceSet.set(sourceSets.qa)
+        loadedMods.set([legacyForge.mods.trera, qaMod])
+        gameDirectory.set(runDir)
+        systemProperty 'trera.qa.phase', phase
+    }
+
+    tasks.named("run${runName.capitalize()}", JavaExec) {
+        timeout.set(Duration.ofMinutes(8))
+        dependsOn 'reobfJar'
+        if (phase == 'read') {
+            dependsOn 'runQaWrite'
+        }
+        doFirst {
+            def dir = runDir.get().asFile
+            if (phase == 'write') {
+                delete dir
+                dir.mkdirs()
+                new File(dir, 'eula.txt').text = 'eula=true\n'
+                new File(dir, 'server.properties').text = '''server-ip=127.0.0.1
+server-port=0
+online-mode=false
+level-name=world
+level-seed=20261122
+generate-structures=false
+spawn-protection=0
+view-distance=2
+simulation-distance=2
+level-type=minecraft:flat
+'''
+            }
+        }
+        doLast {
+            def dir = runDir.get().asFile
+            def reportFile = new File(dir, "qa-${phase}.properties")
+            def result = loadQaProps(reportFile)
+            if (result.status != 'PASSED') {
+                throw new GradleException(
+                        "Transitera Forge ${minecraftVersion} QA ${phase} FAILED: ${result.getProperty('error', 'unknown')}"
+                )
+            }
+            logger.lifecycle("Transitera Forge ${minecraftVersion} QA [${phase}] PASSED (${result.passedChecks} checks)")
+        }
+    }
+}
+
+tasks.register('treraQaTest') {
+    group = 'verification'
+    description = "Runs the full Transitera + Machinera live dedicated-server E2E QA suite (write + cold-restart read) on Forge ${minecraftVersion}."
+    dependsOn 'runQaRead'
+}

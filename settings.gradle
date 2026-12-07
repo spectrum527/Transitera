@@ -1,16 +1,21 @@
 pluginManagement {
     repositories {
         maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.minecraftforge.net' }
         gradlePluginPortal()
     }
     plugins {
         id 'net.neoforged.moddev' version providers.gradleProperty('moddev_version').get()
+        id 'net.neoforged.moddev.legacyforge' version providers.gradleProperty('moddev_version').get()
     }
 }
 
 rootProject.name = 'transitera'
-def minecraftTargets = ['1.21.1', '26.1.2', '26.2']
+def forgeTargets = ['1.19.2', '1.20.1']
+def neoforgeTargets = ['1.21.1', '26.1.2', '26.2']
 include 'common', 'test'
-minecraftTargets.each { include "neoforge:$it" }
-['common', 'neoforge', 'test'].each { project(":$it").projectDir = file("src/$it") }
-minecraftTargets.each { project(":neoforge:$it").projectDir = file("src/neoforge/$it") }
+forgeTargets.each { include "forge:$it" }
+neoforgeTargets.each { include "neoforge:$it" }
+['common', 'forge', 'neoforge', 'test'].each { project(":$it").projectDir = file("src/$it") }
+forgeTargets.each { project(":forge:$it").projectDir = file("src/forge/$it") }
+neoforgeTargets.each { project(":neoforge:$it").projectDir = file("src/neoforge/$it") }
