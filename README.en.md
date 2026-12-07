@@ -146,4 +146,4 @@ For technical details and addon APIs, see [docs/ADDON_INTEGRATION.md](docs/ADDON
 
 ## License
 
-Code is licensed under [GPL-3.0-only](LICENSE). Original authored textures are licensed under CC BY-SA 4.0.
+Source code is licensed under [LGPL-3.0-only](LICENSE) (see companion text in [COPYING](COPYING)). Original authored artwork and textures are licensed under [CC BY-SA 4.0](LICENSE-ASSETS).

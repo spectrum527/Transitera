@@ -6,7 +6,7 @@ Addon mod for **Machinera (`mhera` v2.0.1+)** supporting four targets:
 - **NeoForge 26.1.2** (NeoForge 26.1.2.128, Java 25) — built from root `:neoforge:26.1.2` (Gradle 9.2.1)
 - **NeoForge 26.2** (NeoForge 26.2.0.95, Java 25) — built from root `:neoforge:26.2` (Gradle 9.2.1)
 
-License: **GPL-3.0-only** (code) / **CC BY-SA 4.0** (original authored textures).
+License: **LGPL-3.0-only** (code; `LICENSE` + `COPYING`) / **CC BY-SA 4.0** (original authored artwork & textures; `LICENSE-ASSETS`).
 Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `2.0.1`
 
 ---

@@ -123,7 +123,8 @@ def auditPackagedTreraJar = tasks.register('auditPackagedTreraJar') {
             if (!bundledOptional.isEmpty()) {
                 throw new GradleException("Production JAR must NEVER bundle Monetera or Wikiera classes: ${bundledOptional.take(5)}")
             }
-            for (String required : ['wthit_plugins.json', 'META-INF/mods.toml',
+            for (String required : ['LICENSE', 'COPYING', 'LICENSE-ASSETS',
+                                    'wthit_plugins.json', 'META-INF/mods.toml',
                                     'data/mhera/tags/blocks/cable_connectable.json',
                                     'data/trera/rf_chips/default.json',
                                     'data/trera/vehicles/default.json',

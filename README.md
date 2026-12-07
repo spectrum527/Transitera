@@ -147,4 +147,4 @@
 
 ## 许可证
 
-本项目代码采用 [GPL-3.0-only](LICENSE) 开源许可，原创像素美术采用 CC BY-SA 4.0 许可。
+本项目代码采用 [LGPL-3.0-only](LICENSE)（配套文本见 [COPYING](COPYING)）开源许可，原创美术资源采用 [CC BY-SA 4.0](LICENSE-ASSETS) 许可。

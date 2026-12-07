@@ -30,7 +30,7 @@
 - **跨模组契约注意事项**：
   - `Monetera` 通过方块与物品注册 ID（`trera:smart_port`、`trera:cargo_station`、`trera:chunk_loading_upgrade`）自动发现本模组站点与区块加载升级，严禁擅自更改这些注册表 ID。
   - 重构 `com.industrialage.ia2 -> com.machinera.mhera` 时，需先将重构后的 `Machinera` 四端 JAR 放入 `.mhera-deps/`，同步更新 NeoForge 与 Forge 两端 Mixin 目标类路径。
-- **许可证一致性**：全仓生产与 QA 元数据许可证统一为 `GPL-3.0-only`（与根目录 `LICENSE` 保持一致）。
+- **许可证一致性**：全仓生产与 QA 元数据代码许可证统一为 `LGPL-3.0-only`（`LICENSE` + `COPYING`），原创游戏美术资源采用 `CC BY-SA 4.0`（`LICENSE-ASSETS`）。
 
 ## 4. 常用构建与验证命令
 
