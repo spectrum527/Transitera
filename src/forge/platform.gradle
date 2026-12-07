@@ -1,0 +1,129 @@
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base.archivesName = "trera-forge-${minecraftVersion}"
+
+sourceSets {
+    main {
+        java.srcDir('../shared/src/main/java')
+        resources.srcDir('../shared/src/main/resources')
+    }
+}
+
+def mcVer = minecraftVersion
+def forgeVer = forgeVersionProp
+def mheraVersion = rootProject.property('mhera_version')
+def mheraLibsDir = rootProject.file('.mhera-deps')
+
+legacyForge {
+    enable {
+        forgeVersion = "${mcVer}-${forgeVer}"
+        disableRecompilation = false
+    }
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        trera {
+            sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            ivy {
+                name = 'LocalMheraLibs'
+                url = mheraLibsDir.toURI()
+                patternLayout {
+                    artifact '[artifact]-[revision](.[ext])'
+                }
+                metadataSources {
+                    artifact()
+                }
+            }
+        }
+        filter {
+            includeGroup 'com.machinera.mhera'
+        }
+    }
+}
+
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom(localRuntime)
+}
+obfuscation.createRemappingConfiguration(configurations.localRuntime)
+
+dependencies {
+    implementation project(':common')
+    modCompileOnly "com.machinera.mhera:mhera-forge-${minecraftVersion}:${mheraVersion}"
+    modLocalRuntime "com.machinera.mhera:mhera-forge-${minecraftVersion}:${mheraVersion}"
+}
+
+apply from: rootProject.file('gradle/optional-compat.gradle')
+
+if (!hasMoneteraCompat) {
+    sourceSets.main.java.exclude('**/compat/monetera/**')
+}
+if (!hasWikieraCompat) {
+    sourceSets.main.java.exclude('**/compat/wikiera/**')
+}
+
+def generatedTreraResources = layout.buildDirectory.dir('generated/trera-resources')
+def generateTreraResources = tasks.register('generateTreraResources', Exec) {
+    def generator = rootProject.file('src/datagen/generate_resources.py')
+    onlyIf { generator.isFile() }
+    inputs.files(rootProject.fileTree('src/datagen') { include '*.py', '*.json', '*.tsv' })
+    inputs.files(rootProject.fileTree('assets/trera/lang') { include '*.json' })
+    inputs.property('minecraftTarget', minecraftVersion)
+    outputs.dir(generatedTreraResources)
+    commandLine 'python3', generator, '--target', "forge-${minecraftVersion}",
+            '--output', generatedTreraResources.get().asFile
+}
+
+tasks.named('processResources') {
+    dependsOn generateTreraResources
+    filteringCharset = 'UTF-8'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    includeEmptyDirs = false
+    doFirst { delete destinationDir }
+    inputs.properties(
+            version: project.version,
+            minecraftVersion: minecraftVersion,
+            forgeVersion: forgeVersionProp,
+            mheraVersion: mheraVersion,
+            hasMoneteraCompat: hasMoneteraCompat,
+            hasWikieraCompat: hasWikieraCompat
+    )
+    filesMatching('META-INF/mods.toml') {
+        expand version: project.version,
+                minecraftVersion: minecraftVersion,
+                forgeVersion: forgeVersionProp,
+                mheraVersion: mheraVersion
+    }
+    from(rootProject.file('assets')) {
+        into 'assets'
+        exclude '**/*.md', '**/*.csv', '**/.git*', '**/.DS_Store', 'preview/**', 'brand/**'
+    }
+    from(generatedTreraResources) { exclude '.trera-generated-output' }
+    if (!hasMoneteraCompat) {
+        exclude 'META-INF/services/com.transitera.trera.forge.compat.OptionalCompatModule'
+    }
+    if (!hasWikieraCompat) {
+        exclude 'META-INF/services/com.wikiera.core.api.EraRecipeProvider'
+    }
+}
+
+tasks.named('jar') {
+    from project(':common').sourceSets.main.output
+    from(rootProject.file('LICENSE'))
+    from(rootProject.file('COPYING'))
+    from(rootProject.file('LICENSE-ASSETS'))
+}

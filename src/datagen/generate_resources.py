@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Version-aware resource, model, recipe, loot table, and tag generator for Transitera (trera).
 
-Supports four targets with exact Minecraft/loader JSON schemas:
+Supports five targets with exact Minecraft/loader JSON schemas:
   - forge-1.19.2
+  - forge-1.20.1
   - neoforge-1.21.1
   - neoforge-26.1.2
   - neoforge-26.2
@@ -18,7 +19,7 @@ import os
 from pathlib import Path
 import tempfile
 
-TARGETS = ("forge-1.19.2", "neoforge-1.21.1", "neoforge-26.1.2", "neoforge-26.2")
+TARGETS = ("forge-1.19.2", "forge-1.20.1", "neoforge-1.21.1", "neoforge-26.1.2", "neoforge-26.2")
 MOD_ID = "trera"
 MARKER_NAME = ".trera-generated-output"
 
@@ -36,7 +37,7 @@ SPRITE_ITEMS = (
 ALL_ITEMS = BLOCK_ITEMS + SPRITE_ITEMS
 
 # Canonical crafting recipes (v1.0-v1.1 + v1.2.0 Comm Base Station & Operation Terminal).
-# Entries prefixed with "#common:" are resolved to "#forge:" on Forge 1.19.2 and "#c:" on NeoForge 1.21.1/26.x.
+# Entries prefixed with "#common:" are resolved to "#forge:" on Forge 1.19.2/1.20.1 and "#c:" on NeoForge 1.21.1/26.x.
 SHAPED_RECIPES: dict[str, tuple[list[str], dict[str, str], int]] = {
     "smart_port": (
         ["CMC", "IHI", "CRC"],
@@ -224,7 +225,8 @@ def publish(staged: Path, destination: Path):
 
 
 def generate(target: str, destination: Path) -> int:
-    forge = target == "forge-1.19.2"
+    forge = target.startswith("forge-")
+    forge_1201 = target == "forge-1.20.1"
     newest = target in ("neoforge-26.1.2", "neoforge-26.2")
 
     destination = destination.resolve()
@@ -508,6 +510,15 @@ def generate(target: str, destination: Path) -> int:
                 f"data/curios/{item_tag_dir}{curio_slot}.json",
                 {"replace": False, "values": [mod("operation_terminal")]},
             )
+        # Curios 5.x (Forge 1.20.1) data-driven player slot assignment
+        if forge_1201:
+            write_json(
+                f"data/{MOD_ID}/curios/entities/trera_player.json",
+                {
+                    "entities": ["minecraft:player"],
+                    "slots": ["charm", "belt"],
+                },
+            )
 
         # Mod-internal grouping tags (block + symmetric item tags where applicable)
         station_ids = [mod("smart_port"), mod("cargo_station")]
@@ -676,7 +687,7 @@ def generate(target: str, destination: Path) -> int:
         # ---------------------------------------------------------------------
         # 5. pack.mcmeta
         # ---------------------------------------------------------------------
-        if forge:
+        if target == "forge-1.19.2":
             write_json(
                 "pack.mcmeta",
                 {
@@ -685,6 +696,16 @@ def generate(target: str, destination: Path) -> int:
                         "forge:resource_pack_format": 9,
                         "forge:data_pack_format": 10,
                         "description": "Transitera resources for Minecraft 1.19.2",
+                    }
+                },
+            )
+        elif forge_1201:
+            write_json(
+                "pack.mcmeta",
+                {
+                    "pack": {
+                        "pack_format": 15,
+                        "description": "Transitera resources for Minecraft 1.20.1",
                     }
                 },
             )

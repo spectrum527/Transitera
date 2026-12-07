@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static production JAR & bytecode auditor for all 4 Transitera (trera) 3.0.0 targets.
+"""Static production JAR & bytecode auditor for all 5 Transitera (trera) 3.0.0 targets.
 
 Enforces:
   - Zero Mixin JSON / zero refmap / zero MixinConfigs / zero [[mixins]] / zero /mixin/ classes
@@ -7,9 +7,9 @@ Enforces:
   - Zero bundled third-party or sibling classes (only com/transitera/trera/**)
   - Strict /compat/ bytecode isolation for ALL optional mods (mnera, wikiera, jei, jade, emi, wthit, top, curios)
   - Clean resource/data namespace isolation (allowing data/mhera/tags/* ONLY for #mhera:cable_connectable)
-  - Cross-version tag/recipe/loot schema compliance (Forge 1.19.2 plural vs NeoForge 1.21+/26.x singular)
+  - Cross-version tag/recipe/loot schema compliance (Forge 1.19.2/1.20.1 plural vs NeoForge 1.21+/26.x singular)
   - Bilingual lang symmetry, placeholder parity, 3.0.0 keys, and era_wiki zh_cn/en_us symmetry
-  - Forge 1.19.2 SRG reobfuscation check
+  - Forge 1.19.2 & 1.20.1 SRG reobfuscation check and Forge 1.20.1 pack_format=15 + Curios 5.x JSONs
 """
 
 from __future__ import annotations
@@ -35,8 +35,7 @@ def _read_mod_version(props_path: Path) -> str:
     raise RuntimeError(f"Missing mod_version in {props_path}")
 
 
-NEOFORGE_VER = _read_mod_version(ROOT / "gradle.properties")
-FORGE_VER = _read_mod_version(ROOT / "forge-1.19.2/gradle.properties")
+MOD_VER = _read_mod_version(ROOT / "gradle.properties")
 
 OPTIONAL_MOD_BYTECODE_PREFIXES = (
     b"com/monetera/mnera",
@@ -74,28 +73,35 @@ EXPECTED_RECIPES = (
 TARGETS = [
     (
         "neoforge-1.21.1",
-        ROOT / f"src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-{NEOFORGE_VER}.jar",
+        ROOT / f"src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-{MOD_VER}.jar",
         "META-INF/neoforge.mods.toml",
         False,
         False,
     ),
     (
         "neoforge-26.1.2",
-        ROOT / f"src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-{NEOFORGE_VER}.jar",
+        ROOT / f"src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-{MOD_VER}.jar",
         "META-INF/neoforge.mods.toml",
         False,
         True,
     ),
     (
         "neoforge-26.2",
-        ROOT / f"src/neoforge/26.2/build/libs/trera-neoforge-26.2-{NEOFORGE_VER}.jar",
+        ROOT / f"src/neoforge/26.2/build/libs/trera-neoforge-26.2-{MOD_VER}.jar",
         "META-INF/neoforge.mods.toml",
         False,
         True,
     ),
     (
         "forge-1.19.2",
-        ROOT / f"forge-1.19.2/build/libs/trera-forge-1.19.2-{FORGE_VER}.jar",
+        ROOT / f"src/forge/1.19.2/build/libs/trera-forge-1.19.2-{MOD_VER}.jar",
+        "META-INF/mods.toml",
+        True,
+        False,
+    ),
+    (
+        "forge-1.20.1",
+        ROOT / f"src/forge/1.20.1/build/libs/trera-forge-1.20.1-{MOD_VER}.jar",
         "META-INF/mods.toml",
         True,
         False,
@@ -302,13 +308,20 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
         if is_forge:
             c_leaks = [e for e in entries if e.startswith("data/c/")]
             if c_leaks:
-                issues.append(f"[{name}] Forge 1.19.2 JAR contains NeoForge data/c/ tags: {c_leaks[:5]}")
+                issues.append(f"[{name}] Forge JAR contains NeoForge data/c/ tags: {c_leaks[:5]}")
             singular_leaks = [
                 e for e in entries
                 if e.startswith("data/") and ("/tags/item/" in e or "/tags/block/" in e)
             ]
             if singular_leaks:
-                issues.append(f"[{name}] Forge 1.19.2 JAR contains 1.21+ singular tag paths: {singular_leaks[:5]}")
+                issues.append(f"[{name}] Forge JAR contains 1.21+ singular tag paths: {singular_leaks[:5]}")
+            if name == "forge-1.20.1":
+                if "data/trera/curios/entities/trera_player.json" not in entries:
+                    issues.append(f"[{name}] Missing Curios 5.x slot JSON: data/trera/curios/entities/trera_player.json")
+                if "pack.mcmeta" in entries:
+                    pack_meta = json.loads(zf.read("pack.mcmeta").decode("utf-8"))
+                    if (pack_meta.get("pack") or {}).get("pack_format") != 15:
+                        issues.append(f"[{name}] Expected pack_format=15 in pack.mcmeta, got {pack_meta}")
         else:
             plural_leaks = [
                 e for e in entries
@@ -406,7 +419,7 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
         if bad_opt_refs:
             issues.append(f"[{name}] Non-compat classes reference optional mod APIs: {bad_opt_refs}")
 
-        # 11. Forge 1.19.2 SRG reobfuscation check
+        # 11. Forge 1.19.2 & 1.20.1 SRG reobfuscation check
         if is_forge:
             for cls_name in (
                 "com/transitera/trera/forge/block/AbstractLogisticsStationBlockEntity.class",
@@ -430,7 +443,7 @@ def main() -> int:
         "--target",
         action="append",
         choices=[t[0] for t in TARGETS],
-        help="Optional subset of targets to audit (default: all 4 targets).",
+        help="Optional subset of targets to audit (default: all 5 targets).",
     )
     args = parser.parse_args()
     selected = set(args.target) if args.target else None

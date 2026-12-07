@@ -1,6 +1,7 @@
 plugins {
     id 'base'
     id 'net.neoforged.moddev' apply false
+    id 'net.neoforged.moddev.legacyforge' apply false
 }
 
 allprojects {
