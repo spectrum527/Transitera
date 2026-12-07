@@ -1,10 +1,10 @@
 package com.transitera.trera.menu;
 
 import com.transitera.trera.TreraRegistries;
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.VehicleSpec;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
 import com.transitera.trera.core.LogisticsConstants;
-import com.transitera.trera.core.RfChipTier;
-import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.core.VehicleKind;
 import com.transitera.trera.platform.TreraNative;
 import net.minecraft.core.BlockPos;
@@ -130,7 +130,7 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
                 CargoStationBlockEntity.RF_CHIP_SLOT,
                 8,
                 57,
-                stack -> RfChipTier.fromItemId(TreraNative.itemId(stack)).isInstalled(),
+                stack -> TransiteraApi.rfChips().isRegisteredChipItem(TreraNative.itemId(stack)),
                 1
         ));
 
@@ -142,10 +142,7 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
                     slotIdx,
                     74 + bay * 18,
                     57,
-                    stack -> container.canPlaceItem(slotIdx, stack)
-                            && VehicleKind.fromItemId(TreraNative.itemId(stack))
-                                    .map(VehicleKind::isDrone)
-                                    .orElse(false),
+                    stack -> container.canPlaceItem(slotIdx, stack) && isAirborneDroneItem(stack),
                     1
             ));
         }
@@ -168,7 +165,7 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
                     slotIdx,
                     363,
                     102 + i * 18,
-                    stack -> UpgradeSummary.isSupportedUpgrade(TreraNative.itemId(stack)),
+                    TreraNative::isSupportedUpgrade,
                     -1
             ));
         }
@@ -201,12 +198,12 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
             }
         } else {
             String id = TreraNative.itemId(stack);
-            if (RfChipTier.fromItemId(id).isInstalled()) {
+            if (TransiteraApi.rfChips().isRegisteredChipItem(id)) {
                 if (!moveItemStackTo(stack, CargoStationBlockEntity.RF_CHIP_SLOT, CargoStationBlockEntity.RF_CHIP_SLOT + 1, false)
                         && !moveItemStackTo(stack, CargoStationBlockEntity.OUTBOUND_START, outboundEnd, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (VehicleKind.fromItemId(id).map(VehicleKind::isDrone).orElse(false)) {
+            } else if (isAirborneDroneItem(stack)) {
                 int bayEnd = CargoStationBlockEntity.DRONE_BAY_START + CargoStationBlockEntity.DRONE_BAY_COUNT;
                 if (!moveItemStackTo(stack, CargoStationBlockEntity.DRONE_BAY_START, bayEnd, false)
                         && !moveItemStackTo(stack, CargoStationBlockEntity.OUTBOUND_START, outboundEnd, false)) {
@@ -217,7 +214,7 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
                         && !moveItemStackTo(stack, CargoStationBlockEntity.OUTBOUND_START, outboundEnd, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (UpgradeSummary.isSupportedUpgrade(id)) {
+            } else if (TreraNative.isSupportedUpgrade(stack)) {
                 if (!moveItemStackTo(stack, CargoStationBlockEntity.UPGRADE_START, MACHINE_SLOTS, false)
                         && !moveItemStackTo(stack, CargoStationBlockEntity.OUTBOUND_START, outboundEnd, false)) {
                     return ItemStack.EMPTY;
@@ -233,5 +230,11 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
             slot.setChanged();
         }
         return copy;
+    }
+
+    private static boolean isAirborneDroneItem(ItemStack stack) {
+        String id = TreraNative.itemId(stack);
+        return TransiteraApi.vehicles().findByItemId(id).filter(VehicleSpec::airborne).isPresent()
+                || VehicleKind.fromItemId(id).map(VehicleKind::isDrone).orElse(false);
     }
 }

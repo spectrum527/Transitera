@@ -1,12 +1,16 @@
 package com.transitera.trera.core;
 
+import com.transitera.trera.api.catalog.RfChipSpec;
+
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -436,6 +440,136 @@ public final class StationRegistry {
     }
 
     /**
+     * Lists all Cargo Stations reachable from {@code originPos} with an open {@link RfChipSpec}
+     * (supporting extended and unlimited ranges), sorted by Manhattan distance ascending.
+     *
+     * @param originPos querying Cargo Station position
+     * @param chip      installed RF chip spec (nullable)
+     * @return sorted list of reachable Cargo Station snapshots
+     */
+    public synchronized List<StationEntry> listReachableDroneTargets(BlockPos3i originPos, RfChipSpec chip) {
+        Objects.requireNonNull(originPos, "originPos");
+        if (chip == null) {
+            return List.of();
+        }
+        List<StationEntry> targets = listCompatibleTargets(originPos, StationType.CARGO_STATION);
+        List<StationEntry> reachable = new ArrayList<>(targets.size());
+        for (StationEntry entry : targets) {
+            if (chip.canReach(originPos.manhattanDistance(entry.pos()))) {
+                reachable.add(entry);
+            }
+        }
+        return reachable;
+    }
+
+    /**
+     * Finds all registered stations in this dimension within horizontal radius {@code radiusBlocks}
+     * of {@code center} (inclusive), sorted by 3D Manhattan distance ascending, tie-broken by
+     * squared Euclidean distance and coordinates. Works across both loaded and unloaded chunks.
+     *
+     * @param center       search center block coordinate
+     * @param radiusBlocks horizontal search radius in blocks ({@code >= 0})
+     * @return immutable sorted list of matching station snapshots
+     */
+    public synchronized List<StationEntry> findWithinRadius(BlockPos3i center, int radiusBlocks) {
+        Objects.requireNonNull(center, "center");
+        if (radiusBlocks < 0) {
+            throw new IllegalArgumentException("radiusBlocks must be >= 0, got " + radiusBlocks);
+        }
+        long maxDistSq = (long) radiusBlocks * (long) radiusBlocks;
+        List<StationEntry> matches = new ArrayList<>();
+        for (MutableStation state : stations.values()) {
+            long dx = (long) state.pos.x() - center.x();
+            long dz = (long) state.pos.z() - center.z();
+            if (dx * dx + dz * dz <= maxDistSq) {
+                matches.add(state.toEntry());
+            }
+        }
+        matches.sort(Comparator
+                .comparingInt((StationEntry e) -> center.manhattanDistance(e.pos()))
+                .thenComparingLong(e -> center.distanceSquared(e.pos()))
+                .thenComparing(StationEntry::pos));
+        return List.copyOf(matches);
+    }
+
+    /**
+     * Returns the open canonical {@code stationTypeId} stored for {@code pos} (defaults to
+     * {@link StationType#blockId()}), or empty if no station is registered at {@code pos}.
+     */
+    public synchronized Optional<String> stationTypeIdOf(BlockPos3i pos) {
+        MutableStation state = stations.get(Objects.requireNonNull(pos, "pos"));
+        return state == null ? Optional.empty() : Optional.of(state.stationTypeId);
+    }
+
+    /**
+     * Overrides the open canonical {@code stationTypeId} metadata for a registered station at {@code pos}.
+     *
+     * @param pos           station position
+     * @param stationTypeId canonical station type ID (blank resets to {@code type.blockId()})
+     * @return {@code true} if the station existed
+     */
+    public synchronized boolean setStationTypeId(BlockPos3i pos, String stationTypeId) {
+        MutableStation state = stations.get(Objects.requireNonNull(pos, "pos"));
+        if (state == null) {
+            return false;
+        }
+        state.stationTypeId = (stationTypeId == null || stationTypeId.isBlank())
+                ? state.type.blockId()
+                : stationTypeId.trim().toLowerCase(Locale.ROOT);
+        return true;
+    }
+
+    /**
+     * Returns an immutable view of optional open extension metadata attached to the station at {@code pos}.
+     */
+    public synchronized Map<String, String> customExtensionsOf(BlockPos3i pos) {
+        MutableStation state = stations.get(Objects.requireNonNull(pos, "pos"));
+        if (state == null || state.customExtensions.isEmpty()) {
+            return Map.of();
+        }
+        return Collections.unmodifiableMap(new LinkedHashMap<>(state.customExtensions));
+    }
+
+    /**
+     * Attaches or removes a single open extension key-value entry on a registered station.
+     * Passing {@code value == null} removes {@code key}.
+     */
+    public synchronized boolean putCustomExtension(BlockPos3i pos, String key, String value) {
+        Objects.requireNonNull(pos, "pos");
+        Objects.requireNonNull(key, "key");
+        MutableStation state = stations.get(pos);
+        if (state == null) {
+            return false;
+        }
+        if (value == null) {
+            state.customExtensions.remove(key);
+        } else {
+            state.customExtensions.put(key, value);
+        }
+        return true;
+    }
+
+    /**
+     * Replaces all open extension metadata entries on a registered station.
+     */
+    public synchronized boolean setCustomExtensions(BlockPos3i pos, Map<String, String> extensions) {
+        Objects.requireNonNull(pos, "pos");
+        MutableStation state = stations.get(pos);
+        if (state == null) {
+            return false;
+        }
+        state.customExtensions.clear();
+        if (extensions != null) {
+            for (Map.Entry<String, String> entry : extensions.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    state.customExtensions.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
      * Checks whether {@code targetPos} is within the installed {@code chip}'s maximum Manhattan range
      * from {@code originPos}.
      *
@@ -445,6 +579,15 @@ public final class StationRegistry {
      * @return {@code true} if installed and Manhattan distance {@code <= chip.maxRange()}
      */
     public static boolean isWithinRange(BlockPos3i originPos, BlockPos3i targetPos, RfChipTier chip) {
+        Objects.requireNonNull(originPos, "originPos");
+        Objects.requireNonNull(targetPos, "targetPos");
+        return chip != null && chip.canReach(originPos.manhattanDistance(targetPos));
+    }
+
+    /**
+     * Checks whether {@code targetPos} is within an open {@link RfChipSpec}'s maximum Manhattan range.
+     */
+    public static boolean isWithinRange(BlockPos3i originPos, BlockPos3i targetPos, RfChipSpec chip) {
         Objects.requireNonNull(originPos, "originPos");
         Objects.requireNonNull(targetPos, "targetPos");
         return chip != null && chip.canReach(originPos.manhattanDistance(targetPos));
@@ -488,6 +631,7 @@ public final class StationRegistry {
     private static final class MutableStation {
         final BlockPos3i pos;
         final StationType type;
+        String stationTypeId;
         String customName;
         BlockPos3i waterBerthPos;
         final int maxDroneBays;
@@ -495,6 +639,7 @@ public final class StationRegistry {
         int dockedBayMask;
         int anonymousReservations;
         final Map<UUID, Integer> reservedBays = new HashMap<>();
+        final Map<String, String> customExtensions = new LinkedHashMap<>();
 
         MutableStation(
                 BlockPos3i pos,
@@ -508,6 +653,7 @@ public final class StationRegistry {
         ) {
             this.pos = pos;
             this.type = type;
+            this.stationTypeId = type.blockId();
             this.customName = customName;
             this.waterBerthPos = waterBerthPos;
             this.maxDroneBays = maxDroneBays;

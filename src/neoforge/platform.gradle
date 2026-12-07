@@ -13,6 +13,15 @@ dependencies {
     compileOnly files(mheraJar)
 }
 
+apply from: rootProject.file('gradle/optional-compat.gradle')
+
+if (!hasMoneteraCompat) {
+    sourceSets.main.java.exclude('**/compat/monetera/**')
+}
+if (!hasWikieraCompat) {
+    sourceSets.main.java.exclude('**/compat/wikiera/**')
+}
+
 neoForge {
     enable {
         version = neoForgeVersion
@@ -55,7 +64,9 @@ tasks.named('processResources') {
             neoForgeVersion: neoForgeVersion,
             minecraftVersion: minecraftVersion,
             mheraVersion: mheraVersion,
-            loaderMetadata: loaderMetadata
+            loaderMetadata: loaderMetadata,
+            hasMoneteraCompat: hasMoneteraCompat,
+            hasWikieraCompat: hasWikieraCompat
     )
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     includeEmptyDirs = false
@@ -66,11 +77,19 @@ tasks.named('processResources') {
     }
     from(generatedTreraResources) { exclude '.trera-generated-output' }
     from('../metadata') {
-        expand version: project.version,
-                neoForgeVersion: neoForgeVersion,
-                minecraftVersion: minecraftVersion,
-                mheraVersion: mheraVersion,
-                loaderMetadata: loaderMetadata
+        if (!hasMoneteraCompat) {
+            exclude 'META-INF/services/com.transitera.trera.compat.TreraOptionalBridge'
+        }
+        if (!hasWikieraCompat) {
+            exclude 'META-INF/services/com.wikiera.core.api.EraRecipeProvider'
+        }
+        filesMatching('META-INF/neoforge.mods.toml') {
+            expand version: project.version,
+                    neoForgeVersion: neoForgeVersion,
+                    minecraftVersion: minecraftVersion,
+                    mheraVersion: mheraVersion,
+                    loaderMetadata: loaderMetadata
+        }
     }
 }
 

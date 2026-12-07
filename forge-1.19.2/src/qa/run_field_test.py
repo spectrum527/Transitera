@@ -21,8 +21,6 @@ ERROR_PATTERNS = [
     re.compile(r"Failed to load mod.*trera", re.IGNORECASE),
     re.compile(r"\[trera[^\]]*\]/\w*ERROR", re.IGNORECASE),
     re.compile(r"ERROR.*com\.transitera\.trera", re.IGNORECASE),
-    re.compile(r"ERROR.*CableBlockMixin", re.IGNORECASE),
-    re.compile(r"ERROR.*trera\.mixins\.json", re.IGNORECASE),
     re.compile(r"\[Transitera-QA\] FAIL", re.IGNORECASE),
     re.compile(r"Encountered an unexpected exception", re.IGNORECASE),
     re.compile(r"Crash report saved to", re.IGNORECASE),

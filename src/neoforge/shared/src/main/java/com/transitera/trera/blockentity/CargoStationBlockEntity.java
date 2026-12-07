@@ -1,6 +1,9 @@
 package com.transitera.trera.blockentity;
 
 import com.transitera.trera.TreraRegistries;
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.RfChipSpec;
+import com.transitera.trera.api.catalog.VehicleSpec;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
 import com.transitera.trera.core.LogisticsConstants;
@@ -134,9 +137,21 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         return new CargoStationMenu(containerId, playerInventory, this);
     }
 
-    /** Returns the installed {@link RfChipTier} in slot {@value #RF_CHIP_SLOT}. */
+    /** Returns the installed built-in {@link RfChipTier} in slot {@value #RF_CHIP_SLOT}. */
     public RfChipTier installedRfChip() {
         return RfChipTier.fromItemId(TreraNative.itemId(items.get(RF_CHIP_SLOT)));
+    }
+
+    /**
+     * Returns the open {@link RfChipSpec} for the chip installed in slot {@value #RF_CHIP_SLOT},
+     * supporting built-in Tiers I-III as well as SPI/datapack/config custom chips (e.g. Tier IV+).
+     */
+    public Optional<RfChipSpec> installedRfChipSpec() {
+        ItemStack stack = items.get(RF_CHIP_SLOT);
+        if (stack.isEmpty()) {
+            return Optional.empty();
+        }
+        return TransiteraApi.rfChips().findByItemId(TreraNative.itemId(stack));
     }
 
     /** Returns the synced visual drone kind for roof landing pad {@code bay} (0=empty, 1=standard, 2=heavy). */
@@ -206,6 +221,19 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         return false;
     }
 
+    private Optional<VehicleSpec> droneSpecInSlot(int bay) {
+        if (bay < 0 || bay >= DRONE_BAY_COUNT) {
+            return Optional.empty();
+        }
+        ItemStack stack = items.get(DRONE_BAY_START + bay);
+        if (stack.isEmpty()) {
+            return Optional.empty();
+        }
+        return TransiteraApi.vehicles()
+                .findByItemId(TreraNative.itemId(stack))
+                .filter(VehicleSpec::airborne);
+    }
+
     private Optional<VehicleKind> droneKindInSlot(int bay) {
         if (bay < 0 || bay >= DRONE_BAY_COUNT) {
             return Optional.empty();
@@ -214,7 +242,17 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         if (stack.isEmpty()) {
             return Optional.empty();
         }
-        return VehicleKind.fromItemId(TreraNative.itemId(stack)).filter(VehicleKind::isDrone);
+        String itemId = TreraNative.itemId(stack);
+        Optional<VehicleKind> builtin = VehicleKind.fromItemId(itemId).filter(VehicleKind::isDrone);
+        if (builtin.isPresent()) {
+            return builtin;
+        }
+        return TransiteraApi.vehicles()
+                .findByItemId(itemId)
+                .filter(VehicleSpec::airborne)
+                .map(spec -> spec.cargoSlots() > LogisticsConstants.STANDARD_DRONE_CARGO_SLOTS
+                        ? VehicleKind.HEAVY_DRONE
+                        : VehicleKind.STANDARD_DRONE);
     }
 
     private int computeDockedBayMask() {
@@ -315,7 +353,14 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
 
     @Override
     public boolean handleManualDispatchWithResult(ServerLevel level) {
-        VirtualTransitEngine.DispatchResult res = tryDispatch(level, true);
+        VirtualTransitEngine.DispatchResult res = tryDispatch(level, true, false);
+        setDispatchCooldown(res.isSuccess() ? 10 : 20);
+        return res.isSuccess();
+    }
+
+    @Override
+    public boolean handleRemoteDispatchWithResult(ServerLevel level) {
+        VirtualTransitEngine.DispatchResult res = tryDispatch(level, true, true);
         setDispatchCooldown(res.isSuccess() ? 10 : 20);
         return res.isSuccess();
     }
@@ -329,14 +374,35 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
      * @return dispatch outcome
      */
     public VirtualTransitEngine.DispatchResult tryDispatch(ServerLevel level, boolean manual) {
+        return tryDispatch(level, manual, false);
+    }
+
+    /**
+     * Validates all Cargo Station dispatch conditions and launches a drone, honoring open
+     * {@link RfChipSpec} and {@link VehicleSpec} registrations and tagging lifecycle events with
+     * {@code remoteTriggered}.
+     *
+     * @param level           server level
+     * @param manual          {@code true} if triggered manually via GUI/API (bypasses redstone requirement)
+     * @param remoteTriggered {@code true} if triggered via Operation Terminal or network API
+     * @return dispatch outcome
+     */
+    public VirtualTransitEngine.DispatchResult tryDispatch(
+            ServerLevel level,
+            boolean manual,
+            boolean remoteTriggered
+    ) {
         refreshUpgrades();
         syncDockedMaskToRegistry(level);
 
-        RfChipTier chip = installedRfChip();
-        if (!chip.isInstalled()) {
+        Optional<RfChipSpec> chipSpecOpt = installedRfChipSpec();
+        if (chipSpecOpt.isEmpty()) {
             setStatusKey(DispatchFailure.NO_RF_CHIP.translationKey());
             return VirtualTransitEngine.DispatchResult.fail(DispatchFailure.NO_RF_CHIP);
         }
+        RfChipSpec chipSpec = chipSpecOpt.get();
+        RfChipTier legacyChip = installedRfChip();
+
         if (targetPos == null) {
             setStatusKey(DispatchFailure.NO_TARGET.translationKey());
             return VirtualTransitEngine.DispatchResult.fail(DispatchFailure.NO_TARGET);
@@ -357,11 +423,14 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         // Find first ready drone parked in bays 0..5
         int readyBay = -1;
         VehicleKind droneKind = null;
+        VehicleSpec droneSpec = null;
         for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
             Optional<VehicleKind> kind = droneKindInSlot(bay);
             if (kind.isPresent()) {
                 readyBay = bay;
                 droneKind = kind.get();
+                droneSpec = droneSpecInSlot(bay)
+                        .orElseGet(() -> TransiteraApi.vehicles().fromVehicleKind(kind.get()));
                 break;
             }
         }
@@ -381,7 +450,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                 target3i,
                 autoReturn,
                 true,
-                chip,
+                legacyChip,
                 upgrades,
                 storedEu,
                 availableSingleUseBatteries(),
@@ -389,9 +458,14 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                 LevelWaterGrid.heightSampler(level)
         );
 
-        VirtualTransitEngine.DispatchResult result = data.engine().dispatchDrone(req);
+        VirtualTransitEngine.DispatchResult result = data.engine().dispatchDrone(req, chipSpec, remoteTriggered);
         if (!result.isSuccess()) {
-            setStatusKey(result.failure().translationKey());
+            String failureKey = result.failure().translationKey();
+            if (result.failure() == DispatchFailure.EVENT_CANCELLED
+                    && !data.engine().lastCancellationReason().isBlank()) {
+                failureKey = data.engine().lastCancellationReason();
+            }
+            setStatusKey(failureKey);
             return result;
         }
 
@@ -403,8 +477,9 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         syncDockedMaskToRegistry(level);
         syncVisualBaysToClient();
 
-        // Load outgoing cargo up to drone capacity (12 standard / 36 heavy)
-        List<ItemStack> cargo = loadOutgoingCargo(level, droneKind.cargoSlots());
+        // Load outgoing cargo up to active VehicleSpec cargo capacity (default 12 standard / 36 heavy)
+        int cargoSlots = droneSpec != null ? droneSpec.cargoSlots() : droneKind.cargoSlots();
+        List<ItemStack> cargo = loadOutgoingCargo(level, cargoSlots);
         data.setCargo(transitId, cargo);
         data.setDirty();
 
@@ -414,19 +489,20 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
 
     @Override
     protected boolean shouldDisplayActive(ServerLevel level) {
-        return installedRfChip().isInstalled() && (storedEu > 0.0 || availableSingleUseBatteries() > 0 || !waitingReturnBays.isEmpty());
+        return installedRfChipSpec().isPresent()
+                && (storedEu > 0.0 || availableSingleUseBatteries() > 0 || !waitingReturnBays.isEmpty());
     }
 
     @Override
     public StationSyncPayload buildSyncPayload(ServerLevel level) {
         LogisticsSavedData data = LogisticsLevelManager.getData(level);
         BlockPos3i self = LogisticsSavedData.toPos3i(worldPosition);
-        RfChipTier chip = installedRfChip();
+        Optional<RfChipSpec> chipSpec = installedRfChipSpec();
         List<StationEntry> targets = data.stationRegistry().listCompatibleTargets(self, StationType.CARGO_STATION);
         List<StationSyncPayload.TargetInfo> infos = new ArrayList<>(targets.size());
         for (StationEntry entry : targets) {
             int dist = self.manhattanDistance(entry.pos());
-            boolean inRange = chip.canReach(dist);
+            boolean inRange = chipSpec.map(spec -> spec.canReach(dist)).orElse(false);
             infos.add(new StationSyncPayload.TargetInfo(
                     LogisticsSavedData.toBlockPos(entry.pos()),
                     entry.displayName(),
@@ -436,14 +512,15 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
             ));
         }
         int readyDrones = countReadyDrones();
-        boolean ready = chip.isInstalled() && readyDrones > 0;
+        boolean ready = chipSpec.isPresent() && readyDrones > 0;
+        int maxRange = chipSpec.map(RfChipSpec::maxRange).orElse(0);
         return new StationSyncPayload(
                 worldPosition,
                 stationName,
                 storedEu,
-                upgrades.maxCapacityEu(),
-                upgrades.inputTier(),
-                upgrades.packetLimitEu(),
+                evaluatedUpgrades.maxCapacityEu(),
+                evaluatedUpgrades.inputTier(),
+                evaluatedUpgrades.packetLimitEu(),
                 autoReturn,
                 energyPriority.ordinal(),
                 targetPos != null,
@@ -452,7 +529,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                 isChunkLoaderActive(),
                 ready,
                 readyDrones,
-                chip.maxRange(),
+                maxRange,
                 infos
         );
     }
@@ -468,7 +545,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         if (slot == RF_CHIP_SLOT) {
-            return RfChipTier.fromItemId(TreraNative.itemId(stack)).isInstalled();
+            return TransiteraApi.rfChips().isRegisteredChipItem(TreraNative.itemId(stack));
         }
         if (slot >= DRONE_BAY_START && slot < DRONE_BAY_START + DRONE_BAY_COUNT) {
             int bay = slot - DRONE_BAY_START;
@@ -481,7 +558,9 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                             .isBayReserved(LogisticsSavedData.toPos3i(worldPosition), bay)) {
                 return false;
             }
-            return VehicleKind.fromItemId(TreraNative.itemId(stack)).map(VehicleKind::isDrone).orElse(false);
+            String itemId = TreraNative.itemId(stack);
+            return TransiteraApi.vehicles().findByItemId(itemId).filter(VehicleSpec::airborne).isPresent()
+                    || VehicleKind.fromItemId(itemId).map(VehicleKind::isDrone).orElse(false);
         }
         return super.canPlaceItem(slot, stack);
     }
@@ -497,7 +576,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                 syncDockedMaskToRegistry(serverLevel);
             }
             syncVisualBaysToClient();
-        } else if (slot == RF_CHIP_SLOT && installedRfChip().isInstalled()) {
+        } else if (slot == RF_CHIP_SLOT && installedRfChipSpec().isPresent()) {
             resetDispatchCooldown();
         }
     }

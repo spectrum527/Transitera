@@ -124,7 +124,7 @@ public final class FieldFactoryBuilder {
         QaChecks.survivalPlace(level, builder, "mhera:insulated_copper_cable", cableA1);
         QaChecks.survivalPlace(level, builder, "mhera:insulated_copper_cable", cableA2);
 
-        // Verify CableBlockMixin connected copper cable visually to Smart Port A
+        // Verify #mhera:cable_connectable connected copper cable visually to Smart Port A
         checks.check("field.cable.outpost_port_connected",
                 cableConnectedToward(level.getBlockState(cableA0), rightA),
                 "state=" + level.getBlockState(cableA0));

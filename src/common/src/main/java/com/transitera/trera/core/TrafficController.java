@@ -1,5 +1,8 @@
 package com.transitera.trera.core;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.routing.TrafficPolicyRegistry;
+
 import java.util.Collection;
 import java.util.Objects;
 import java.util.UUID;
@@ -27,6 +30,27 @@ public final class TrafficController {
     private static final double DRONE_SAFE_CLIMB_CLEARANCE = 2.20;
     private static final double DRONE_LOOKAHEAD_TICKS = 2.5;
     private static final double DEADLOCK_CREEP_SPEED_FACTOR = 0.50;
+
+    private final TrafficPolicyRegistry policyRegistry;
+
+    /** Creates a {@link TrafficController} consulting {@link TransiteraApi#traffic()}. */
+    public TrafficController() {
+        this(null);
+    }
+
+    /**
+     * Creates a {@link TrafficController} consulting an explicit {@link TrafficPolicyRegistry}
+     * (passing {@code null} delegates dynamically to {@link TransiteraApi#traffic()}).
+     *
+     * @param policyRegistry traffic policy registry or {@code null} for global
+     */
+    public TrafficController(TrafficPolicyRegistry policyRegistry) {
+        this.policyRegistry = policyRegistry;
+    }
+
+    private TrafficPolicyRegistry activePolicies() {
+        return policyRegistry != null ? policyRegistry : TransiteraApi.traffic();
+    }
 
     /**
      * Per-tick avoidance guidance computed for a single active vehicle.
@@ -78,9 +102,14 @@ public final class TrafficController {
         if (!self.phase().isMoving()) {
             return new TrafficDecision(0.0, 0.0, 0.0, false, false);
         }
-        return self.vehicleKind().isBoat()
+        TrafficDecision baseline = self.vehicleKind().isBoat()
                 ? evaluateBoat(self, allTransits, waterGrid)
                 : evaluateDrone(self, allTransits);
+        return activePolicies().applyPolicies(self, allTransits, waterGrid, baseline);
+    }
+
+    private boolean hasLowerPriority(TransitRecord self, TransitRecord other) {
+        return activePolicies().comparePriority(self, other) < 0;
     }
 
     private TrafficDecision evaluateBoat(
@@ -128,7 +157,7 @@ public final class TrafficController {
                 } else if (Math.abs(forwardDist) <= 0.05
                         && curHorizDist < LogisticsConstants.BOAT_MIN_HEADWAY_BLOCKS
                         && lateralDist < BOAT_SAFE_LATERAL_CLEARANCE
-                        && isLowerPriority(self.id(), other.id())) {
+                        && hasLowerPriority(self, other)) {
                     shouldYield = true;
                 }
             } else {
@@ -143,7 +172,7 @@ public final class TrafficController {
                 }
                 if (curHorizDist < LogisticsConstants.BOAT_MIN_HEADWAY_BLOCKS
                         || nomHorizDist < LogisticsConstants.BOAT_MIN_HEADWAY_BLOCKS) {
-                    if (isLowerPriority(self.id(), other.id())) {
+                    if (hasLowerPriority(self, other)) {
                         shouldYield = true;
                         if (other.ticksWaiting() >= LogisticsConstants.DEADLOCK_ESCAPE_TICKS / 2) {
                             mutualDeadlockCandidate = true;
@@ -200,7 +229,7 @@ public final class TrafficController {
                 continue;
             }
 
-            if (isLowerPriority(self.id(), other.id())) {
+            if (hasLowerPriority(self, other)) {
                 // Check if climbing +3.0 would climb directly into another drone hovering above us
                 double otherY = other.currentPos().y();
                 double myNomY = self.nominalPos().y();

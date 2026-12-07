@@ -29,8 +29,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
- * Suite 1: Mod JAR verification, Registries (2 blocks, 2 BEs, 2 entities, 9 items, 3 menus),
- * all 9 crafting recipes (RecipeManager + live CraftingMenu assembly), Machinera Generator + CableBlockMixin
+ * Suite 1: Mod JAR verification, Registries (3 blocks, 3 BEs, 2 entities, 11 items, 3 menus),
+ * all 11 crafting recipes (RecipeManager + live CraftingMenu assembly), Machinera Generator + #mhera:cable_connectable
  * visual connection (both placement orders!), real Machinera EnergyNetwork EU flow, and Energy Storage /
  * Transformer upgrades.
  */
@@ -150,6 +150,8 @@ public final class Suite1RegistryPower {
             BlockState defaultState = QaChecks.block(id).defaultBlockState();
             checks.check("s1.tag.relocation_not_supported." + id,
                     defaultState.is(TreraNative.TAG_C_RELOCATION_NOT_SUPPORTED));
+            checks.check("s1.tag.cable_connectable." + id,
+                    defaultState.is(TreraNative.blockTag("mhera", "cable_connectable")));
             checks.check("s1.tag.power_blocks.block." + id,
                     defaultState.is(TreraNative.blockTag("trera", "power_blocks")));
             checks.check("s1.tag.power_blocks.item." + id,
@@ -217,14 +219,14 @@ public final class Suite1RegistryPower {
                 !TreraNative.isThirdPartyWrench(new ItemStack(QaChecks.item("mhera:wrench")))
                         && !TreraNative.isThirdPartyWrench(new ItemStack(QaChecks.item("mhera:electric_wrench"))));
 
-        // 4. Machinera Generator + insulated_copper_cable + CableBlockMixin + EU flow (both placement orders!)
+        // 4. Machinera Generator + insulated_copper_cable + #mhera:cable_connectable + EU flow (both placement orders!)
         // Order A: place cable FIRST, then place Smart Port adjacent -> triggers updateShape -> updateConnection
         QaChecks.survivalPlace(level, crafter, "mhera:generator", GEN_PORT);
         QaChecks.survivalPlace(level, crafter, "mhera:insulated_copper_cable", CABLE_PORT);
         level.setBlockAndUpdate(SMART_PORT,
                 QaChecks.block("trera:smart_port").defaultBlockState().setValue(SmartPortBlock.FACING, Direction.EAST));
         BlockState cablePortState = level.getBlockState(CABLE_PORT);
-        checks.check("s1.mixin.cable_connects_smart_port_via_update",
+        checks.check("s1.tag.cable_connects_smart_port_via_update",
                 cablePortState.hasProperty(BlockStateProperties.EAST)
                         && cablePortState.getValue(BlockStateProperties.EAST),
                 "state=" + cablePortState);
@@ -234,7 +236,7 @@ public final class Suite1RegistryPower {
         level.setBlockAndUpdate(CARGO_STATION, QaChecks.block("trera:cargo_station").defaultBlockState());
         QaChecks.survivalPlace(level, crafter, "mhera:insulated_copper_cable", CABLE_STATION);
         BlockState cableStationState = level.getBlockState(CABLE_STATION);
-        checks.check("s1.mixin.cable_connects_cargo_station_via_placement",
+        checks.check("s1.tag.cable_connects_cargo_station_via_placement",
                 cableStationState.hasProperty(BlockStateProperties.EAST)
                         && cableStationState.getValue(BlockStateProperties.EAST),
                 "state=" + cableStationState);

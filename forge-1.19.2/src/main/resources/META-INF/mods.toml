@@ -33,6 +33,13 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.trera]]
+modId="mnera"
+mandatory=false
+versionRange="[3.0.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.trera]]
 modId="wikiera"
 mandatory=false
 versionRange="[1.0.0,)"

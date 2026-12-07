@@ -61,9 +61,15 @@ public final class TreraTopProvider implements IProbeInfoProvider {
             )) {
                 info.mcText(line);
             }
+            for (Component extra : TreraTelemetryProvider.Registry.collectBlockLines(serverLevel, data.getPos(), comm)) {
+                info.mcText(extra);
+            }
         } else if (serverLevel.getBlockEntity(data.getPos()) instanceof AbstractLogisticsStationBlockEntity station) {
             for (Component line : TreraProbeHelper.buildStationLines(serverLevel, station)) {
                 info.mcText(line);
+            }
+            for (Component extra : TreraTelemetryProvider.Registry.collectBlockLines(serverLevel, data.getPos(), station)) {
+                info.mcText(extra);
             }
         }
     }

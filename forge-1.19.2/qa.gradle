@@ -74,7 +74,7 @@ def packagedMheraJar = file("../.mhera-deps/mhera-forge-1.19.2-${mhera_version}.
 // 1. Audit the exact SRG-reobfuscated production JAR before runtime execution.
 def auditPackagedTreraJar = tasks.register('auditPackagedTreraJar') {
     group = 'verification'
-    description = 'Verifies production trera-forge-1.19.2 JAR has no QA leaks, valid MixinConfigs, recipes, and SRG bytecode.'
+    description = 'Verifies production trera-forge-1.19.2 JAR has zero Mixins/reflection, valid tags/recipes, compat isolation, and SRG bytecode.'
     dependsOn 'reobfJar'
     inputs.file(packagedTreraJar)
     doLast {
@@ -87,21 +87,47 @@ def auditPackagedTreraJar = tasks.register('auditPackagedTreraJar') {
                 'electric_cargo_boat', 'transport_drone', 'heavy_transport_drone',
                 'rf_chip_1', 'rf_chip_2', 'rf_chip_3', 'chunk_loading_upgrade'
         ]
+        def optionalBytecodePrefixes = [
+                'com/monetera/mnera/',
+                'com/wikiera/',
+                'mezz/jei/',
+                'snownee/jade/',
+                'dev/emi/emi/',
+                'mcp/mobius/waila/',
+                'mcjty/theoneprobe/',
+                'top/theillusivec4/curios/'
+        ]
         new JarFile(jarFile).withCloseable { jf ->
             def manifest = jf.manifest
             if (manifest == null) {
                 throw new GradleException("Packaged JAR missing META-INF/MANIFEST.MF")
             }
             def mixinCfg = manifest.mainAttributes.getValue('MixinConfigs')
-            if (mixinCfg != 'trera.mixins.json') {
-                throw new GradleException("Expected MixinConfigs=trera.mixins.json in MANIFEST.MF, got: ${mixinCfg}")
+            if (mixinCfg != null && !mixinCfg.trim().isEmpty()) {
+                throw new GradleException("Expected ZERO MixinConfigs in MANIFEST.MF, got: ${mixinCfg}")
             }
             def entries = jf.entries().toList().collect { it.name }
             def qaLeaks = entries.findAll { it.contains('trera_qa') || it.startsWith('com/transitera/trera/qa/') }
             if (!qaLeaks.isEmpty()) {
                 throw new GradleException("Production JAR leaked QA entries: ${qaLeaks}")
             }
-            for (String required : ['trera.mixins.json', 'wthit_plugins.json', 'META-INF/mods.toml',
+            def mixinLeaks = entries.findAll {
+                it.endsWith('.mixins.json') || it.endsWith('refmap.json') || it.contains('/mixin/')
+            }
+            if (!mixinLeaks.isEmpty()) {
+                throw new GradleException("Production JAR leaked Mixin/refmap entries: ${mixinLeaks}")
+            }
+            def bundledOptional = entries.findAll {
+                it.startsWith('com/monetera/') || it.startsWith('com/wikiera/')
+            }
+            if (!bundledOptional.isEmpty()) {
+                throw new GradleException("Production JAR must NEVER bundle Monetera or Wikiera classes: ${bundledOptional.take(5)}")
+            }
+            for (String required : ['wthit_plugins.json', 'META-INF/mods.toml',
+                                    'data/mhera/tags/blocks/cable_connectable.json',
+                                    'data/trera/rf_chips/default.json',
+                                    'data/trera/vehicles/default.json',
+                                    'data/trera/upgrades/default.json',
                                     'data/trera/loot_tables/blocks/smart_port.json',
                                     'data/trera/loot_tables/blocks/cargo_station.json',
                                     'data/trera/loot_tables/blocks/comm_base_station.json',
@@ -117,26 +143,52 @@ def auditPackagedTreraJar = tasks.register('auditPackagedTreraJar') {
                     throw new GradleException("Production JAR missing recipe: ${path}")
                 }
             }
-            // Confirm CableBlockMixin.class and ForgeGearMixin.class were SRG-reobfuscated
-            def mixinEntry = jf.getEntry('com/transitera/trera/forge/mixin/CableBlockMixin.class')
-            if (mixinEntry == null) {
-                throw new GradleException("Production JAR missing CableBlockMixin.class")
+            // Enforce zero private/matchesFilter reflection and strict compat/ bytecode isolation
+            for (String entryName : entries) {
+                if (!entryName.endsWith('.class')) {
+                    continue
+                }
+                byte[] classBytes = jf.getInputStream(jf.getEntry(entryName)).bytes
+                String ascii = new String(classBytes, 'ISO-8859-1')
+                if (ascii.contains('privateLookupIn')) {
+                    throw new GradleException("Production class uses forbidden privateLookupIn reflection: ${entryName}")
+                }
+                if (ascii.contains('matchesFilter') && ascii.contains('getMethod')) {
+                    throw new GradleException("Production class uses forbidden getMethod(\"matchesFilter\") reflection: ${entryName}")
+                }
+                boolean inCompat = entryName.startsWith('com/transitera/trera/forge/compat/')
+                for (String optPrefix : optionalBytecodePrefixes) {
+                    if (ascii.contains(optPrefix)) {
+                        if (!inCompat) {
+                            throw new GradleException("Optional mod reference '${optPrefix}' leaked outside compat/ in ${entryName}")
+                        }
+                        if (optPrefix == 'com/monetera/mnera/' && !entryName.startsWith('com/transitera/trera/forge/compat/monetera/')) {
+                            throw new GradleException("Monetera reference leaked outside compat/monetera/ in ${entryName}")
+                        }
+                        if (optPrefix == 'com/wikiera/' && !entryName.startsWith('com/transitera/trera/forge/compat/wikiera/')) {
+                            throw new GradleException("Wikiera reference leaked outside compat/wikiera/ in ${entryName}")
+                        }
+                    }
+                }
             }
-            byte[] mixinBytes = jf.getInputStream(mixinEntry).bytes
-            String mixinAscii = new String(mixinBytes, 'ISO-8859-1')
-            if (!mixinAscii.contains('m_60734_')) {
-                throw new GradleException("CableBlockMixin.class does not appear SRG-reobfuscated (missing m_60734_)")
+            // Confirm AbstractLogisticsStationBlockEntity.class and OperationTerminalItem.class were SRG-reobfuscated
+            def stationEntry = jf.getEntry('com/transitera/trera/forge/block/AbstractLogisticsStationBlockEntity.class')
+            if (stationEntry == null) {
+                throw new GradleException("Production JAR missing AbstractLogisticsStationBlockEntity.class")
             }
-            def gearMixinEntry = jf.getEntry('com/transitera/trera/forge/mixin/ForgeGearMixin.class')
-            if (gearMixinEntry == null) {
-                throw new GradleException("Production JAR missing ForgeGearMixin.class")
+            String stationAscii = new String(jf.getInputStream(stationEntry).bytes, 'ISO-8859-1')
+            if (!(stationAscii =~ /m_\d+_/)) {
+                throw new GradleException("AbstractLogisticsStationBlockEntity.class does not appear SRG-reobfuscated (missing m_*_ SRG tokens)")
             }
-            byte[] gearMixinBytes = jf.getInputStream(gearMixinEntry).bytes
-            String gearMixinAscii = new String(gearMixinBytes, 'ISO-8859-1')
-            if (!gearMixinAscii.contains('m_41720_')) {
-                throw new GradleException("ForgeGearMixin.class does not appear SRG-reobfuscated (missing m_41720_ for ItemStack.getItem)")
+            def termEntry = jf.getEntry('com/transitera/trera/forge/item/OperationTerminalItem.class')
+            if (termEntry == null) {
+                throw new GradleException("Production JAR missing OperationTerminalItem.class")
             }
-            logger.lifecycle("[trera-qa] Packaged production JAR audit PASSED: ${jarFile.name} (${jarFile.length()} bytes, ${entries.size()} entries, 0 QA leaks)")
+            String termAscii = new String(jf.getInputStream(termEntry).bytes, 'ISO-8859-1')
+            if (!(termAscii =~ /m_\d+_/)) {
+                throw new GradleException("OperationTerminalItem.class does not appear SRG-reobfuscated (missing m_*_ SRG tokens)")
+            }
+            logger.lifecycle("[trera-qa] Packaged production JAR audit PASSED: ${jarFile.name} (${jarFile.length()} bytes, ${entries.size()} entries, 0 Mixins, 0 reflection, 0 QA/compat leaks)")
         }
     }
 }

@@ -1,18 +1,30 @@
 package com.transitera.trera.platform;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
 import com.transitera.trera.blockentity.CommBaseStationBlockEntity;
 import com.transitera.trera.blockentity.SmartPortBlockEntity;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.LogisticsConstants;
+import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.item.OperationTerminalItem;
+import java.io.BufferedReader;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -25,7 +37,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -34,6 +51,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -43,12 +61,15 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
@@ -99,13 +120,149 @@ public final class TreraNative {
         return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(namespace, path));
     }
 
-    /** Returns {@code true} if {@code stack} is a supported single-use battery item. */
+    /** Creates a fluid {@link TagKey} from a qualified tag string (with or without leading {@code '#'}). */
+    public static TagKey<Fluid> fluidTag(String rawTagId) {
+        if (rawTagId == null || rawTagId.isBlank()) {
+            return null;
+        }
+        String norm = (rawTagId.startsWith("#") ? rawTagId.substring(1) : rawTagId).trim().toLowerCase(Locale.ROOT);
+        Identifier loc = Identifier.tryParse(norm);
+        return loc == null ? null : TagKey.create(Registries.FLUID, loc);
+    }
+
+    /** Creates an item {@link TagKey} from a qualified tag string (with or without leading {@code '#'}). */
+    public static TagKey<Item> itemTagKey(String rawTagId) {
+        if (rawTagId == null || rawTagId.isBlank()) {
+            return null;
+        }
+        String norm = (rawTagId.startsWith("#") ? rawTagId.substring(1) : rawTagId).trim().toLowerCase(Locale.ROOT);
+        Identifier loc = Identifier.tryParse(norm);
+        return loc == null ? null : TagKey.create(Registries.ITEM, loc);
+    }
+
+    /** Returns {@code true} if {@code stack} matches the given qualified item tag ID. */
+    public static boolean itemHasTag(ItemStack stack, String tagId) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        TagKey<Item> key = itemTagKey(tagId);
+        return key != null && stack.is(key);
+    }
+
+    /** Returns {@code true} if {@code itemId} matches the given qualified item tag ID. */
+    public static boolean itemIdHasTag(String itemId, String tagId) {
+        Optional<Item> itemOpt = findItem(itemId);
+        if (itemOpt.isEmpty()) {
+            return false;
+        }
+        TagKey<Item> key = itemTagKey(tagId);
+        return key != null && itemOpt.get().builtInRegistryHolder().is(key);
+    }
+
+    /** Resolves the first non-air item ID belonging to {@code tagId}, if any. */
+    public static Optional<String> findFirstItemIdForTag(String tagId) {
+        TagKey<Item> key = itemTagKey(tagId);
+        if (key == null) {
+            return Optional.empty();
+        }
+        for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(key)) {
+            Item item = holder.value();
+            if (item != null && item != Items.AIR) {
+                Identifier rl = BuiltInRegistries.ITEM.getKey(item);
+                if (rl != null) {
+                    return Optional.of(rl.toString());
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Returns the canonical qualified registry ID of a block state's block. */
+    public static String blockId(BlockState state) {
+        if (state == null) {
+            return "";
+        }
+        Identifier key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return key == null ? "" : key.toString();
+    }
+
+    /** Returns the canonical qualified registry ID of a fluid state, or empty if empty. */
+    public static String fluidId(FluidState fluidState) {
+        if (fluidState == null || fluidState.isEmpty()) {
+            return "";
+        }
+        Identifier key = BuiltInRegistries.FLUID.getKey(fluidState.getType());
+        return key == null ? "" : key.toString();
+    }
+
+    /** Returns {@code true} if {@code fluidState} belongs to the qualified fluid tag {@code tagId}. */
+    public static boolean fluidHasTag(FluidState fluidState, String tagId) {
+        if (fluidState == null || fluidState.isEmpty()) {
+            return false;
+        }
+        TagKey<Fluid> key = fluidTag(tagId);
+        return key != null && fluidState.is(key);
+    }
+
+    /** Returns {@code true} if {@code stack} is a supported disposable battery fuel item. */
     public static boolean isSingleUseBattery(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return false;
         }
-        return stack.is(TAG_SINGLE_USE_BATTERIES)
-                || LogisticsConstants.SINGLE_USE_BATTERY_ID.equals(itemId(stack));
+        return TransiteraApi.batteryFuels().isBatteryFuel(itemId(stack), (id, tag) -> itemHasTag(stack, tag))
+                || stack.is(TAG_SINGLE_USE_BATTERIES);
+    }
+
+    /** Returns the battery credit equivalent of one item of {@code stack}, or {@code 0} if unsupported. */
+    public static int batteryFuelCreditsPerItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return 0;
+        }
+        int credits = TransiteraApi.batteryFuels()
+                .batteryEquivalentOf(itemId(stack), (id, tag) -> itemHasTag(stack, tag));
+        if (credits > 0) {
+            return credits;
+        }
+        return stack.is(TAG_SINGLE_USE_BATTERIES) ? 1 : 0;
+    }
+
+    /** Resolves the canonical upgrade key (exact item ID or matching {@code #tag} spec) for {@code stack}. */
+    public static String resolveUpgradeKey(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return "";
+        }
+        String id = itemId(stack);
+        if (UpgradeSummary.isSupportedUpgrade(id)) {
+            return id;
+        }
+        for (LogisticsUpgradeSpec spec : TransiteraApi.upgrades().all()) {
+            if (spec.isTag() && itemHasTag(stack, spec.itemId())) {
+                return spec.itemId();
+            }
+        }
+        return id;
+    }
+
+    /** Returns {@code true} if {@code stack} matches any registered exact or tag-based machine upgrade. */
+    public static boolean isSupportedUpgrade(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        String id = itemId(stack);
+        if (UpgradeSummary.isSupportedUpgrade(id)) {
+            return true;
+        }
+        for (LogisticsUpgradeSpec spec : TransiteraApi.upgrades().all()) {
+            if (spec.isTag() && itemHasTag(stack, spec.itemId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Returns {@code true} if {@code source} has gamemaster/OP permissions. */
+    public static boolean hasOpPermission(CommandSourceStack source) {
+        return source != null && source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 
     /**
@@ -373,6 +530,71 @@ public final class TreraNative {
     /** Marks a server-driven entity as needing an immediate client transform/motion sync. */
     public static void markEntityMoved(Entity entity) {
         entity.needsSync = true;
+    }
+
+    /**
+     * Registers Transitera's datapack reload listener on NeoForge 26.x ({@link AddServerReloadListenersEvent}),
+     * scanning both built-in {@code data/trera/{vehicles,rf_chips,upgrades,battery_fuels,navigable_fluids}/*.json}
+     * and third-party {@code data/<ns>/trera/{vehicles,rf_chips,upgrades,battery_fuels,navigable_fluids}/*.json}.
+     */
+    public static void registerReloadListener(
+            IEventBus gameBus,
+            Runnable onReloadBegin,
+            BiConsumer<String, String> onJsonEntry,
+            Runnable onReloadComplete
+    ) {
+        gameBus.addListener(AddServerReloadListenersEvent.class, event -> event.addListener(
+                Identifier.fromNamespaceAndPath(LogisticsConstants.MOD_ID, "data_reload"),
+                new SimplePreparableReloadListener<Map<String, String>>() {
+                    @Override
+                    protected Map<String, String> prepare(ResourceManager manager, ProfilerFiller profiler) {
+                        return scanDatapackJson(manager);
+                    }
+
+                    @Override
+                    protected void apply(Map<String, String> entries, ResourceManager manager, ProfilerFiller profiler) {
+                        onReloadBegin.run();
+                        entries.forEach(onJsonEntry);
+                        onReloadComplete.run();
+                    }
+                }
+        ));
+    }
+
+    private static Map<String, String> scanDatapackJson(ResourceManager manager) {
+        Map<String, String> result = new LinkedHashMap<>();
+        String[] categories = {"vehicles", "rf_chips", "upgrades", "battery_fuels", "navigable_fluids"};
+        for (String category : categories) {
+            scanCategoryRoot(manager, category, category, true, result);
+            scanCategoryRoot(manager, LogisticsConstants.MOD_ID + "/" + category, category, false, result);
+        }
+        return result;
+    }
+
+    private static void scanCategoryRoot(
+            ResourceManager manager,
+            String root,
+            String category,
+            boolean builtInNamespaceOnly,
+            Map<String, String> result
+    ) {
+        Map<Identifier, Resource> found = manager.listResources(root, id -> id.getPath().endsWith(".json"));
+        List<Identifier> keys = new ArrayList<>(found.keySet());
+        keys.sort(Identifier::compareTo);
+        for (Identifier id : keys) {
+            if (builtInNamespaceOnly && !LogisticsConstants.MOD_ID.equals(id.getNamespace())) {
+                continue;
+            }
+            Resource res = found.get(id);
+            if (res == null) {
+                continue;
+            }
+            try (BufferedReader reader = res.openAsReader()) {
+                result.put(category + "|" + id, reader.lines().collect(Collectors.joining("\n")));
+            } catch (Exception ignored) {
+                // Malformed/unreadable resource skipped cleanly; TreraDataLoader logs parse errors
+            }
+        }
     }
 
     private static final class CommBaseEnergyHandler extends SnapshotJournal<Double> implements EnergyHandler {

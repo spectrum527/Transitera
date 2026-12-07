@@ -1,5 +1,21 @@
 package com.transitera.trera.core;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.RfChipSpec;
+import com.transitera.trera.api.catalog.VehicleSpec;
+import com.transitera.trera.api.catalog.VehicleSpecRegistry;
+import com.transitera.trera.api.event.CargoUnloadEvent;
+import com.transitera.trera.api.event.DispatchEvent;
+import com.transitera.trera.api.event.LogisticsEventBus;
+import com.transitera.trera.api.event.ReturnDepartEvent;
+import com.transitera.trera.api.event.TransitArrivalEvent;
+import com.transitera.trera.api.event.TransitCancelEvent;
+import com.transitera.trera.api.event.TransitCompleteEvent;
+import com.transitera.trera.api.routing.FreightCostContext;
+import com.transitera.trera.api.routing.FreightCostPipeline;
+import com.transitera.trera.api.routing.RoutePlanner;
+import com.transitera.trera.api.routing.RoutePlannerRegistry;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -26,9 +42,28 @@ public final class VirtualTransitEngine {
 
     private final StationRegistry stationRegistry;
     private final TrafficController trafficController;
+    private final LogisticsEventBus eventBus;
+    private final FreightCostPipeline costPipeline;
+    private final RoutePlannerRegistry routePlanners;
     private final Map<UUID, TransitRecord> activeTransits = new LinkedHashMap<>();
     private final Map<BlockPos3i, List<UUID>> pendingArrivals = new LinkedHashMap<>();
     private int nextLaneSlot = 0;
+    private volatile String lastCancellationReason = "";
+
+    /**
+     * Detailed cargo unload result reported by {@link TransitWorldBridge#tryUnloadDetailedAtTarget}
+     * for populating {@link CargoUnloadEvent}.
+     *
+     * @param completed          {@code true} when unloading finished
+     * @param acceptedItemCount  items transferred into target station/containers during this attempt
+     * @param remainingItemCount items still remaining in vehicle inventory
+     */
+    public record UnloadReport(boolean completed, int acceptedItemCount, int remainingItemCount) {
+        public UnloadReport {
+            acceptedItemCount = Math.max(0, acceptedItemCount);
+            remainingItemCount = Math.max(0, remainingItemCount);
+        }
+    }
 
     /**
      * Platform callback bridge invoked during {@link #tick(TransitWorldBridge)}.
@@ -52,6 +87,18 @@ public final class VirtualTransitEngine {
          * @return {@code true} when unloading has finished (or cargo is empty); {@code false} to retry next tick
          */
         boolean tryUnloadAtTarget(TransitRecord transit);
+
+        /**
+         * Detailed variant of {@link #tryUnloadAtTarget(TransitRecord)} allowing platform adapters
+         * to report exact accepted and remaining item counts into {@link CargoUnloadEvent}.
+         * Defaults to delegating to {@link #tryUnloadAtTarget(TransitRecord)} with zero item counts.
+         *
+         * @param transit arrived transit record
+         * @return detailed unload report
+         */
+        default UnloadReport tryUnloadDetailedAtTarget(TransitRecord transit) {
+            return new UnloadReport(tryUnloadAtTarget(transit), 0, 0);
+        }
 
         /**
          * Attempts to debit target-side return flight energy ({@code returnCost}) from the target
@@ -249,14 +296,58 @@ public final class VirtualTransitEngine {
     }
 
     /**
-     * Creates a {@link VirtualTransitEngine} with explicit registry and traffic controller.
+     * Creates a {@link VirtualTransitEngine} with explicit registry and traffic controller,
+     * consulting {@link TransiteraApi}'s global event bus, cost pipeline, and route planner registry.
      *
      * @param stationRegistry   dimension station registry
      * @param trafficController collision-avoidance controller
      */
     public VirtualTransitEngine(StationRegistry stationRegistry, TrafficController trafficController) {
+        this(stationRegistry, trafficController, null, null, null);
+    }
+
+    /**
+     * Creates a {@link VirtualTransitEngine} with explicit hooks (any {@code null} extension
+     * registry/bus parameter delegates dynamically to {@link TransiteraApi}).
+     *
+     * @param stationRegistry   dimension station registry
+     * @param trafficController collision-avoidance controller
+     * @param eventBus          lifecycle event bus (nullable -> {@link TransiteraApi#events()})
+     * @param costPipeline      freight cost pipeline (nullable -> {@link TransiteraApi#costPipeline()})
+     * @param routePlanners     route planner registry (nullable -> {@link TransiteraApi#routes()})
+     */
+    public VirtualTransitEngine(
+            StationRegistry stationRegistry,
+            TrafficController trafficController,
+            LogisticsEventBus eventBus,
+            FreightCostPipeline costPipeline,
+            RoutePlannerRegistry routePlanners
+    ) {
         this.stationRegistry = Objects.requireNonNull(stationRegistry, "stationRegistry");
         this.trafficController = Objects.requireNonNull(trafficController, "trafficController");
+        this.eventBus = eventBus;
+        this.costPipeline = costPipeline;
+        this.routePlanners = routePlanners;
+    }
+
+    private LogisticsEventBus activeEventBus() {
+        return eventBus != null ? eventBus : TransiteraApi.events();
+    }
+
+    private FreightCostPipeline activeCostPipeline() {
+        return costPipeline != null ? costPipeline : TransiteraApi.costPipeline();
+    }
+
+    private RoutePlannerRegistry activeRoutePlanners() {
+        return routePlanners != null ? routePlanners : TransiteraApi.routes();
+    }
+
+    /**
+     * Returns the custom cancellation reason string produced by the most recent vetoed
+     * {@link DispatchEvent.Pre}, or empty string if the last dispatch was not vetoed.
+     */
+    public String lastCancellationReason() {
+        return lastCancellationReason;
     }
 
     /**
@@ -295,13 +386,27 @@ public final class VirtualTransitEngine {
 
     /**
      * Validates all Smart Port dispatch conditions (target existence, redstone, docked boat,
-     * water connectivity, non-hybrid energy payment) and registers the active boat transit.
+     * water connectivity, pre-dispatch event hooks, non-hybrid energy payment) and registers the
+     * active boat transit.
      *
      * @param req boat dispatch request
      * @return dispatch outcome containing the active {@link TransitRecord} and {@link PaymentPlan}, or failure reason
      */
     public DispatchResult dispatchBoat(BoatDispatchRequest req) {
+        return dispatchBoat(req, false);
+    }
+
+    /**
+     * Validates and dispatches an Electric Smart Cargo Boat, tagging lifecycle events with
+     * {@code remoteTriggered}.
+     *
+     * @param req             boat dispatch request
+     * @param remoteTriggered {@code true} if triggered remotely (Operation Terminal / API)
+     * @return dispatch outcome
+     */
+    public DispatchResult dispatchBoat(BoatDispatchRequest req, boolean remoteTriggered) {
         Objects.requireNonNull(req, "req");
+        lastCancellationReason = "";
         if (req.targetPos() == null) {
             return DispatchResult.fail(DispatchFailure.NO_TARGET);
         }
@@ -320,26 +425,66 @@ public final class VirtualTransitEngine {
             return DispatchResult.fail(DispatchFailure.NO_VEHICLE);
         }
 
+        String dimId = stationRegistry.dimensionId();
+        VehicleSpec boatSpec = TransiteraApi.vehicles().fromVehicleKind(VehicleKind.ELECTRIC_CARGO_BOAT);
+
         List<Vec3d> waypoints;
         if (req.cachedWaypoints() != null && !req.cachedWaypoints().isEmpty()) {
             waypoints = req.cachedWaypoints();
         } else {
             BlockPos3i originBerth = originOpt.map(StationEntry::waterBerthPos).orElse(null);
             BlockPos3i targetBerth = targetOpt.get().waterBerthPos();
-            if (originBerth == null || targetBerth == null || req.waterGrid() == null) {
-                return DispatchResult.fail(DispatchFailure.NO_WATER_BERTH);
+            RoutePlanner.RouteRequest routeReq = RoutePlanner.RouteRequest.forBoat(
+                    dimId,
+                    boatSpec.vehicleId(),
+                    req.originPos(),
+                    req.targetPos(),
+                    originBerth,
+                    targetBerth,
+                    req.waterGrid(),
+                    false
+            );
+            RoutePlanner.RoutePlanResult plan = activeRoutePlanners().planRoute(routeReq);
+            if (!plan.success()) {
+                return DispatchResult.fail(
+                        plan.failure() != null ? plan.failure() : DispatchFailure.WATER_DISCONNECTED);
             }
-            WaterPathResult path = WaterPathfinder.findPath(req.waterGrid(), originBerth, targetBerth);
-            if (!path.connected()) {
-                return DispatchResult.fail(path.failure());
-            }
-            waypoints = path.waypoints();
+            waypoints = plan.waypoints();
         }
 
-        EnergyCost cost = EnergyCostCalculator.boatCost(req.autoReturn());
+        FreightCostContext costContext = FreightCostContext.builder(boatSpec)
+                .dimensionId(dimId)
+                .endpoints(req.originPos(), req.targetPos())
+                .autoReturn(req.autoReturn())
+                .remoteTriggered(remoteTriggered)
+                .build();
+        EnergyCost computedCost = EnergyCostCalculator.boatCost(req.autoReturn(), costContext, activeCostPipeline());
+
+        UpgradeSummary upgrades = req.upgrades() == null ? UpgradeSummary.EMPTY : req.upgrades();
+        double computedSpeed = boatSpec.baseSpeed()
+                * upgrades.speedMultiplier()
+                * TransiteraApi.config().speedMultiplier();
+
+        DispatchEvent.Pre pre = activeEventBus().post(new DispatchEvent.Pre(
+                dimId,
+                req.originPos(),
+                req.targetPos(),
+                boatSpec.vehicleId(),
+                VehicleKind.ELECTRIC_CARGO_BOAT,
+                req.autoReturn(),
+                remoteTriggered,
+                computedCost,
+                computedSpeed
+        ));
+        if (pre.isCancelled()) {
+            lastCancellationReason = pre.cancellationReason();
+            return DispatchResult.fail(
+                    pre.failureOverride() != null ? pre.failureOverride() : DispatchFailure.EVENT_CANCELLED);
+        }
+
         EnergyPriority priority = req.energyPriority() == null ? EnergyPriority.EU_FIRST : req.energyPriority();
         PaymentPlan payment = EnergyCostCalculator.resolvePayment(
-                cost,
+                pre.cost(),
                 req.availableEu(),
                 req.availableBatteries(),
                 priority
@@ -348,10 +493,7 @@ public final class VirtualTransitEngine {
             return DispatchResult.fail(DispatchFailure.INSUFFICIENT_ENERGY);
         }
 
-        UpgradeSummary upgrades = req.upgrades() == null ? UpgradeSummary.EMPTY : req.upgrades();
-        double speed = VehicleKind.ELECTRIC_CARGO_BOAT.baseSpeed() * upgrades.speedMultiplier();
         UUID id = req.transitId() != null ? req.transitId() : UUID.randomUUID();
-
         TransitRecord record = new TransitRecord(
                 id,
                 VehicleKind.ELECTRIC_CARGO_BOAT,
@@ -362,29 +504,52 @@ public final class VirtualTransitEngine {
                 req.autoReturn(),
                 req.autoReturn(), // round-trip boats prepay return at origin
                 waypoints,
-                speed,
+                pre.speed(),
                 req.hasPrelaunchRider(),
                 0,
                 0
         );
         registerTransit(record);
+        activeEventBus().post(new DispatchEvent.Post(dimId, record, payment, remoteTriggered));
         return DispatchResult.ok(record, payment);
     }
 
     /**
      * Validates all Cargo Station dispatch conditions (drone kind, RF chip & range, target existence,
-     * redstone, idle drone, non-hybrid energy payment, atomic target bay reservation), plans a
-     * stratified VTOL route, and registers the active drone transit.
+     * redstone, idle drone, pre-dispatch event hooks, non-hybrid energy payment, atomic target bay
+     * reservation), plans a stratified VTOL route, and registers the active drone transit.
      *
      * @param req drone dispatch request
      * @return dispatch outcome containing the active {@link TransitRecord} and {@link PaymentPlan}, or failure reason
      */
     public DispatchResult dispatchDrone(DroneDispatchRequest req) {
+        return dispatchDrone(req, null, false);
+    }
+
+    /**
+     * Validates and dispatches a drone with an optional open {@link RfChipSpec} (supporting custom
+     * Tier IV+ / unlimited / discounted chips) and {@code remoteTriggered} marker.
+     *
+     * @param req             drone dispatch request
+     * @param customChip      optional explicit {@link RfChipSpec} (null resolves from {@code req.rfChip()})
+     * @param remoteTriggered {@code true} if triggered remotely (Operation Terminal / API)
+     * @return dispatch outcome
+     */
+    public DispatchResult dispatchDrone(
+            DroneDispatchRequest req,
+            RfChipSpec customChip,
+            boolean remoteTriggered
+    ) {
         Objects.requireNonNull(req, "req");
+        lastCancellationReason = "";
         if (req.vehicleKind() == null || !req.vehicleKind().isDrone()) {
             return DispatchResult.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
         }
-        if (req.rfChip() == null || !req.rfChip().isInstalled()) {
+
+        RfChipSpec effectiveChip = customChip != null
+                ? customChip
+                : TransiteraApi.rfChips().fromTier(req.rfChip()).orElse(null);
+        if (effectiveChip == null) {
             return DispatchResult.fail(DispatchFailure.NO_RF_CHIP);
         }
         if (req.targetPos() == null) {
@@ -404,19 +569,53 @@ public final class VirtualTransitEngine {
             return DispatchResult.fail(DispatchFailure.NO_VEHICLE);
         }
 
+        String dimId = stationRegistry.dimensionId();
+        VehicleSpec droneSpec = TransiteraApi.vehicles().fromVehicleKind(req.vehicleKind());
+        int distance = req.originPos().manhattanDistance(req.targetPos());
+        FreightCostContext costContext = FreightCostContext.builder(droneSpec)
+                .dimensionId(dimId)
+                .endpoints(req.originPos(), req.targetPos())
+                .rfChip(effectiveChip)
+                .autoReturn(req.autoReturn())
+                .remoteTriggered(remoteTriggered)
+                .build();
+
         EnergyCostCalculator.CostCalculation calc = EnergyCostCalculator.droneCost(
-                req.vehicleKind(),
-                req.originPos(),
-                req.targetPos(),
-                req.rfChip()
+                droneSpec,
+                distance,
+                effectiveChip,
+                costContext,
+                activeCostPipeline()
         );
         if (!calc.isValid()) {
             return DispatchResult.fail(calc.failure());
         }
 
+        UpgradeSummary upgrades = req.upgrades() == null ? UpgradeSummary.EMPTY : req.upgrades();
+        double computedSpeed = droneSpec.baseSpeed()
+                * upgrades.speedMultiplier()
+                * TransiteraApi.config().speedMultiplier();
+
+        DispatchEvent.Pre pre = activeEventBus().post(new DispatchEvent.Pre(
+                dimId,
+                req.originPos(),
+                req.targetPos(),
+                droneSpec.vehicleId(),
+                req.vehicleKind(),
+                req.autoReturn(),
+                remoteTriggered,
+                calc.cost(),
+                computedSpeed
+        ));
+        if (pre.isCancelled()) {
+            lastCancellationReason = pre.cancellationReason();
+            return DispatchResult.fail(
+                    pre.failureOverride() != null ? pre.failureOverride() : DispatchFailure.EVENT_CANCELLED);
+        }
+
         EnergyPriority priority = req.energyPriority() == null ? EnergyPriority.EU_FIRST : req.energyPriority();
         PaymentPlan payment = EnergyCostCalculator.resolvePayment(
-                calc.cost(),
+                pre.cost(),
                 req.availableEu(),
                 req.availableBatteries(),
                 priority
@@ -432,20 +631,25 @@ public final class VirtualTransitEngine {
         }
 
         int laneSlot = nextLaneSlot++;
-        int maxObstacleY = AirspaceRouter.sampleMaxObstacleY(req.originPos(), req.targetPos(), req.heightSampler());
-        int ceilingY = req.heightSampler() != null ? req.heightSampler().ceilingY() : Integer.MAX_VALUE;
-        AirspaceRoute route = AirspaceRouter.planRoute(
+        RoutePlanner.RouteRequest routeReq = RoutePlanner.RouteRequest.forDrone(
+                dimId,
+                droneSpec.vehicleId(),
+                req.vehicleKind(),
                 req.originPos(),
                 req.originBay(),
                 req.targetPos(),
                 reservedBay.getAsInt(),
-                maxObstacleY,
                 laneSlot,
-                ceilingY
+                0,
+                req.heightSampler(),
+                false
         );
-
-        UpgradeSummary upgrades = req.upgrades() == null ? UpgradeSummary.EMPTY : req.upgrades();
-        double speed = req.vehicleKind().baseSpeed() * upgrades.speedMultiplier();
+        RoutePlanner.RoutePlanResult plan = activeRoutePlanners().planRoute(routeReq);
+        if (!plan.success()) {
+            stationRegistry.releaseBayReservation(req.targetPos(), id);
+            return DispatchResult.fail(
+                    plan.failure() != null ? plan.failure() : DispatchFailure.TARGET_NOT_FOUND);
+        }
 
         TransitRecord record = new TransitRecord(
                 id,
@@ -456,13 +660,14 @@ public final class VirtualTransitEngine {
                 reservedBay.getAsInt(),
                 req.autoReturn(),
                 false, // drone auto-return is paid separately by target station
-                route.waypoints(),
-                speed,
+                plan.waypoints(),
+                pre.speed(),
                 false,
                 laneSlot,
-                maxObstacleY
+                plan.maxObstacleY()
         );
         registerTransit(record);
+        activeEventBus().post(new DispatchEvent.Post(dimId, record, payment, remoteTriggered));
         return DispatchResult.ok(record, payment);
     }
 
@@ -480,13 +685,32 @@ public final class VirtualTransitEngine {
     }
 
     /**
-     * Cancels and removes an active transit, releasing any drone bay reservations it held.
+     * Cancels and removes an active transit, releasing any drone bay reservations it held and
+     * firing {@link TransitCancelEvent} with {@link TransitCancelEvent.CancelReason#API}.
      *
      * @param transitId transit UUID
      * @return {@code true} if the transit existed and was removed
      */
     public boolean cancelTransit(UUID transitId) {
+        return cancelTransit(transitId, TransitCancelEvent.CancelReason.API, "");
+    }
+
+    /**
+     * Cancels and removes an active transit with an explicit {@link TransitCancelEvent.CancelReason}
+     * and optional diagnostic detail.
+     *
+     * @param transitId transit UUID
+     * @param reason    structured cancellation reason
+     * @param detail    optional diagnostic message
+     * @return {@code true} if the transit existed and was removed
+     */
+    public boolean cancelTransit(
+            UUID transitId,
+            TransitCancelEvent.CancelReason reason,
+            String detail
+    ) {
         Objects.requireNonNull(transitId, "transitId");
+        Objects.requireNonNull(reason, "reason");
         TransitRecord removed = activeTransits.remove(transitId);
         if (removed == null) {
             return false;
@@ -495,6 +719,7 @@ public final class VirtualTransitEngine {
         removePendingArrival(removed.originPos(), transitId);
         stationRegistry.releaseBayReservation(removed.targetPos(), transitId);
         stationRegistry.releaseBayReservation(removed.originPos(), transitId);
+        activeEventBus().post(new TransitCancelEvent(stationRegistry.dimensionId(), removed, reason, detail));
         return true;
     }
 
@@ -577,6 +802,8 @@ public final class VirtualTransitEngine {
                             record.setTicksWaiting(0);
                             enqueuePendingArrival(record.targetPos(), record.id());
                             newlyArrived.add(record);
+                            activeEventBus().post(new TransitArrivalEvent(
+                                    stationRegistry.dimensionId(), record, record.targetPos()));
                             // Attempt immediate unloading if target chunk is already loaded
                             if (processArrivalUnloading(record, bridge, returnDeparted)) {
                                 completedIds.add(record.id());
@@ -596,6 +823,8 @@ public final class VirtualTransitEngine {
                                 record.setLateralStarboardOffset(0.0);
                                 completedIds.add(record.id());
                                 completed.add(record);
+                                activeEventBus().post(new TransitCompleteEvent(
+                                        stationRegistry.dimensionId(), record, record.originPos(), false));
                             } else {
                                 enqueuePendingArrival(record.originPos(), record.id());
                                 record.incrementTicksWaiting();
@@ -809,8 +1038,20 @@ public final class VirtualTransitEngine {
             return false;
         }
 
-        boolean unloaded = bridge.tryUnloadAtTarget(record);
-        if (!unloaded) {
+        String dimId = stationRegistry.dimensionId();
+        UnloadReport unloadReport = bridge.tryUnloadDetailedAtTarget(record);
+        if (unloadReport == null) {
+            unloadReport = new UnloadReport(false, 0, 0);
+        }
+        activeEventBus().post(new CargoUnloadEvent(
+                dimId,
+                record,
+                targetPos,
+                unloadReport.acceptedItemCount(),
+                unloadReport.remainingItemCount(),
+                unloadReport.completed()
+        ));
+        if (!unloadReport.completed()) {
             return false;
         }
 
@@ -821,13 +1062,25 @@ public final class VirtualTransitEngine {
                 stationRegistry.releaseBayReservation(targetPos, record.id());
             }
             record.setPhase(TransitPhase.COMPLETED);
+            activeEventBus().post(new TransitCompleteEvent(dimId, record, targetPos, false));
             return true;
         }
 
         // Auto-return enabled
         if (record.returnPrepaid()) {
+            EnergyCost zeroCost = new EnergyCost(0.0, 0);
+            ReturnDepartEvent.Pre pre = activeEventBus().post(new ReturnDepartEvent.Pre(
+                    dimId, record, targetPos, record.originPos(), true, zeroCost));
+            if (pre.isCancelled()) {
+                record.markReturnAborted();
+                record.setPhase(TransitPhase.COMPLETED);
+                activeEventBus().post(new TransitCompleteEvent(dimId, record, targetPos, true));
+                return true;
+            }
             startBoatReturnLeg(record);
             returnDeparted.add(record);
+            activeEventBus().post(new ReturnDepartEvent.Post(
+                    dimId, record, targetPos, record.originPos(), true, zeroCost));
             return false;
         }
 
@@ -844,6 +1097,9 @@ public final class VirtualTransitEngine {
             }
             record.markReturnAborted();
             record.setPhase(TransitPhase.COMPLETED);
+            activeEventBus().post(new TransitCancelEvent(
+                    dimId, record, TransitCancelEvent.CancelReason.STATION_BROKEN, "Target station missing"));
+            activeEventBus().post(new TransitCompleteEvent(dimId, record, targetPos, true));
             return true;
         }
 
@@ -864,6 +1120,7 @@ public final class VirtualTransitEngine {
             return false;
         }
 
+        String dimId = stationRegistry.dimensionId();
         StationType expectedType = record.vehicleKind().isDrone()
                 ? StationType.CARGO_STATION
                 : StationType.SMART_PORT;
@@ -875,6 +1132,9 @@ public final class VirtualTransitEngine {
             }
             record.markReturnAborted();
             record.setPhase(TransitPhase.COMPLETED);
+            activeEventBus().post(new TransitCancelEvent(
+                    dimId, record, TransitCancelEvent.CancelReason.STATION_BROKEN, "Target station missing"));
+            activeEventBus().post(new TransitCompleteEvent(dimId, record, targetPos, true));
             return false;
         }
 
@@ -888,6 +1148,9 @@ public final class VirtualTransitEngine {
                 stationRegistry.releaseBayReservation(targetPos, record.id());
                 record.markReturnAborted();
                 record.setPhase(TransitPhase.COMPLETED);
+                activeEventBus().post(new TransitCancelEvent(
+                        dimId, record, TransitCancelEvent.CancelReason.STATION_BROKEN, "Origin station missing"));
+                activeEventBus().post(new TransitCompleteEvent(dimId, record, targetPos, true));
                 return false;
             }
 
@@ -897,51 +1160,80 @@ public final class VirtualTransitEngine {
                 return false;
             }
 
-            int distance = record.originPos().manhattanDistance(targetPos);
-            EnergyCost returnCost = EnergyCostCalculator.droneDistanceCost(record.vehicleKind(), distance);
-            boolean paid = bridge.tryPayReturnAtTarget(record, returnCost);
+            VehicleSpec droneSpec = TransiteraApi.vehicles().fromVehicleKind(record.vehicleKind());
+            FreightCostContext returnCtx = FreightCostContext.builder(droneSpec)
+                    .dimensionId(dimId)
+                    .endpoints(targetPos, record.originPos())
+                    .autoReturn(true)
+                    .returnLeg(true)
+                    .build();
+            EnergyCost baseReturnCost = EnergyCostCalculator.quoteCost(returnCtx, activeCostPipeline());
+            ReturnDepartEvent.Pre pre = activeEventBus().post(new ReturnDepartEvent.Pre(
+                    dimId, record, targetPos, record.originPos(), false, baseReturnCost));
+            if (pre.isCancelled()) {
+                stationRegistry.releaseBayReservation(record.originPos(), record.id());
+                return false;
+            }
+
+            boolean paid = bridge.tryPayReturnAtTarget(record, pre.returnCost());
             if (!paid) {
                 // Target lacks energy: release origin bay reservation immediately so no bay is leaked
                 stationRegistry.releaseBayReservation(record.originPos(), record.id());
                 return false;
             }
 
-            // Target paid and origin bay reserved: release target bay and lift off!
-            stationRegistry.releaseBayReservation(targetPos, record.id());
             int returnBay = originReturnBay.getAsInt();
-            record.setOriginBay(returnBay);
-
-            int maxObstacleY = record.maxObstacleY();
-            int ceilingY = Integer.MAX_VALUE;
-            if (bridge.heightSampler() != null) {
-                ceilingY = bridge.heightSampler().ceilingY();
-                maxObstacleY = Math.max(
-                        maxObstacleY,
-                        AirspaceRouter.sampleMaxObstacleY(targetPos, record.originPos(), bridge.heightSampler())
-                );
-            }
-            AirspaceRoute returnRoute = AirspaceRouter.planRoute(
+            RoutePlanner.RouteRequest returnRouteReq = RoutePlanner.RouteRequest.forDrone(
+                    dimId,
+                    droneSpec.vehicleId(),
+                    record.vehicleKind(),
                     targetPos,
                     record.targetBay(),
                     record.originPos(),
                     returnBay,
-                    maxObstacleY,
                     record.laneSlot(),
-                    ceilingY
+                    record.maxObstacleY(),
+                    bridge.heightSampler(),
+                    true
             );
-            record.setWaypoints(returnRoute.waypoints());
+            RoutePlanner.RoutePlanResult returnPlan = activeRoutePlanners().planRoute(returnRouteReq);
+            if (!returnPlan.success()) {
+                stationRegistry.releaseBayReservation(record.originPos(), record.id());
+                return false;
+            }
+
+            // Target paid and origin bay reserved: release target bay and lift off!
+            stationRegistry.releaseBayReservation(targetPos, record.id());
+            record.setOriginBay(returnBay);
+            record.setWaypoints(returnPlan.waypoints());
             record.setPhase(TransitPhase.EN_ROUTE_RETURN);
             record.setTicksWaiting(0);
             returnDeparted.add(record);
+            activeEventBus().post(new ReturnDepartEvent.Post(
+                    dimId, record, targetPos, record.originPos(), false, pre.returnCost()));
             return true;
         } else {
             // Non-prepaid boat return fallback
-            EnergyCost returnCost = EnergyCostCalculator.boatCost(false);
-            if (!bridge.tryPayReturnAtTarget(record, returnCost)) {
+            VehicleSpec boatSpec = TransiteraApi.vehicles().fromVehicleKind(VehicleKind.ELECTRIC_CARGO_BOAT);
+            FreightCostContext returnCtx = FreightCostContext.builder(boatSpec)
+                    .dimensionId(dimId)
+                    .endpoints(targetPos, record.originPos())
+                    .autoReturn(true)
+                    .returnLeg(true)
+                    .build();
+            EnergyCost returnCost = EnergyCostCalculator.boatCost(false, returnCtx, activeCostPipeline());
+            ReturnDepartEvent.Pre pre = activeEventBus().post(new ReturnDepartEvent.Pre(
+                    dimId, record, targetPos, record.originPos(), false, returnCost));
+            if (pre.isCancelled()) {
+                return false;
+            }
+            if (!bridge.tryPayReturnAtTarget(record, pre.returnCost())) {
                 return false;
             }
             startBoatReturnLeg(record);
             returnDeparted.add(record);
+            activeEventBus().post(new ReturnDepartEvent.Post(
+                    dimId, record, targetPos, record.originPos(), false, pre.returnCost()));
             return true;
         }
     }

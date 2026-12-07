@@ -873,7 +873,7 @@ final class TreraFieldServerRunner {
         );
 
         // Place Machinera cable bus BEFORE portA & advMiner (with all arms FALSE) so placing portA & advMiner
-        // triggers real CableBlock.updateShape -> CableBlockMixin visual connections!
+        // triggers real CableBlock.updateShape -> #mhera:cable_connectable visual connections!
         // Single visible cable at portAPos.relative(rA) powers BOTH Outpost Smart Port A (lA) AND Advanced Miner (rA)!
         this.portACablePos = portAPos.relative(rA);
         BlockPos cableA1Back = portACablePos.relative(bA);
@@ -938,7 +938,7 @@ final class TreraFieldServerRunner {
 
         // Dry hillside Comparator loop (Y >= waterY + 2, zero river water anywhere near it!)
         this.stationACompPos = TreraFieldHelpers.buildComparatorAutomationLoop(level, stationAPos, fA);
-        // Place cable BEFORE stationA so CableBlock.updateShape -> CableBlockMixin connects cleanly!
+        // Place cable BEFORE stationA so CableBlock.updateShape -> #mhera:cable_connectable connects cleanly!
         this.stationACablePos = stationAPos.relative(rA);
         BlockPos cableA2Mid = stationACablePos.relative(rA);
         BlockPos batboxA2Pos = cableA2Mid.relative(rA);
@@ -1038,7 +1038,7 @@ final class TreraFieldServerRunner {
         this.steelBoxPos = furnacePos.relative(bB);
 
         // Place Base B cable bus FIRST with all arms FALSE so placing Base Smart Port B, Base Cargo Station B,
-        // Macerator, and Electric Furnace triggers real CableBlock.updateShape -> CableBlockMixin connections!
+        // Macerator, and Electric Furnace triggers real CableBlock.updateShape -> #mhera:cable_connectable connections!
         this.baseCablePos = portBPos.relative(rB);
         BlockPos c1 = receivingChestPos.relative(rB);
         BlockPos c2 = maceratorPos.relative(rB);

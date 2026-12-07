@@ -1,5 +1,6 @@
 package com.transitera.trera.client;
 
+import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.menu.CargoStationMenu;
 import com.transitera.trera.network.StationSyncPayload;
@@ -39,9 +40,14 @@ public final class CargoStationScreen extends AbstractLogisticsScreen<CargoStati
     protected void paintExtraPanel(ScreenCanvas canvas, StationSyncPayload state) {
         // 1. RF Range Mini-LCD at (26, 56, 42, 18) -> centered inside inner (27..66) at y = 61
         int range = state.rfRange();
-        String rfText = range > 0
-                ? Component.translatable("gui.trera.rf_range", range).getString()
-                : Component.translatable("gui.trera.rf_none").getString();
+        String rfText;
+        if (range == RfChipSpec.UNLIMITED_RANGE) {
+            rfText = Component.translatable("gui.trera.rf_range", "∞").getString();
+        } else if (range > 0) {
+            rfText = Component.translatable("gui.trera.rf_range", range).getString();
+        } else {
+            rfText = Component.translatable("gui.trera.rf_none").getString();
+        }
         int rfColor = range > 0 ? COLOR_LCD_CYAN : COLOR_LCD_AMBER;
         int rfWidth = Math.min(38, font.width(rfText));
         int rfX = 27 + Math.max(0, (40 - rfWidth) / 2);

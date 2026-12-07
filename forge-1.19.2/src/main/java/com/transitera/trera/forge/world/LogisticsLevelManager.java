@@ -1,10 +1,19 @@
 package com.transitera.trera.forge.world;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.RfChipSpec;
+import com.transitera.trera.api.event.TransitCancelEvent;
+import com.transitera.trera.api.network.LogisticsNetworkBackend;
+import com.transitera.trera.api.network.NetworkDispatchOutcome;
+import com.transitera.trera.api.network.NetworkDispatchRequest;
+import com.transitera.trera.api.network.StationStatusView;
 import com.transitera.trera.core.AirspaceRouter;
 import com.transitera.trera.core.BlockPos3i;
+import com.transitera.trera.core.DispatchFailure;
 import com.transitera.trera.core.EnergyCost;
 import com.transitera.trera.core.EnergyCostCalculator;
 import com.transitera.trera.core.PaymentPlan;
+import com.transitera.trera.core.StationEntry;
 import com.transitera.trera.core.StationRegistry;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TransitPhase;
@@ -20,6 +29,8 @@ import com.transitera.trera.forge.block.AbstractLogisticsStationBlockEntity;
 import com.transitera.trera.forge.block.CargoStationBlockEntity;
 import com.transitera.trera.forge.block.TreraWrenchHelper;
 import com.transitera.trera.forge.block.SmartPortBlockEntity;
+import com.transitera.trera.forge.compat.TreraOptionalCompat;
+import com.transitera.trera.forge.data.TreraConfigLoader;
 import com.transitera.trera.forge.entity.CargoDroneEntity;
 import com.transitera.trera.forge.entity.ElectricCargoBoatEntity;
 import com.transitera.trera.forge.util.TreraCoords;
@@ -50,6 +61,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -80,15 +94,62 @@ public final class LogisticsLevelManager {
     }
 
     /**
-     * Cleans up per-level live entity cache and chunk ticket maps when a level unloads.
+     * Clears stale network backends and reloads config before a server instance starts.
+     */
+    @SubscribeEvent
+    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        TransiteraApi.network().clearBackends();
+        TreraConfigLoader.reload();
+    }
+
+    /**
+     * Binds all loaded server levels into {@link TransiteraApi#network()} and activates optional
+     * cross-ecosystem bridges (such as Monetera's {@code LogisticsProviderRegistry}).
+     */
+    @SubscribeEvent
+    public static void onServerStarting(ServerStartingEvent event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            bindNetworkBackend(level);
+        }
+        TreraOptionalCompat.onServerStarting();
+    }
+
+    /**
+     * Unbinds all dimension backends when the server stops so no stale {@link ServerLevel} references linger.
+     */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        TransiteraApi.network().clearBackends();
+    }
+
+    /**
+     * Registers a dimension's {@link LogisticsNetworkBackend} when a {@link ServerLevel} loads.
+     */
+    @SubscribeEvent
+    public static void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            bindNetworkBackend(level);
+        }
+    }
+
+    /**
+     * Cleans up per-level live entity cache, chunk ticket maps, and network backend when a level unloads.
      */
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            TransiteraApi.network().unregisterBackend(level.dimension().location().toString());
             LIVE_ENTITIES.remove(level);
             BOOTSTRAP_CHUNK_LOADERS.remove(level);
             BOOTSTRAPPED_LEVELS.remove(level);
             LogisticsChunkTickets.clearLevel(level);
+        }
+    }
+
+    /** Binds {@code level} as the active {@link LogisticsNetworkBackend} for its dimension. */
+    public static void bindNetworkBackend(ServerLevel level) {
+        if (level != null) {
+            TransiteraApi.network().registerBackend(new ForgeLogisticsNetworkBackend(level));
         }
     }
 
@@ -243,7 +304,12 @@ public final class LogisticsLevelManager {
         }
 
         LevelWaterGrid grid = new LevelWaterGrid(level, true, MAX_WATER_PROBED_CHUNKS);
-        WaterPathResult result = WaterPathfinder.findPath(grid, originBerth, targetBerth);
+        WaterPathResult result = WaterPathfinder.findPath(
+                grid,
+                originBerth,
+                targetBerth,
+                TransiteraApi.config().waterPathfindMaxNodes()
+        );
         if (result.connected()) {
             data.cacheWaterRoute(originBerth, targetBerth, result.waypoints());
         }
@@ -448,6 +514,11 @@ public final class LogisticsLevelManager {
 
             @Override
             public boolean tryUnloadAtTarget(TransitRecord transit) {
+                return handleUnloadAtTarget(level, data, transit).completed();
+            }
+
+            @Override
+            public VirtualTransitEngine.UnloadReport tryUnloadDetailedAtTarget(TransitRecord transit) {
                 return handleUnloadAtTarget(level, data, transit);
             }
 
@@ -518,7 +589,7 @@ public final class LogisticsLevelManager {
         }
     }
 
-    private static boolean handleUnloadAtTarget(
+    private static VirtualTransitEngine.UnloadReport handleUnloadAtTarget(
             ServerLevel level,
             LogisticsSavedData data,
             TransitRecord transit
@@ -526,6 +597,7 @@ public final class LogisticsLevelManager {
         BlockPos targetMc = TreraCoords.toMc(transit.targetPos());
         BlockEntity be = level.getBlockEntity(targetMc);
         List<ItemStack> cargo = data.getTransitCargo(transit.id());
+        int totalBefore = countItems(cargo);
 
         if (!(be instanceof AbstractLogisticsStationBlockEntity station)) {
             // Target block missing: drop cargo safely at target position so items are never lost
@@ -537,29 +609,41 @@ public final class LogisticsLevelManager {
             }
             data.setTransitCargo(transit.id(), List.of());
             syncBoatCargoIfLoaded(level, transit.id(), List.of());
-            return true;
+            return new VirtualTransitEngine.UnloadReport(true, totalBefore, 0);
         }
 
         if (cargo.isEmpty()) {
             station.setStatusKey(transit.autoReturn() && transit.vehicleKind().isDrone()
                     ? "status.trera.waiting_return_energy"
                     : "status.trera.arrived");
-            return true;
+            return new VirtualTransitEngine.UnloadReport(true, 0, 0);
         }
 
         List<ItemStack> remaining = station.unloadIncomingCargo(level, cargo);
         data.setTransitCargo(transit.id(), remaining);
         syncBoatCargoIfLoaded(level, transit.id(), remaining);
+        int remainingCount = countItems(remaining);
+        int acceptedCount = Math.max(0, totalBefore - remainingCount);
 
         if (remaining.isEmpty()) {
             station.setStatusKey(transit.autoReturn() && transit.vehicleKind().isDrone()
                     ? "status.trera.waiting_return_energy"
                     : "status.trera.arrived");
-            return true;
+            return new VirtualTransitEngine.UnloadReport(true, acceptedCount, 0);
         } else {
             station.setStatusKey("status.trera.unloading");
-            return false;
+            return new VirtualTransitEngine.UnloadReport(false, acceptedCount, remainingCount);
         }
+    }
+
+    private static int countItems(List<ItemStack> stacks) {
+        int total = 0;
+        for (ItemStack stack : stacks) {
+            if (stack != null && !stack.isEmpty()) {
+                total += stack.getCount();
+            }
+        }
+        return total;
     }
 
     private static boolean handlePayReturnAtTarget(
@@ -815,5 +899,167 @@ public final class LogisticsLevelManager {
 
     private static Map<UUID, Entity> liveMap(ServerLevel level) {
         return LIVE_ENTITIES.computeIfAbsent(level, ignored -> new HashMap<>());
+    }
+
+    /**
+     * Per-dimension {@link LogisticsNetworkBackend} bridging Forge 1.19.2's {@link ServerLevel},
+     * {@link StationRegistry}, {@link VirtualTransitEngine}, and loaded station block entities into
+     * {@link TransiteraApi#network()}.
+     */
+    private static final class ForgeLogisticsNetworkBackend implements LogisticsNetworkBackend {
+
+        private final ServerLevel level;
+        private final String dimensionId;
+
+        private ForgeLogisticsNetworkBackend(ServerLevel level) {
+            this.level = level;
+            this.dimensionId = level.dimension().location().toString();
+        }
+
+        @Override
+        public String dimensionId() {
+            return this.dimensionId;
+        }
+
+        @Override
+        public StationRegistry stationRegistry() {
+            return LogisticsLevelManager.stations(this.level);
+        }
+
+        @Override
+        public VirtualTransitEngine transitEngine() {
+            return LogisticsLevelManager.engine(this.level);
+        }
+
+        @Override
+        public List<StationStatusView> listStations() {
+            StationRegistry registry = stationRegistry();
+            List<StationEntry> entries = registry.snapshot();
+            List<StationStatusView> views = new ArrayList<>(entries.size());
+            for (StationEntry entry : entries) {
+                views.add(toView(registry, entry));
+            }
+            return Collections.unmodifiableList(views);
+        }
+
+        @Override
+        public Optional<StationStatusView> getStation(BlockPos3i pos) {
+            if (pos == null) {
+                return Optional.empty();
+            }
+            StationRegistry registry = stationRegistry();
+            return registry.get(pos).map(entry -> toView(registry, entry));
+        }
+
+        @Override
+        public boolean updateStationTarget(BlockPos3i stationPos, BlockPos3i targetPos, Boolean autoReturn) {
+            if (stationPos == null) {
+                return false;
+            }
+            BlockPos mcPos = TreraCoords.toMc(stationPos);
+            if (!this.level.isLoaded(mcPos)) {
+                return false;
+            }
+            BlockEntity be = this.level.getBlockEntity(mcPos);
+            if (!(be instanceof AbstractLogisticsStationBlockEntity station)) {
+                return false;
+            }
+            station.setTargetPos(targetPos == null ? null : TreraCoords.toMc(targetPos));
+            if (autoReturn != null) {
+                station.setAutoReturn(autoReturn);
+            }
+            return true;
+        }
+
+        @Override
+        public NetworkDispatchOutcome dispatch(NetworkDispatchRequest request) {
+            BlockPos mcPos = TreraCoords.toMc(request.originPos());
+            if (!this.level.isLoaded(mcPos)) {
+                return NetworkDispatchOutcome.fail(
+                        DispatchFailure.TARGET_NOT_FOUND,
+                        DispatchFailure.TARGET_NOT_FOUND.translationKey(),
+                        "Origin station chunk is not loaded at " + request.originPos()
+                );
+            }
+            BlockEntity be = this.level.getBlockEntity(mcPos);
+            if (!(be instanceof AbstractLogisticsStationBlockEntity station)) {
+                return NetworkDispatchOutcome.fail(
+                        DispatchFailure.TARGET_NOT_FOUND,
+                        DispatchFailure.TARGET_NOT_FOUND.translationKey(),
+                        "No Transitera station block entity at " + request.originPos()
+                );
+            }
+            return station.dispatchForNetwork(this.level, request);
+        }
+
+        @Override
+        public boolean cancelTransit(UUID transitId, TransitCancelEvent.CancelReason reason) {
+            if (transitId == null) {
+                return false;
+            }
+            LogisticsSavedData saved = LogisticsLevelManager.data(this.level);
+            Optional<TransitRecord> recOpt = saved.transitEngine().getTransit(transitId);
+            if (recOpt.isEmpty()) {
+                return false;
+            }
+            TransitRecord rec = recOpt.get();
+            Entity entity = liveMap(this.level).remove(transitId);
+            if (entity != null && !entity.isRemoved()) {
+                if (entity instanceof ElectricCargoBoatEntity boat) {
+                    boat.discardWithoutDropping();
+                } else {
+                    entity.discard();
+                }
+            }
+            List<ItemStack> cargo = saved.removeTransitCargo(transitId);
+            boolean cancelled = saved.transitEngine().cancelTransit(transitId, reason, "network-api");
+            if (cancelled && !cargo.isEmpty()) {
+                Vec3 drop = TreraCoords.toMc(rec.currentPos());
+                dropItems(this.level, drop, cargo);
+            }
+            saved.setDirty();
+            return cancelled;
+        }
+
+        private StationStatusView toView(StationRegistry registry, StationEntry entry) {
+            String typeId = registry.stationTypeIdOf(entry.pos()).orElse(entry.type().blockId());
+            Map<String, String> meta = registry.customExtensionsOf(entry.pos());
+            BlockPos mcPos = TreraCoords.toMc(entry.pos());
+            boolean loaded = this.level.isLoaded(mcPos);
+            double storedEu = -1.0;
+            double maxEu = -1.0;
+            String rfChipId = "";
+            BlockPos3i configuredTarget = null;
+            boolean autoReturn = false;
+            if (loaded && this.level.getBlockEntity(mcPos) instanceof AbstractLogisticsStationBlockEntity station) {
+                storedEu = station.getStoredEu();
+                maxEu = station.maxCapacityEu();
+                BlockPos target = station.getTargetPos();
+                configuredTarget = target == null ? null : TreraCoords.toCore(target);
+                autoReturn = station.isAutoReturn();
+                if (station instanceof CargoStationBlockEntity cargo) {
+                    rfChipId = cargo.getRfChipSpec().map(RfChipSpec::itemId).orElse("");
+                }
+            }
+            return new StationStatusView(
+                    this.dimensionId,
+                    entry.pos(),
+                    typeId,
+                    entry.type(),
+                    entry.customName(),
+                    entry.waterBerthPos(),
+                    entry.maxDroneBays(),
+                    entry.dockedDrones(),
+                    entry.reservedInboundDrones(),
+                    entry.freeBays(),
+                    loaded,
+                    storedEu,
+                    maxEu,
+                    rfChipId,
+                    configuredTarget,
+                    autoReturn,
+                    meta
+            );
+        }
     }
 }

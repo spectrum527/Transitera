@@ -69,7 +69,6 @@ def scanLatestLogForErrors = { File runDir, String phaseName ->
         boolean isTreraError = (line.contains('/ERROR]') || line.contains('Exception') || line.contains('AssertionError'))
                 && (line.contains('com.transitera.trera')
                     || line.contains('trera:')
-                    || line.contains('trera.mixins.json')
                     || lower.contains('failed to load mod') && lower.contains('trera')
                     || lower.contains('error loading recipe') && lower.contains('trera'))
         if (isMixinError || isTreraError) {
@@ -78,7 +77,7 @@ def scanLatestLogForErrors = { File runDir, String phaseName ->
     }
     if (!badLines.isEmpty()) {
         throw new GradleException(
-                "Transitera/Mixin errors detected in ${logFile} during QA ${phaseName}:\n" + badLines.take(20).join('\n')
+                "Transitera errors detected in ${logFile} during QA ${phaseName}:\n" + badLines.take(20).join('\n')
         )
     }
 }

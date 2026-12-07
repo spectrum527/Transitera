@@ -4,11 +4,11 @@
 
 ![物流纪元 (Transitera) 项目封面](assets/brand/cover.jpg)
 
-**物流纪元（`trera`）** 是 [机电纪元 (Machinera)](https://github.com/spectrum527/Machinera) 的独立物流附属模组，为主模组加入可跨未加载区块运行的电动智能运输船、货运无人机，以及通过通讯基站与操作终端实现的同维度远程调度系统。
+**物流纪元（`trera`）** 是 [机电纪元 (Machinera)](https://github.com/spectrum527/Machinera) 的独立物流附属模组，为主模组加入可跨未加载区块运行的电动智能运输船、货运无人机，以及通过通讯基站与操作终端实现的同维度远程调度系统。`3.0.0` 起采用**零 Mixin、零反射**四层可扩展自主物流架构，并全面开放数据包、Java SPI 与跨纪元生态桥接接口。
 
 ## 下载与安装
 
-请先安装对应 Minecraft 版本的 **Machinera (`mhera` v3.0.0+)**，再将下表中对应版本的 `trera` JAR 放入 `mods/` 目录。联机时客户端和服务端都需要安装。
+请先安装对应 Minecraft 版本的 **机电纪元 (Machinera `mhera` [v3.0.0-hotfix](https://github.com/spectrum527/Machinera/releases/tag/v3.0.0-hotfix) 及以上)**，再将下表中对应版本的 `trera` JAR 放入 `mods/` 目录。联机时客户端和服务端都需要安装。
 
 [v3.0.0 发行说明](https://github.com/spectrum527/Transitera/releases/tag/v3.0.0) · [SHA-256 校验](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/SHA256SUMS.txt)
 
@@ -85,10 +85,16 @@
 
 - **跨未加载区块运行**：运输船和无人机离开已加载区块后，会自动转为服务端后台模拟，沿途不需要铺区块加载器，退出重进存档也能接着跑。
 - **区块加载升级（`trera:chunk_loading_upgrade`）**：如果希望玩家不在基地时站点也能自动发车、收货并保持通讯基站在线，在起点和终点站右侧升级槽放一张区块加载升级即可。通电时消耗 **2 EU/t** 维持自身周围 **3×3 区块**加载，断电或取下会立刻释放。
-- **容器与机电纪元联动**：站点紧贴原版箱子（含大箱子）、木桶或潜影盒就能互通，也支持机电纪元储物箱。右侧 4 个升级槽兼容机电纪元常用机器升级（变压器、储能、超频、弹出/抽入含高级版、红石信号反转升级）；智能港口、货运基站与通讯基站均支持机电纪元导线连接与机电纪元扳手，操作终端完整融入机电纪元充电生态。
-- **可选模组联动（均无前置硬依赖）**：
+- **容器与机电纪元联动（零 Mixin）**：站点紧贴原版箱子（含大箱子）、木桶或潜影盒就能互通，也支持机电纪元储物箱。右侧 4 个升级槽兼容机电纪元常用机器升级（变压器、储能、超频、弹出/抽入含高级版、红石信号反转升级）；智能港口、货运基站与通讯基站通过 `#mhera:cable_connectable` 标签原生接入机电纪元导线，操作终端通过机电纪元 `EuItem` 适配器原生融入充放电生态，全程无需任何 Mixin 或反射。
+- **配置、数据包与管理指令**：
+  - 支持 `config/trera/general.json` 运行时调参（能耗倍率、航速倍率、区块加载/通讯基站待机功耗、远程发车能耗、水路寻路节点上限、自定义通航流体与经贸纪元桥接开关），以及 `data/<ns>/trera/{vehicles,rf_chips,upgrades,battery_fuels,navigable_fluids}/*.json` 数据包扩展。
+  - 内置诊断与管理指令：`/trera status`、`/trera stations`、`/trera transits`、`/trera reload`（OP）、`/trera dispatch <x> <y> <z>`（OP）。
+- **可选模组联动（均无前置硬依赖，严格隔离在 `compat/`）**：
+  - **经贸纪元（Monetera `mnera >= 3.0.0`）**：自动以 `trera:maritime_and_drone`（优先级 `50`）注册进 `MoneteraApi.logistics()`，提供跨未加载区块站点发现、真实 EU/耗时商业运费报价、智能港口/货运基站村落停靠坪蓝图及自动航运/空运发车调度。
+  - **百科纪元（Wikiera `wikiera`）**：内置中英文 `assets/trera/era_wiki/` 工程手册，并通过 `EraRecipeProvider` SPI 向游戏内配方查看器提供全部 11 项配方。
+  - **计算纪元（Computera `cpera`）**：通过 `TransiteraApi.network()` 开放全维站点状态、在途运单 ETA 遥测、目标设置与程序化调度接口。
   - **FE 能源生态**：通讯基站六面直接接收 FE，操作终端支持 FE 充电机（`1 EU = 4 FE`）。
-  - **信息提示（The One Probe / Jade / WTHIT）**：准星对准通讯基站和物流站点时直接显示在线状态、EU/FE 电量与关联站点列表。
+  - **信息提示（The One Probe / Jade / WTHIT）**：准星对准通讯基站和物流站点时显示在线状态、供电等级/FE 缓存与关联站点列表（避免与机电纪元 `EuBuffer` 探测重复显示 EU），并开放 `TreraTelemetryProvider` 自定义遥测行。
   - **Curios 饰品栏**：操作终端可装备在 `charm`（护符）或 `belt`（腰带）槽位，随时按 **`G`** 键打开。
   - **JEI / EMI**：查看全部合成配方，并附带通讯基站与操作终端的内置说明页。
 
@@ -99,9 +105,9 @@
 - **JDK**：按构建目标准备对应 JDK。Forge 1.19.2 用 **Java 17**，核心单测与 NeoForge 1.21.1 用 **Java 21**，NeoForge 26.1.2 与 26.2 用 **Java 25**。
 - **Python 3**：构建时会自动调用 `src/datagen/generate_resources.py` 生成方块模型、配方和战利品表。
 
-### 放入 Machinera 依赖 JAR
+### 放入机电纪元依赖 JAR
 
-前往 [Machinera Releases](https://github.com/spectrum527/Machinera/releases) 下载对应版本的 `mhera` v3.0.0 JAR，在仓库根目录新建 `.mhera-deps/` 文件夹并按原文件名放入。
+前往 [Machinera Releases (`v3.0.0-hotfix`)](https://github.com/spectrum527/Machinera/releases/tag/v3.0.0-hotfix) 下载对应版本的 `mhera` 3.0.0 JAR，在仓库根目录新建 `.mhera-deps/` 文件夹并按原文件名放入。
 
 ```text
 .mhera-deps/
@@ -118,14 +124,14 @@
 在仓库根目录执行下列命令（Windows 请把 `./gradlew` 换成 `gradlew.bat`）。
 
 ```sh
-# 跑核心单测并构建全部三个 NeoForge 版本
+# 跑核心单测（91 项纯 Java 17 单元测试）并构建全部三个 NeoForge 版本
 ./gradlew :checkCommonImports :test:test :neoforge:1.21.1:jar :neoforge:26.1.2:jar :neoforge:26.2:jar
 
 # 只构建单个 NeoForge 版本（以 1.21.1 为例）
 ./gradlew :neoforge:1.21.1:jar
 
-# 构建 Forge 1.19.2 重混淆发行包（独立工程，需 Java 17）
-./forge-1.19.2/gradlew -p forge-1.19.2 build reobfJar
+# 构建 Forge 1.19.2 重混淆发行包并运行静态审计（独立工程，需 Java 17）
+./forge-1.19.2/gradlew -p forge-1.19.2 build reobfJar auditPackagedTreraJar
 ```
 
 ### 构建产物位置
@@ -137,7 +143,7 @@
 - NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.0.0.jar`
 - Forge 1.19.2：`forge-1.19.2/build/libs/trera-forge-1.19.2-3.0.0.jar`
 
-更多工程规格见 [设计文档](docs/DESIGN.md)、[GUI 布局](docs/GUI_LAYOUT.md) 与 [无人机模型 UV](docs/DRONE_MODEL_UV.md)。
+更多工程规格与开发接口见 [附属与数据包开发指南](docs/ADDON_INTEGRATION.md)、[设计文档](docs/DESIGN.md)、[GUI 布局](docs/GUI_LAYOUT.md) 与 [无人机模型 UV](docs/DRONE_MODEL_UV.md)。
 
 ## 许可证
 

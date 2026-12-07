@@ -2,6 +2,7 @@ package com.transitera.trera.qa;
 
 import com.machinera.mhera.gameplay.IndustrialMachine;
 import com.machinera.mhera.gameplay.PortableGear;
+import com.machinera.mhera.power.EuItems;
 import com.machinera.mhera.wrench.WrenchTarget;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.block.CommBaseStationBlock;
@@ -54,11 +55,11 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * Suite 9: Comprehensive v1.2.0 Communication Base Station &amp; Operation Terminal live E2E QA suite.
  * <ol>
  *   <li>Registry, Crafting Recipes, Block Interfaces ({@link LogisticsPowerBlock}, {@link WrenchTarget}),
- *       and {@code CableBlockMixin} visual connection + real Machinera Generator EU flow (both placement orders)</li>
+ *       and {@code #mhera:cable_connectable} visual connection + real Machinera Generator EU flow (both placement orders)</li>
  *   <li>Comm Base Station dual EU ({@code WorldPowerPort}/{@code EuBuffer}) + FE block capability
  *       (LV 32 EU/t = 128 FE/t, 4,000 EU = 16,000 FE, 1 EU = 4 FE, rollback/simulate safety),
  *       exact 2 EU/t standby drain &amp; {@code ACTIVE} blockstate lifecycle</li>
- *   <li>Operation Terminal dual EU ({@code PortableGearMixin}) + FE item capability (LV 32 EU/t = 128 FE/t,
+ *   <li>Operation Terminal dual EU ({@code EuItem} adapter via {@link EuItems}) + FE item capability (LV 32 EU/t = 128 FE/t,
  *       10,000 EU = 40,000 FE), binding, duplicate-bind rejection, and unbinding</li>
  *   <li>6-face adjacency discovery (horizontal + vertical) &amp; multi-comm deduplication in
  *       {@link TerminalTargetResolver}</li>
@@ -184,13 +185,13 @@ public final class Suite9RemoteTerminal {
                         'B', "mhera:re_battery"
                 ));
 
-        // 2. CableBlockMixin visual connection (both placement orders!) + real Machinera Generator EU flow
+        // 2. #mhera:cable_connectable visual connection (both placement orders!) + real Machinera Generator EU flow
         // Order A: cable first, then CommBaseStation -> updateShape
         QaChecks.survivalPlace(level, player, "mhera:generator", GEN_A);
         QaChecks.survivalPlace(level, player, "mhera:insulated_copper_cable", CABLE_A);
         level.setBlockAndUpdate(COMM_A, commBlock.defaultBlockState());
         BlockState cableAState = level.getBlockState(CABLE_A);
-        checks.check("s9.mixin.cable_connects_comm_via_update",
+        checks.check("s9.tag.cable_connects_comm_via_update",
                 cableAState.hasProperty(BlockStateProperties.EAST) && cableAState.getValue(BlockStateProperties.EAST),
                 "state=" + cableAState);
 
@@ -199,7 +200,7 @@ public final class Suite9RemoteTerminal {
         level.setBlockAndUpdate(COMM_B, commBlock.defaultBlockState());
         QaChecks.survivalPlace(level, player, "mhera:insulated_copper_cable", CABLE_B);
         BlockState cableBState = level.getBlockState(CABLE_B);
-        checks.check("s9.mixin.cable_connects_comm_via_placement",
+        checks.check("s9.tag.cable_connects_comm_via_placement",
                 cableBState.hasProperty(BlockStateProperties.EAST) && cableBState.getValue(BlockStateProperties.EAST),
                 "state=" + cableBState);
 
@@ -284,7 +285,7 @@ public final class Suite9RemoteTerminal {
         CommBaseStationBlockEntity commDrain = (CommBaseStationBlockEntity) level.getBlockEntity(COMM_DRAIN);
         commDrain.setStoredEu(6.0);
 
-        // 5. Operation Terminal Dual EU (PortableGearMixin) + FE Item Capability + Binding Checks
+        // 5. Operation Terminal Dual EU (EuItem adapter) + FE Item Capability + Binding Checks
         verifyOperationTerminalChargingAndBinding(level, player, checks);
 
         // 6. Place adjacency & remote-dispatch stations now so onLoad() registers them in StationRegistry
@@ -324,8 +325,9 @@ public final class Suite9RemoteTerminal {
     }
 
     private void verifyOperationTerminalChargingAndBinding(ServerLevel level, FakePlayer player, QaChecks checks) {
-        // A. Machinera PortableGearMixin verification (direct live PortableGear calls!)
+        // A. Machinera EuItem adapter verification via EuItems + live PortableGear calls (zero Mixin!)
         ItemStack termEu = new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get());
+        boolean isElectric = EuItems.isElectric(termEu) && PortableGear.isElectric(termEu);
         boolean rejectTier0 = !PortableGear.acceptsCharge(termEu, 0);
         boolean acceptTier1 = PortableGear.acceptsCharge(termEu, 1);
         boolean acceptTier2 = PortableGear.acceptsCharge(termEu, 2);
@@ -340,9 +342,11 @@ public final class Suite9RemoteTerminal {
         OperationTerminalItem.setStoredEu(termEu, 9_990.0);
         double chargeToCap = PortableGear.charge(termEu, 32.0, 1);
         double afterCap = PortableGear.stored(termEu);
+        boolean chargeComplete = PortableGear.chargeComplete(termEu, 1);
         double chargeWhenFull = PortableGear.charge(termEu, 32.0, 1);
-        checks.check("s9.terminal.portable_gear_mixin_eu_charging",
-                rejectTier0 && acceptTier1 && acceptTier2 && acceptTier4
+        checks.check("s9.terminal.eu_item_adapter_eu_charging",
+                isElectric
+                        && rejectTier0 && acceptTier1 && acceptTier2 && acceptTier4
                         && Math.abs(cap - 10_000.0) < 1e-6
                         && Math.abs(initStored) < 1e-6
                         && Math.abs(chargeTier0) < 1e-6
@@ -352,10 +356,11 @@ public final class Suite9RemoteTerminal {
                         && Math.abs(afterPartial - 52.0) < 1e-6
                         && Math.abs(chargeToCap - 10.0) < 1e-6
                         && Math.abs(afterCap - 10_000.0) < 1e-6
+                        && chargeComplete
                         && Math.abs(chargeWhenFull) < 1e-6
                         && Math.abs(OperationTerminalItem.getStoredEu(termEu) - 10_000.0) < 1e-6,
-                String.format("t0=%s, t1=%s, cap=%.0f, clamped=%.1f, partial=%.1f, toCap=%.1f, full=%.1f",
-                        rejectTier0, acceptTier1, cap, chargeClamped, chargePartial, chargeToCap, chargeWhenFull));
+                String.format("elec=%s, t0=%s, t1=%s, cap=%.0f, clamped=%.1f, partial=%.1f, toCap=%.1f, complete=%s, full=%.1f",
+                        isElectric, rejectTier0, acceptTier1, cap, chargeClamped, chargePartial, chargeToCap, chargeComplete, chargeWhenFull));
 
         // B. FE item capability verification (128 FE/t cap, 40,000 FE cap, 1 EU = 4 FE, simulate/rollback)
         player.getInventory().clearContent();

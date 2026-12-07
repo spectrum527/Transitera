@@ -1,6 +1,7 @@
 package com.transitera.trera.forge.block;
 
 import com.machinera.mhera.wrench.WrenchTarget;
+import com.transitera.trera.api.remote.RemoteStationSnapshot;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.StationType;
@@ -107,12 +108,12 @@ public class CommBaseStationBlock extends Block implements EntityBlock, WrenchTa
                     maxFeDisplay
             );
 
-            List<TerminalTargetResolver.AdjacentStationInfo> adjacent = comm.findAdjacentStations(serverLevel);
+            List<RemoteStationSnapshot> adjacent = comm.findAdjacentOpenStations(serverLevel);
             Component adjPart = adjacent.isEmpty()
                     ? Component.translatable("status.trera.terminal.comm_adjacent_none")
                     : Component.translatable(
                             "status.trera.terminal.comm_adjacent_list",
-                            formatAdjacentList(adjacent)
+                            formatAdjacentSnapshotList(adjacent)
                     );
 
             player.displayClientMessage(
@@ -143,6 +144,36 @@ public class CommBaseStationBlock extends Block implements EntityBlock, WrenchTa
                         info.pos().y(),
                         info.pos().z()
                 ));
+            }
+        }
+        return joined;
+    }
+
+    /** Formats a comma-separated localized {@link Component} listing open adjacent {@link RemoteStationSnapshot}s. */
+    public static Component formatAdjacentSnapshotList(List<RemoteStationSnapshot> adjacent) {
+        MutableComponent joined = Component.empty();
+        for (int i = 0; i < adjacent.size(); i++) {
+            if (i > 0) {
+                joined.append(Component.literal(", "));
+            }
+            RemoteStationSnapshot snap = adjacent.get(i);
+            if (!snap.customName().isBlank()) {
+                joined.append(Component.literal(snap.customName()));
+            } else {
+                var legacy = snap.legacyStationType();
+                if (legacy.isPresent()) {
+                    String unnamedKey = legacy.get() == StationType.SMART_PORT
+                            ? "gui.trera.terminal.unnamed_port"
+                            : "gui.trera.terminal.unnamed_cargo";
+                    joined.append(Component.translatable(
+                            unnamedKey,
+                            snap.pos().x(),
+                            snap.pos().y(),
+                            snap.pos().z()
+                    ));
+                } else {
+                    joined.append(Component.literal(snap.stationTypeId() + " " + snap.displayTitle()));
+                }
             }
         }
         return joined;

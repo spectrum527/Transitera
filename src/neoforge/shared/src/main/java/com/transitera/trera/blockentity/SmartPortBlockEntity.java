@@ -1,6 +1,7 @@
 package com.transitera.trera.blockentity;
 
 import com.transitera.trera.TreraRegistries;
+import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.block.SmartPortBlock;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
@@ -8,6 +9,7 @@ import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.StationEntry;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.Vec3d;
+import com.transitera.trera.core.VehicleKind;
 import com.transitera.trera.core.VirtualTransitEngine;
 import com.transitera.trera.core.WaterPathResult;
 import com.transitera.trera.core.WaterPathfinder;
@@ -298,7 +300,14 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
 
     @Override
     public boolean handleManualDispatchWithResult(ServerLevel level) {
-        VirtualTransitEngine.DispatchResult res = tryDispatch(level, true);
+        VirtualTransitEngine.DispatchResult res = tryDispatch(level, true, false);
+        setDispatchCooldown(res.isSuccess() ? 10 : 20);
+        return res.isSuccess();
+    }
+
+    @Override
+    public boolean handleRemoteDispatchWithResult(ServerLevel level) {
+        VirtualTransitEngine.DispatchResult res = tryDispatch(level, true, true);
         setDispatchCooldown(res.isSuccess() ? 10 : 20);
         return res.isSuccess();
     }
@@ -312,6 +321,25 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
      * @return dispatch outcome
      */
     public VirtualTransitEngine.DispatchResult tryDispatch(ServerLevel level, boolean manual) {
+        return tryDispatch(level, manual, false);
+    }
+
+    /**
+     * Validates all dispatch conditions and launches the docked Electric Smart Cargo Boat,
+     * honoring active {@link com.transitera.trera.api.catalog.LogisticsConfig},
+     * {@link com.transitera.trera.api.catalog.VehicleSpec}, and tagging lifecycle events with
+     * {@code remoteTriggered}.
+     *
+     * @param level           server level
+     * @param manual          {@code true} if triggered manually via GUI/API (bypasses redstone requirement)
+     * @param remoteTriggered {@code true} if triggered via Operation Terminal or network API
+     * @return dispatch outcome
+     */
+    public VirtualTransitEngine.DispatchResult tryDispatch(
+            ServerLevel level,
+            boolean manual,
+            boolean remoteTriggered
+    ) {
         refreshUpgrades();
         refreshWaterBerth(level);
 
@@ -360,7 +388,12 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
         }
         if (waypoints == null || waypoints.isEmpty()) {
             LevelWaterGrid probingGrid = LevelWaterGrid.probing(level);
-            WaterPathResult pathResult = WaterPathfinder.findPath(probingGrid, waterBerthPos, targetBerth);
+            WaterPathResult pathResult = WaterPathfinder.findPath(
+                    probingGrid,
+                    waterBerthPos,
+                    targetBerth,
+                    TransiteraApi.config().waterPathfindMaxNodes()
+            );
             if (!pathResult.connected()) {
                 recordWaterCheckResult(waterBerthPos, targetBerth, false, level.getGameTime());
                 setStatusKey(pathResult.failure().translationKey());
@@ -391,18 +424,24 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
                 waypoints
         );
 
-        VirtualTransitEngine.DispatchResult result = data.engine().dispatchBoat(req);
+        VirtualTransitEngine.DispatchResult result = data.engine().dispatchBoat(req, remoteTriggered);
         if (!result.isSuccess()) {
-            setStatusKey(result.failure().translationKey());
+            String failureKey = result.failure().translationKey();
+            if (result.failure() == DispatchFailure.EVENT_CANCELLED
+                    && !data.engine().lastCancellationReason().isBlank()) {
+                failureKey = data.engine().lastCancellationReason();
+            }
+            setStatusKey(failureKey);
             return result;
         }
 
         // Commit energy payment
         applyPayment(result.payment());
 
-        // Load cargo: keep existing items in boat's 54-slot hold + pull remaining capacity from buffer & adjacent containers
+        // Load cargo: keep existing items in boat's hold + pull remaining capacity from buffer & adjacent containers
+        int boatCargoSlots = TransiteraApi.vehicles().fromVehicleKind(VehicleKind.ELECTRIC_CARGO_BOAT).cargoSlots();
         List<ItemStack> boatExisting = boat.drainAllCargo();
-        int remainingSlots = Math.max(0, LogisticsConstants.BOAT_CARGO_SLOTS - boatExisting.size());
+        int remainingSlots = Math.max(0, boatCargoSlots - boatExisting.size());
         List<ItemStack> loadedFromStation = remainingSlots > 0
                 ? loadOutgoingCargo(level, remainingSlots)
                 : List.of();
@@ -594,9 +633,9 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
                 worldPosition,
                 stationName,
                 storedEu,
-                upgrades.maxCapacityEu(),
-                upgrades.inputTier(),
-                upgrades.packetLimitEu(),
+                evaluatedUpgrades.maxCapacityEu(),
+                evaluatedUpgrades.inputTier(),
+                evaluatedUpgrades.packetLimitEu(),
                 autoReturn,
                 energyPriority.ordinal(),
                 targetPos != null,

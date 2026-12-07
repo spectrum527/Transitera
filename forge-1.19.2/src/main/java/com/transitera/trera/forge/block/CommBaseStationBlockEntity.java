@@ -5,6 +5,9 @@ import com.machinera.mhera.platform.CapabilityFacade;
 import com.machinera.mhera.power.EuBuffer;
 import com.machinera.mhera.power.WorldEnergy;
 import com.machinera.mhera.power.WorldPowerPort;
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.remote.RemoteStationSnapshot;
+import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.StationType;
@@ -15,6 +18,7 @@ import com.transitera.trera.forge.util.TerminalSessionService;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -120,8 +124,9 @@ public class CommBaseStationBlockEntity extends BlockEntity implements WorldPowe
             setChanged();
         }
 
-        if (this.storedEu + EnergyUnits.EPSILON >= LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK) {
-            this.storedEu = Math.max(0.0, this.storedEu - LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK);
+        double standbyDrain = TransiteraApi.config().commBaseStandbyEuPerTick();
+        if (this.storedEu + EnergyUnits.EPSILON >= standbyDrain) {
+            this.storedEu = Math.max(0.0, this.storedEu - standbyDrain);
             this.online = true;
             setChanged();
         } else {
@@ -174,6 +179,38 @@ public class CommBaseStationBlockEntity extends BlockEntity implements WorldPowe
         return List.copyOf(found);
     }
 
+    /**
+     * Scans all 6 block faces without forcing unloaded chunks to load, resolving both native
+     * Transitera stations and any third-party {@link RemoteStationTarget} / registered
+     * {@link com.transitera.trera.api.remote.RemoteStationAdapter} via {@link TransiteraApi#remoteStations()}.
+     */
+    public List<RemoteStationSnapshot> findAdjacentOpenStations(ServerLevel level) {
+        String dimId = level.dimension().location().toString();
+        List<RemoteStationSnapshot> found = new ArrayList<>(6);
+        for (Direction dir : Direction.values()) {
+            BlockPos neighborPos = this.worldPosition.relative(dir);
+            if (!TerminalSessionService.isChunkLoadedAndTicking(level, neighborPos)) {
+                continue;
+            }
+            BlockState state = level.getBlockState(neighborPos);
+            BlockEntity be = level.getBlockEntity(neighborPos);
+            String blockId = TreraCoords.blockId(state.getBlock());
+            Optional<RemoteStationTarget> target = TransiteraApi.remoteStations().resolve(
+                    dimId,
+                    TreraCoords.toCore(neighborPos),
+                    blockId,
+                    be
+            );
+            if (target.isPresent()) {
+                RemoteStationSnapshot snap = target.get().snapshot();
+                if (snap != null) {
+                    found.add(snap);
+                }
+            }
+        }
+        return List.copyOf(found);
+    }
+
     // --- Energy Accessors ---
 
     /** Returns current stored EU in {@code [0, COMM_BASE_CAPACITY_EU]}. */
@@ -185,7 +222,8 @@ public class CommBaseStationBlockEntity extends BlockEntity implements WorldPowe
     public void setStoredEu(double eu) {
         double safe = (!Double.isFinite(eu) || eu <= 0.0) ? 0.0 : Math.min(LogisticsConstants.COMM_BASE_CAPACITY_EU, eu);
         this.storedEu = safe;
-        if (this.storedEu + EnergyUnits.EPSILON < LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK) {
+        double standbyDrain = TransiteraApi.config().commBaseStandbyEuPerTick();
+        if (this.storedEu + EnergyUnits.EPSILON < standbyDrain) {
             this.online = false;
             if (this.level instanceof ServerLevel serverLevel) {
                 syncActiveBlockState(serverLevel);
@@ -204,7 +242,8 @@ public class CommBaseStationBlockEntity extends BlockEntity implements WorldPowe
      * (either ran its last tick powered or holds at least one standby tick of EU).
      */
     public boolean isOnline() {
-        return this.online || (this.storedEu + EnergyUnits.EPSILON >= LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK);
+        double standbyDrain = TransiteraApi.config().commBaseStandbyEuPerTick();
+        return this.online || (this.storedEu + EnergyUnits.EPSILON >= standbyDrain);
     }
 
     // --- Machinera WorldPowerPort & EuBuffer ---

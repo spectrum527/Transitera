@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.item;
 
+import com.machinera.mhera.power.EuItem;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.CommBinding;
 import com.transitera.trera.core.EnergyUnits;
@@ -108,12 +109,66 @@ public class OperationTerminalItem extends Item {
         return Math.min(LogisticsConstants.TERMINAL_CAPACITY_EU, raw);
     }
 
-    /** Writes stored EU clamped to {@code [0, TERMINAL_CAPACITY_EU]}. */
+    /** Writes stored EU clamped to {@code [0, TERMINAL_CAPACITY_EU]}, snapping within {@code 1e-6} of full capacity. */
     public static void setStoredEu(ItemStack stack, double eu) {
-        double safe = (!Double.isFinite(eu) || eu <= 0.0)
-                ? 0.0
-                : Math.min(LogisticsConstants.TERMINAL_CAPACITY_EU, eu);
+        double safe;
+        if (!Double.isFinite(eu) || eu <= 0.0) {
+            safe = 0.0;
+        } else if (eu >= LogisticsConstants.TERMINAL_CAPACITY_EU - 1e-6) {
+            safe = LogisticsConstants.TERMINAL_CAPACITY_EU;
+        } else {
+            safe = eu;
+        }
         stack.getOrCreateTag().putDouble(TAG_TERMINAL_EU, safe);
+    }
+
+    /**
+     * Creates a dedicated Machinera {@link EuItem} adapter for registration via
+     * {@link com.machinera.mhera.power.EuItems#registerAdapter} without conflicting with the
+     * existing static {@link #getStoredEu(ItemStack)} / {@link #setStoredEu(ItemStack, double)} API.
+     */
+    public static EuItem createEuAdapter() {
+        return new EuItem() {
+            @Override
+            public double getStoredEu(ItemStack stack) {
+                return OperationTerminalItem.getStoredEu(stack);
+            }
+
+            @Override
+            public void setStoredEu(ItemStack stack, double eu) {
+                OperationTerminalItem.setStoredEu(stack, eu);
+            }
+
+            @Override
+            public double getMaxEu(ItemStack stack) {
+                return LogisticsConstants.TERMINAL_CAPACITY_EU;
+            }
+
+            @Override
+            public double getTransferLimit(ItemStack stack) {
+                return LogisticsConstants.TERMINAL_PACKET_LIMIT_EU;
+            }
+
+            @Override
+            public int getEuTier(ItemStack stack) {
+                return LogisticsConstants.TERMINAL_INPUT_TIER;
+            }
+
+            @Override
+            public boolean canProvideEu(ItemStack stack) {
+                return false;
+            }
+
+            @Override
+            public boolean acceptsEuCharge(ItemStack stack) {
+                return true;
+            }
+
+            @Override
+            public int euPowerSlotLimit(ItemStack stack) {
+                return 1;
+            }
+        };
     }
 
     /** Reads all unique, ordered {@link CommBinding} entries stored on {@code stack}. */

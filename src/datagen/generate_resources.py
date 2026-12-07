@@ -496,6 +496,12 @@ def generate(target: str, destination: Path) -> int:
             {"replace": False, "values": [mod(b) for b in BLOCK_ITEMS]},
         )
 
+        # Machinera cable visual connection block tag (replaces legacy CableBlockMixin)
+        write_json(
+            f"data/mhera/{block_tag_dir}cable_connectable.json",
+            {"replace": False, "values": [mod(b) for b in BLOCK_ITEMS]},
+        )
+
         # Curios API item tags (optional integration; version-specific tags/items vs tags/item)
         for curio_slot in ("charm", "belt"):
             write_json(
@@ -533,6 +539,138 @@ def generate(target: str, destination: Path) -> int:
         write_json(
             f"data/{MOD_ID}/{item_tag_dir}single_use_batteries.json",
             {"replace": False, "values": ["mhera:single_use_battery"]},
+        )
+
+        # ---------------------------------------------------------------------
+        # 4b. Default Datapack Catalog Presets (built-in layer documentation & template)
+        # ---------------------------------------------------------------------
+        data(
+            "rf_chips/default",
+            {
+                "layer": "built_in",
+                "entries": [
+                    {
+                        "chipId": mod("rf_chip_1"),
+                        "itemId": mod("rf_chip_1"),
+                        "tierIndex": 1,
+                        "maxRange": 256,
+                        "energyCostMultiplier": 1.0,
+                        "crossDimension": False,
+                    },
+                    {
+                        "chipId": mod("rf_chip_2"),
+                        "itemId": mod("rf_chip_2"),
+                        "tierIndex": 2,
+                        "maxRange": 512,
+                        "energyCostMultiplier": 1.0,
+                        "crossDimension": False,
+                    },
+                    {
+                        "chipId": mod("rf_chip_3"),
+                        "itemId": mod("rf_chip_3"),
+                        "tierIndex": 3,
+                        "maxRange": 1024,
+                        "energyCostMultiplier": 1.0,
+                        "crossDimension": False,
+                    },
+                ],
+            },
+        )
+        data(
+            "vehicles/default",
+            {
+                "layer": "built_in",
+                "entries": [
+                    {
+                        "vehicleId": mod("electric_cargo_boat"),
+                        "itemId": mod("electric_cargo_boat"),
+                        "entityTypeId": mod("electric_cargo_boat"),
+                        "stationTypeId": mod("smart_port"),
+                        "cargoSlots": 54,
+                        "baseSpeed": 0.35,
+                        "energyMultiplier": 1.0,
+                        "airborne": False,
+                        "rideableWhenDocked": True,
+                    },
+                    {
+                        "vehicleId": mod("standard_drone"),
+                        "itemId": mod("transport_drone"),
+                        "entityTypeId": mod("cargo_drone"),
+                        "stationTypeId": mod("cargo_station"),
+                        "cargoSlots": 12,
+                        "baseSpeed": 0.80,
+                        "energyMultiplier": 1.0,
+                        "airborne": True,
+                        "rideableWhenDocked": False,
+                    },
+                    {
+                        "vehicleId": mod("heavy_drone"),
+                        "itemId": mod("heavy_transport_drone"),
+                        "entityTypeId": mod("cargo_drone"),
+                        "stationTypeId": mod("cargo_station"),
+                        "cargoSlots": 36,
+                        "baseSpeed": 0.50,
+                        "energyMultiplier": 2.0,
+                        "airborne": True,
+                        "rideableWhenDocked": False,
+                    },
+                ],
+            },
+        )
+        data(
+            "upgrades/default",
+            {
+                "layer": "built_in",
+                "entries": [
+                    {
+                        "upgradeId": "mhera:transformer_upgrade",
+                        "itemId": "mhera:transformer_upgrade",
+                        "transformerTiers": 1,
+                    },
+                    {
+                        "upgradeId": "mhera:energy_storage_upgrade",
+                        "itemId": "mhera:energy_storage_upgrade",
+                        "energyStorageBonusEu": 10000.0,
+                    },
+                    {
+                        "upgradeId": "mhera:overclocker_upgrade",
+                        "itemId": "mhera:overclocker_upgrade",
+                        "transferRateBonusPerTick": 8,
+                        "speedBonus": 0.08,
+                    },
+                    {
+                        "upgradeId": "mhera:ejector_upgrade",
+                        "itemId": "mhera:ejector_upgrade",
+                        "ejector": True,
+                    },
+                    {
+                        "upgradeId": "mhera:advanced_ejector_upgrade",
+                        "itemId": "mhera:advanced_ejector_upgrade",
+                        "advancedEjector": True,
+                    },
+                    {
+                        "upgradeId": "mhera:pulling_upgrade",
+                        "itemId": "mhera:pulling_upgrade",
+                        "pulling": True,
+                    },
+                    {
+                        "upgradeId": "mhera:advanced_pulling_upgrade",
+                        "itemId": "mhera:advanced_pulling_upgrade",
+                        "advancedPulling": True,
+                    },
+                    {
+                        "upgradeId": "mhera:redstone_inverter_upgrade",
+                        "itemId": "mhera:redstone_inverter_upgrade",
+                        "redstoneInverter": True,
+                    },
+                    {
+                        "upgradeId": mod("chunk_loading_upgrade"),
+                        "itemId": mod("chunk_loading_upgrade"),
+                        "chunkLoaderRadius": 1,
+                        "chunkLoaderStandbyDrainEuPerTick": 2.0,
+                    },
+                ],
+            },
         )
 
         # ---------------------------------------------------------------------

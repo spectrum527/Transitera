@@ -1,5 +1,13 @@
 package com.transitera.trera.core;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.LogisticsConfig;
+import com.transitera.trera.api.catalog.RfChipSpec;
+import com.transitera.trera.api.catalog.VehicleSpec;
+import com.transitera.trera.api.catalog.VehicleSpecRegistry;
+import com.transitera.trera.api.routing.FreightCostContext;
+import com.transitera.trera.api.routing.FreightCostPipeline;
+
 import java.util.Objects;
 
 /**
@@ -51,23 +59,59 @@ public final class EnergyCostCalculator {
 
     /**
      * Returns the departure energy cost for an Electric Smart Cargo Boat.
-     * One-way costs 3,000 EU or 2 single-use batteries; round-trip ({@code autoReturn = true})
+     * One-way defaults to 3,000 EU or 2 single-use batteries; round-trip ({@code autoReturn = true})
      * doubles departure payment to 6,000 EU or 4 single-use batteries so return is prepaid.
+     * Consults {@link LogisticsConfig} and {@link FreightCostPipeline}.
      *
      * @param autoReturn whether the boat will automatically return after unloading
      * @return required boat dispatch cost
      */
     public static EnergyCost boatCost(boolean autoReturn) {
-        if (autoReturn) {
-            return new EnergyCost(
-                    LogisticsConstants.BOAT_ROUND_TRIP_EU,
-                    LogisticsConstants.BOAT_ROUND_TRIP_BATTERIES
-            );
-        }
-        return new EnergyCost(
-                LogisticsConstants.BOAT_ONE_WAY_EU,
-                LogisticsConstants.BOAT_ONE_WAY_BATTERIES
+        VehicleSpec boatSpec = TransiteraApi.vehicles().fromVehicleKind(VehicleKind.ELECTRIC_CARGO_BOAT);
+        FreightCostContext ctx = FreightCostContext.builder(boatSpec)
+                .autoReturn(autoReturn)
+                .build();
+        return boatCost(autoReturn, ctx);
+    }
+
+    /**
+     * Computes the departure energy cost for a surface watercraft with explicit {@link FreightCostContext}
+     * evaluated through {@link TransiteraApi#costPipeline()}.
+     *
+     * @param autoReturn whether the watercraft will automatically return after unloading
+     * @param context    freight cost evaluation context
+     * @return required watercraft dispatch cost
+     */
+    public static EnergyCost boatCost(boolean autoReturn, FreightCostContext context) {
+        return boatCost(autoReturn, context, TransiteraApi.costPipeline());
+    }
+
+    /**
+     * Computes the departure energy cost for a surface watercraft through an explicit {@link FreightCostPipeline}.
+     *
+     * @param autoReturn whether the watercraft will automatically return after unloading
+     * @param context    freight cost evaluation context
+     * @param pipeline   cost modifier pipeline
+     * @return required watercraft dispatch cost
+     */
+    public static EnergyCost boatCost(
+            boolean autoReturn,
+            FreightCostContext context,
+            FreightCostPipeline pipeline
+    ) {
+        Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(pipeline, "pipeline");
+        LogisticsConfig cfg = TransiteraApi.config();
+        int tripFactor = autoReturn ? 2 : 1;
+        double vehicleMult = context.vehicleSpec() != null ? context.vehicleSpec().energyMultiplier() : 1.0;
+        EnergyCost base = new EnergyCost(
+                cfg.defaultBoatOneWayEu() * tripFactor,
+                cfg.defaultBoatOneWayBatteries() * tripFactor
         );
+        EnergyCost scaledForVehicle = vehicleMult == 1.0
+                ? base
+                : FreightCostPipeline.scaleCost(base, vehicleMult);
+        return pipeline.evaluate(context, scaledForVehicle);
     }
 
     /**
@@ -90,22 +134,66 @@ public final class EnergyCostCalculator {
                             + LogisticsConstants.DRONE_RANGE_BAND_3 + "], got " + manhattanDistance
             );
         }
+        VehicleSpec spec = TransiteraApi.vehicles().fromVehicleKind(kind);
+        FreightCostContext ctx = FreightCostContext.builder(spec)
+                .manhattanDistance(manhattanDistance)
+                .build();
+        return TransiteraApi.costPipeline().evaluate(ctx, rawDroneDistanceCost(spec, manhattanDistance));
+    }
 
+    /**
+     * Computes a single-leg airborne vehicle energy cost for an open {@link VehicleSpec} and any
+     * non-negative {@code manhattanDistance} (including extended ranges {@code > 1024} unlocked by
+     * custom Tier IV+ or unlimited {@link RfChipSpec}s).
+     *
+     * <p>Distances {@code <= 256}, {@code <= 512}, and {@code <= 1024} follow the canonical three
+     * bands; each additional 1024-block band above 1024 adds {@code 0.5 * droneBand3Eu} EU and
+     * {@code +3} base single-use batteries before applying {@link VehicleSpec#energyMultiplier()}
+     * and {@link FreightCostPipeline}.
+     *
+     * @param vehicle           airborne vehicle specification
+     * @param manhattanDistance non-negative 3D Manhattan distance
+     * @return single-leg energy cost evaluated through {@link TransiteraApi#costPipeline()}
+     */
+    public static EnergyCost droneDistanceCost(VehicleSpec vehicle, int manhattanDistance) {
+        Objects.requireNonNull(vehicle, "vehicle");
+        if (!vehicle.airborne()) {
+            throw new IllegalArgumentException("Expected an airborne VehicleSpec, got " + vehicle.vehicleId());
+        }
+        if (manhattanDistance < 0) {
+            throw new IllegalArgumentException("manhattanDistance must be >= 0, got " + manhattanDistance);
+        }
+        FreightCostContext ctx = FreightCostContext.builder(vehicle)
+                .manhattanDistance(manhattanDistance)
+                .build();
+        return TransiteraApi.costPipeline().evaluate(ctx, rawDroneDistanceCost(vehicle, manhattanDistance));
+    }
+
+    private static EnergyCost rawDroneDistanceCost(VehicleSpec vehicle, int manhattanDistance) {
+        LogisticsConfig cfg = TransiteraApi.config();
         double baseEu;
         int baseBatteries;
         if (manhattanDistance <= LogisticsConstants.DRONE_RANGE_BAND_1) {
-            baseEu = LogisticsConstants.DRONE_BAND_1_EU;
+            baseEu = cfg.droneBand1Eu();
             baseBatteries = LogisticsConstants.DRONE_BAND_1_BATTERIES;
         } else if (manhattanDistance <= LogisticsConstants.DRONE_RANGE_BAND_2) {
-            baseEu = LogisticsConstants.DRONE_BAND_2_EU;
+            baseEu = cfg.droneBand2Eu();
             baseBatteries = LogisticsConstants.DRONE_BAND_2_BATTERIES;
-        } else {
-            baseEu = LogisticsConstants.DRONE_BAND_3_EU;
+        } else if (manhattanDistance <= LogisticsConstants.DRONE_RANGE_BAND_3) {
+            baseEu = cfg.droneBand3Eu();
             baseBatteries = LogisticsConstants.DRONE_BAND_3_BATTERIES;
+        } else {
+            int extraBands = ((manhattanDistance - LogisticsConstants.DRONE_RANGE_BAND_3 - 1)
+                    / LogisticsConstants.DRONE_RANGE_BAND_3) + 1;
+            baseEu = cfg.droneBand3Eu() + extraBands * (cfg.droneBand3Eu() * 0.5);
+            baseBatteries = LogisticsConstants.DRONE_BAND_3_BATTERIES + extraBands * 3;
         }
 
-        int multiplier = kind.energyMultiplier();
-        return new EnergyCost(baseEu * multiplier, baseBatteries * multiplier);
+        double multiplier = vehicle.energyMultiplier();
+        if (multiplier == 1.0) {
+            return new EnergyCost(baseEu, baseBatteries);
+        }
+        return FreightCostPipeline.scaleCost(new EnergyCost(baseEu, baseBatteries), multiplier);
     }
 
     /**
@@ -128,10 +216,146 @@ public final class EnergyCostCalculator {
         if (manhattanDistance < 0) {
             throw new IllegalArgumentException("manhattanDistance must be >= 0, got " + manhattanDistance);
         }
+        RfChipSpec chipSpec = TransiteraApi.rfChips().fromTier(chip).orElse(null);
+        if (chipSpec == null || !chipSpec.canReach(manhattanDistance)) {
+            return CostCalculation.fail(DispatchFailure.OUT_OF_RF_RANGE);
+        }
+        VehicleSpec vehicleSpec = TransiteraApi.vehicles().fromVehicleKind(kind);
+        FreightCostContext ctx = FreightCostContext.builder(vehicleSpec)
+                .manhattanDistance(manhattanDistance)
+                .rfChip(chipSpec)
+                .build();
+        return droneCost(vehicleSpec, manhattanDistance, chipSpec, ctx);
+    }
+
+    /**
+     * Validates an open {@link RfChipSpec} and built-in drone {@link VehicleKind}, computing the
+     * single-leg dispatch cost via {@link TransiteraApi#costPipeline()}.
+     *
+     * @param kind              drone vehicle kind
+     * @param manhattanDistance 3D Manhattan distance
+     * @param chip              installed RF chip specification (nullable -> {@link DispatchFailure#NO_RF_CHIP})
+     * @return cost calculation result
+     */
+    public static CostCalculation droneCost(VehicleKind kind, int manhattanDistance, RfChipSpec chip) {
+        if (kind == null || !kind.isDrone()) {
+            return CostCalculation.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
+        }
+        VehicleSpec spec = TransiteraApi.vehicles().fromVehicleKind(kind);
+        FreightCostContext ctx = FreightCostContext.builder(spec)
+                .manhattanDistance(Math.max(0, manhattanDistance))
+                .rfChip(chip)
+                .build();
+        return droneCost(spec, manhattanDistance, chip, ctx);
+    }
+
+    /**
+     * Validates an open {@link VehicleSpec} and {@link RfChipSpec}, evaluating the final single-leg
+     * drone cost through {@link TransiteraApi#costPipeline()}.
+     *
+     * @param vehicle           airborne vehicle spec
+     * @param manhattanDistance non-negative 3D Manhattan distance
+     * @param chip              installed RF chip spec (nullable -> {@link DispatchFailure#NO_RF_CHIP})
+     * @param context           freight cost evaluation context (nullable -> synthesized)
+     * @return cost calculation result
+     */
+    public static CostCalculation droneCost(
+            VehicleSpec vehicle,
+            int manhattanDistance,
+            RfChipSpec chip,
+            FreightCostContext context
+    ) {
+        return droneCost(vehicle, manhattanDistance, chip, context, TransiteraApi.costPipeline());
+    }
+
+    /**
+     * Validates an open {@link VehicleSpec} and {@link RfChipSpec}, evaluating through an explicit
+     * {@link FreightCostPipeline}.
+     */
+    public static CostCalculation droneCost(
+            VehicleSpec vehicle,
+            int manhattanDistance,
+            RfChipSpec chip,
+            FreightCostContext context,
+            FreightCostPipeline pipeline
+    ) {
+        Objects.requireNonNull(pipeline, "pipeline");
+        if (vehicle == null || !vehicle.airborne()) {
+            return CostCalculation.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
+        }
+        if (chip == null) {
+            return CostCalculation.fail(DispatchFailure.NO_RF_CHIP);
+        }
+        if (manhattanDistance < 0) {
+            throw new IllegalArgumentException("manhattanDistance must be >= 0, got " + manhattanDistance);
+        }
         if (!chip.canReach(manhattanDistance)) {
             return CostCalculation.fail(DispatchFailure.OUT_OF_RF_RANGE);
         }
-        return CostCalculation.ok(droneDistanceCost(kind, manhattanDistance));
+        FreightCostContext effectiveCtx = context != null
+                ? context
+                : FreightCostContext.builder(vehicle)
+                        .manhattanDistance(manhattanDistance)
+                        .rfChip(chip)
+                        .build();
+        EnergyCost finalCost = pipeline.evaluate(effectiveCtx, rawDroneDistanceCost(vehicle, manhattanDistance));
+        return CostCalculation.ok(finalCost);
+    }
+
+    /**
+     * Validates positions, open {@link VehicleSpec}, and {@link RfChipSpec}, then computes the
+     * single-leg drone dispatch cost between {@code origin} and {@code target}.
+     */
+    public static CostCalculation droneCost(
+            VehicleSpec vehicle,
+            BlockPos3i origin,
+            BlockPos3i target,
+            RfChipSpec chip,
+            FreightCostContext context
+    ) {
+        Objects.requireNonNull(origin, "origin");
+        if (target == null) {
+            return CostCalculation.fail(DispatchFailure.NO_TARGET);
+        }
+        if (origin.equals(target)) {
+            return CostCalculation.fail(DispatchFailure.SAME_STATION);
+        }
+        int distance = origin.manhattanDistance(target);
+        FreightCostContext effectiveCtx = context != null
+                ? context
+                : FreightCostContext.builder(vehicle != null ? vehicle.vehicleId() : VehicleSpecRegistry.STANDARD_DRONE_ID)
+                        .vehicleSpec(vehicle)
+                        .endpoints(origin, target)
+                        .rfChip(chip)
+                        .build();
+        return droneCost(vehicle, distance, chip, effectiveCtx);
+    }
+
+    /**
+     * General-purpose freight cost quotation helper evaluating either a watercraft or an airborne
+     * vehicle through {@link TransiteraApi#costPipeline()}.
+     *
+     * @param context freight cost context
+     * @return evaluated {@link EnergyCost}
+     */
+    public static EnergyCost quoteCost(FreightCostContext context) {
+        return quoteCost(context, TransiteraApi.costPipeline());
+    }
+
+    /**
+     * General-purpose freight cost quotation helper evaluating through an explicit {@link FreightCostPipeline}.
+     */
+    public static EnergyCost quoteCost(FreightCostContext context, FreightCostPipeline pipeline) {
+        Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(pipeline, "pipeline");
+        VehicleSpec spec = context.vehicleSpec();
+        if (spec == null && !context.vehicleId().isEmpty()) {
+            spec = TransiteraApi.vehicles().get(context.vehicleId()).orElse(null);
+        }
+        if (spec == null || !spec.airborne()) {
+            return boatCost(context.autoReturn() && !context.returnLeg(), context, pipeline);
+        }
+        return pipeline.evaluate(context, rawDroneDistanceCost(spec, context.manhattanDistance()));
     }
 
     /**

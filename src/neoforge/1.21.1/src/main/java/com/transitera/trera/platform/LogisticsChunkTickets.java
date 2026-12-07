@@ -34,10 +34,15 @@ public final class LogisticsChunkTickets {
 
     /** Acquires ref-counted entity-ticking chunk tickets for the 3x3 area around {@code center}. */
     public static synchronized void holdArea3x3(ServerLevel level, ChunkPos center) {
-        int radius = LogisticsConstants.CHUNK_LOADER_RADIUS;
+        holdArea(level, center, LogisticsConstants.CHUNK_LOADER_RADIUS);
+    }
+
+    /** Acquires ref-counted entity-ticking chunk tickets for a {@code (2*radius+1)^2} square around {@code center}. */
+    public static synchronized void holdArea(ServerLevel level, ChunkPos center, int radius) {
+        int clamped = Math.max(1, Math.min(4, radius));
         Map<ChunkPos, Integer> leases = HOLDERS.computeIfAbsent(level, ignored -> new HashMap<>());
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
+        for (int dx = -clamped; dx <= clamped; dx++) {
+            for (int dz = -clamped; dz <= clamped; dz++) {
                 ChunkPos chunk = new ChunkPos(center.x + dx, center.z + dz);
                 int count = leases.merge(chunk, 1, Integer::sum);
                 if (count == 1) {
@@ -49,13 +54,18 @@ public final class LogisticsChunkTickets {
 
     /** Releases ref-counted chunk tickets for the 3x3 area around {@code center}. */
     public static synchronized void releaseArea3x3(ServerLevel level, ChunkPos center) {
+        releaseArea(level, center, LogisticsConstants.CHUNK_LOADER_RADIUS);
+    }
+
+    /** Releases ref-counted chunk tickets for a {@code (2*radius+1)^2} square around {@code center}. */
+    public static synchronized void releaseArea(ServerLevel level, ChunkPos center, int radius) {
         Map<ChunkPos, Integer> leases = HOLDERS.get(level);
         if (leases == null) {
             return;
         }
-        int radius = LogisticsConstants.CHUNK_LOADER_RADIUS;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
+        int clamped = Math.max(1, Math.min(4, radius));
+        for (int dx = -clamped; dx <= clamped; dx++) {
+            for (int dz = -clamped; dz <= clamped; dz++) {
                 ChunkPos chunk = new ChunkPos(center.x + dx, center.z + dz);
                 Integer count = leases.get(chunk);
                 if (count == null) {

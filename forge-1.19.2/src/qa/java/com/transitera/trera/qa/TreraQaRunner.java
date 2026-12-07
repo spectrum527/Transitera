@@ -105,7 +105,7 @@ final class TreraQaRunner {
 
     private enum Stage {
         INIT,
-        // Scenario 1: Registry, Recipes, Machinera Generator + CableBlockMixin + Real EU + Upgrades
+        // Scenario 1: Registry, Recipes, Machinera Generator + #mhera:cable_connectable + Real EU + Upgrades
         S1_SETUP,
         S1_WAIT_EU,
         // Scenario 2: Waterway Full Lifecycle
@@ -143,7 +143,7 @@ final class TreraQaRunner {
         S8_ITEMS_BEFORE_VEHICLE_PLACE,
         S8_ITEMS_BEFORE_VEHICLE_LAUNCH_CHECK,
         S8_ITEMS_BEFORE_VEHICLE_ARRIVAL,
-        // Scenario 9: v1.2.0 Comm Base Station, Operation Terminal, Dual EU+FE, ForgeGearMixin & Remote Menus
+        // Scenario 9: v1.2.0 Comm Base Station, Operation Terminal, Dual EU+FE, EuItem Adapter & Remote Menus
         S9_SETUP,
         S9_WAIT_DRAIN_AND_EU,
         S9_WAIT_REMOTE_DRONE_ARRIVAL,
@@ -355,7 +355,7 @@ final class TreraQaRunner {
             }
 
             // =========================================================================
-            // SCENARIO 1: Mod, Registry, Mixin & Recipe Integrity + Real Machinera EU Flow
+            // SCENARIO 1: Mod, Registry, Tag & Recipe Integrity + Real Machinera EU Flow
             // =========================================================================
             case S1_SETUP -> {
                 runScenario1Setup(server, level);
@@ -597,7 +597,7 @@ final class TreraQaRunner {
     // -------------------------------------------------------------------------
 
     private void runScenario1Setup(MinecraftServer server, ServerLevel level) {
-        TreraQaMod.LOGGER.info("[trera-qa] === Scenario 1: Mod, Registry, Mixin, Recipes & Machinera Power ===");
+        TreraQaMod.LOGGER.info("[trera-qa] === Scenario 1: Mod, Registry, Tags, Recipes & Machinera Power ===");
         qa.check("s1.mod_mhera_loaded", ModList.get().isLoaded("mhera"), "mhera loaded");
         qa.check("s1.mod_trera_loaded", ModList.get().isLoaded("trera"), "trera loaded");
 
@@ -721,7 +721,7 @@ final class TreraQaRunner {
             level.setBlock(new BlockPos(x, SURFACE_Y - 1, 0), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         // Place cables with ALL 6 arm properties explicitly FALSE first so ONLY real neighbor updates
-        // through CableBlock.updateShape -> CableBlock.connects (with CableBlockMixin!) flip arms to TRUE!
+        // through CableBlock.updateShape -> CableBlock.connects (via #mhera:cable_connectable tag) flip arms to TRUE!
         BlockState disconnectedCable = TreraQaHelpers.withAllCableArmsFalse(cableBlock.defaultBlockState());
         level.setBlock(s1CablePortPos, disconnectedCable, Block.UPDATE_ALL);
         level.setBlock(s1CableStationPos, disconnectedCable, Block.UPDATE_ALL);
@@ -729,7 +729,7 @@ final class TreraQaRunner {
         SmartPortBlockEntity port = TreraQaHelpers.placeSmartPort(level, s1PortPos, Direction.SOUTH, "S1-PowerPort");
         CargoStationBlockEntity station = TreraQaHelpers.placeCargoStation(level, s1StationPos, "S1-PowerStation");
 
-        // Verify CableBlockMixin visual arm connection properties on BOTH cables (and disconnected air faces stay false)!
+        // Verify #mhera:cable_connectable visual arm connection properties on BOTH cables (and disconnected air faces stay false)!
         BlockState cablePortState = level.getBlockState(s1CablePortPos);
         BlockState cableStationState = level.getBlockState(s1CableStationPos);
         Boolean portArm = TreraQaHelpers.getCableDirectionProp(cablePortState, Direction.EAST);
@@ -738,10 +738,10 @@ final class TreraQaRunner {
         Boolean stationAirArm = TreraQaHelpers.getCableDirectionProp(cableStationState, Direction.NORTH);
         Boolean genArmEast = TreraQaHelpers.getCableDirectionProp(cablePortState, Direction.WEST);
         Boolean genArmWest = TreraQaHelpers.getCableDirectionProp(cableStationState, Direction.EAST);
-        qa.check("s1.mixin_cable_connects_smart_port",
+        qa.check("s1.tag_cable_connects_smart_port",
                 Boolean.TRUE.equals(portArm) && Boolean.FALSE.equals(portAirArm),
                 "cable@11 east=" + portArm + ", north=" + portAirArm + ", state=" + cablePortState);
-        qa.check("s1.mixin_cable_connects_cargo_station",
+        qa.check("s1.tag_cable_connects_cargo_station",
                 Boolean.TRUE.equals(stationArm) && Boolean.FALSE.equals(stationAirArm),
                 "cable@9 west=" + stationArm + ", north=" + stationAirArm + ", state=" + cableStationState);
         qa.check("s1.cable_connects_generator", Boolean.TRUE.equals(genArmEast) && Boolean.TRUE.equals(genArmWest),
@@ -2089,7 +2089,7 @@ final class TreraQaRunner {
         player.getInventory().clearContent();
         qa.check("s9.fake_player_not_creative", !player.isCreative(), "creative=" + player.isCreative());
 
-        // 1. Block Interfaces, Item Max Stack & CableBlockMixin Visual Connection + Real Machinera EU
+        // 1. Block Interfaces, Item Max Stack & #mhera:cable_connectable Visual Connection + Real Machinera EU
         Block commBlock = TreraQaHelpers.requireBlock(LogisticsConstants.COMM_BASE_STATION_ID);
         Item termItem = TreraQaHelpers.requireItem(LogisticsConstants.OPERATION_TERMINAL_ID);
         qa.check("s9.comm_block_interfaces",
@@ -2099,7 +2099,7 @@ final class TreraQaRunner {
                 commBlock.getClass().getSimpleName());
         qa.checkEquals("s9.terminal_max_stack_1", 1, new ItemStack(termItem).getMaxStackSize());
 
-        // Cable visual arm connection via CableBlockMixin (explicitly start with all 6 arms FALSE!)
+        // Cable visual arm connection via #mhera:cable_connectable tag (explicitly start with all 6 arms FALSE!)
         Block cableBlock = TreraQaHelpers.requireBlock("mhera:insulated_copper_cable");
         Block genBlock = TreraQaHelpers.requireBlock("mhera:generator");
         for (int x = 23; x <= 27; x++) {
@@ -2112,7 +2112,7 @@ final class TreraQaRunner {
         BlockState cableState = level.getBlockState(s9CablePos);
         Boolean commArm = TreraQaHelpers.getCableDirectionProp(cableState, Direction.EAST);
         Boolean airArm = TreraQaHelpers.getCableDirectionProp(cableState, Direction.NORTH);
-        qa.check("s9.mixin_cable_connects_comm_base_station",
+        qa.check("s9.tag_cable_connects_comm_base_station",
                 Boolean.TRUE.equals(commArm) && Boolean.FALSE.equals(airArm),
                 "east=" + commArm + ", north=" + airArm + ", state=" + cableState);
         qa.check("s9.mhera_generator_fueled_for_comm",
@@ -2166,7 +2166,7 @@ final class TreraQaRunner {
         CommBaseStationBlockEntity commDrain = (CommBaseStationBlockEntity) level.getBlockEntity(s9CommDrainPos);
         commDrain.setStoredEu(6.0);
 
-        // 4. Operation Terminal Dual EU (ForgeGearMixin) + FE (ForgeCapabilities.ENERGY) + Binding
+        // 4. Operation Terminal Dual EU (EuItems.registerAdapter -> ForgeGear) + FE (ForgeCapabilities.ENERGY) + Binding
         ItemStack termEu = new ItemStack(termItem);
         qa.check("s9.terminal_forge_gear_reject_tier0", !ForgeGear.acceptsCharge(termEu, 0), "tier0");
         qa.check("s9.terminal_forge_gear_accept_tier1_2_4",
@@ -2184,6 +2184,7 @@ final class TreraQaRunner {
         OperationTerminalItem.setStoredEu(termEu, 9990.0);
         qa.checkClose("s9.terminal_forge_gear_cap_edge_10", 10.0, ForgeGear.charge(termEu, 32.0, 1), 1e-6);
         qa.checkClose("s9.terminal_forge_gear_cap_10000", 10000.0, ForgeGear.stored(termEu), 1e-6);
+        qa.check("s9.terminal_forge_gear_charge_complete", ForgeGear.chargeComplete(termEu, 1), "chargeComplete");
         qa.checkClose("s9.terminal_forge_gear_full_0", 0.0, ForgeGear.charge(termEu, 32.0, 1), 1e-6);
 
         ItemStack termFe = new ItemStack(termItem);

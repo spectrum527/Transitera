@@ -28,26 +28,40 @@ public final class LogisticsChunkTickets {
     }
 
     /**
-     * Acquires reference-counted tickets for the 3x3 chunk area centered on {@code centerPos}.
+     * Acquires reference-counted tickets for the default 3x3 chunk area centered on {@code centerPos}.
      */
     public static void holdArea(ServerLevel level, BlockPos centerPos) {
+        holdArea(level, centerPos, LogisticsConstants.CHUNK_LOADER_RADIUS);
+    }
+
+    /**
+     * Acquires reference-counted tickets for a {@code (2*radius+1)x(2*radius+1)} chunk area centered on {@code centerPos}.
+     */
+    public static void holdArea(ServerLevel level, BlockPos centerPos, int radius) {
+        int safeRadius = Math.max(0, radius);
         ChunkPos center = new ChunkPos(centerPos);
-        int radius = LogisticsConstants.CHUNK_LOADER_RADIUS;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
+        for (int dx = -safeRadius; dx <= safeRadius; dx++) {
+            for (int dz = -safeRadius; dz <= safeRadius; dz++) {
                 holdChunk(level, new ChunkPos(center.x + dx, center.z + dz));
             }
         }
     }
 
     /**
-     * Releases reference-counted tickets for the 3x3 chunk area centered on {@code centerPos}.
+     * Releases reference-counted tickets for the default 3x3 chunk area centered on {@code centerPos}.
      */
     public static void releaseArea(ServerLevel level, BlockPos centerPos) {
+        releaseArea(level, centerPos, LogisticsConstants.CHUNK_LOADER_RADIUS);
+    }
+
+    /**
+     * Releases reference-counted tickets for a {@code (2*radius+1)x(2*radius+1)} chunk area centered on {@code centerPos}.
+     */
+    public static void releaseArea(ServerLevel level, BlockPos centerPos, int radius) {
+        int safeRadius = Math.max(0, radius);
         ChunkPos center = new ChunkPos(centerPos);
-        int radius = LogisticsConstants.CHUNK_LOADER_RADIUS;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
+        for (int dx = -safeRadius; dx <= safeRadius; dx++) {
+            for (int dz = -safeRadius; dz <= safeRadius; dz++) {
                 releaseChunk(level, new ChunkPos(center.x + dx, center.z + dz));
             }
         }

@@ -3,7 +3,6 @@ package com.transitera.trera.menu;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.blockentity.SmartPortBlockEntity;
 import com.transitera.trera.core.LogisticsConstants;
-import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.platform.TreraNative;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -138,7 +137,7 @@ public final class SmartPortMenu extends AbstractLogisticsStationMenu {
                     slotIdx,
                     363,
                     102 + i * 18,
-                    stack -> UpgradeSummary.isSupportedUpgrade(TreraNative.itemId(stack)),
+                    TreraNative::isSupportedUpgrade,
                     -1
             ));
         }
@@ -170,13 +169,12 @@ public final class SmartPortMenu extends AbstractLogisticsStationMenu {
                 return ItemStack.EMPTY;
             }
         } else {
-            String id = TreraNative.itemId(stack);
             if (TreraNative.isSingleUseBattery(stack)) {
                 if (!moveItemStackTo(stack, SmartPortBlockEntity.BATTERY_SLOT, SmartPortBlockEntity.BATTERY_SLOT + 1, false)
                         && !moveItemStackTo(stack, SmartPortBlockEntity.OUTBOUND_START, outboundEnd, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (UpgradeSummary.isSupportedUpgrade(id)) {
+            } else if (TreraNative.isSupportedUpgrade(stack)) {
                 if (!moveItemStackTo(stack, SmartPortBlockEntity.UPGRADE_START, MACHINE_SLOTS, false)
                         && !moveItemStackTo(stack, SmartPortBlockEntity.OUTBOUND_START, outboundEnd, false)) {
                     return ItemStack.EMPTY;
