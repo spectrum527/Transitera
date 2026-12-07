@@ -1,9 +1,9 @@
 package com.transitera.trera.forge.compat;
 
+import com.transitera.trera.api.catalog.RfChipSpec;
+import com.transitera.trera.api.remote.RemoteStationSnapshot;
 import com.transitera.trera.core.EnergyUnits;
-import com.transitera.trera.core.RfChipTier;
 import com.transitera.trera.core.StationType;
-import com.transitera.trera.core.TerminalTargetResolver;
 import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.forge.block.AbstractLogisticsStationBlockEntity;
 import com.transitera.trera.forge.block.CargoStationBlockEntity;
@@ -12,18 +12,23 @@ import com.transitera.trera.forge.block.CommBaseStationBlockEntity;
 import com.transitera.trera.forge.block.SmartPortBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * Shared zero-dependency NBT serialization and localized tooltip builder for Communication Base
- * Station, Smart Port, and Cargo Station HUD probes (The One Probe, Jade, and WTHIT).
+ * Station, Smart Port, and Cargo Station HUD probes (The One Probe, Jade, and WTHIT), including
+ * open {@link TreraTelemetryProvider} lines and raw-EU deduplication against Machinera's
+ * {@code EuBuffer} HUD probe.
  */
 public final class CommProbeHelper {
 
@@ -32,6 +37,7 @@ public final class CommProbeHelper {
     public static final String KEY_EU = "treraEu";
     public static final String KEY_MAX_EU = "treraMaxEu";
     public static final String KEY_ADJACENT = "treraAdj";
+    public static final String KEY_EXTRA_TELEMETRY = "treraExtraTelemetry";
 
     public static final String KEY_STATION_PRESENT = "treraStationProbe";
     public static final String KEY_STATION_IS_PORT = "treraStationIsPort";
@@ -45,29 +51,32 @@ public final class CommProbeHelper {
     public static final String KEY_STATION_BOAT_DOCKED = "treraStationBoatDocked";
     public static final String KEY_STATION_DRONES_READY = "treraStationDronesReady";
     public static final String KEY_STATION_RF_RANGE = "treraStationRfRange";
+    public static final String KEY_STATION_RF_UNLIMITED = "treraStationRfUnlimited";
 
     private CommProbeHelper() {
     }
 
-    /** Writes server-authoritative Comm Base Station status, energy, and adjacent stations into {@code tag}. */
+    /** Writes server-authoritative Comm Base Station status, FE energy, adjacent stations, and extra telemetry into {@code tag}. */
     public static void writeProbeData(CompoundTag tag, ServerLevel level, CommBaseStationBlockEntity comm) {
         tag.putBoolean(KEY_PRESENT, true);
         tag.putBoolean(KEY_ONLINE, comm.isOnline());
         tag.putDouble(KEY_EU, comm.getStoredEu());
         tag.putDouble(KEY_MAX_EU, comm.maxCapacityEu());
 
-        List<TerminalTargetResolver.AdjacentStationInfo> adjacent = comm.findAdjacentStations(level);
+        List<RemoteStationSnapshot> adjacent = comm.findAdjacentOpenStations(level);
         ListTag adjTag = new ListTag();
-        for (TerminalTargetResolver.AdjacentStationInfo info : adjacent) {
+        for (RemoteStationSnapshot snap : adjacent) {
             CompoundTag entry = new CompoundTag();
-            entry.putString("name", info.customName());
-            entry.putInt("type", info.type().ordinal());
-            entry.putInt("x", info.pos().x());
-            entry.putInt("y", info.pos().y());
-            entry.putInt("z", info.pos().z());
+            entry.putString("name", snap.customName());
+            entry.putString("typeId", snap.stationTypeId());
+            entry.putInt("type", snap.legacyStationType().map(Enum::ordinal).orElse(-1));
+            entry.putInt("x", snap.pos().x());
+            entry.putInt("y", snap.pos().y());
+            entry.putInt("z", snap.pos().z());
             adjTag.add(entry);
         }
         tag.put(KEY_ADJACENT, adjTag);
+        writeExtraTelemetry(tag, level, comm);
     }
 
     /** Returns {@code true} if {@code tag} carries serialized Comm Base Station probe data. */
@@ -77,27 +86,28 @@ public final class CommProbeHelper {
 
     /** Builds localized tooltip lines directly on the server (used by The One Probe). */
     public static List<Component> buildProbeLines(ServerLevel level, CommBaseStationBlockEntity comm) {
-        List<Component> lines = new ArrayList<>(3);
+        List<Component> lines = new ArrayList<>(4);
         lines.add(statusLine(comm.isOnline()));
-        lines.add(energyLine(comm.getStoredEu(), comm.maxCapacityEu()));
+        lines.add(feLine(comm.getStoredEu(), comm.maxCapacityEu()));
 
-        List<TerminalTargetResolver.AdjacentStationInfo> adjacent = comm.findAdjacentStations(level);
+        List<RemoteStationSnapshot> adjacent = comm.findAdjacentOpenStations(level);
         if (adjacent.isEmpty()) {
             lines.add(Component.translatable("probe.trera.comm.adjacent_none").withStyle(ChatFormatting.GRAY));
         } else {
             lines.add(Component.translatable(
                     "probe.trera.comm.adjacent",
-                    CommBaseStationBlock.formatAdjacentList(adjacent)
+                    CommBaseStationBlock.formatAdjacentSnapshotList(adjacent)
             ).withStyle(ChatFormatting.AQUA));
         }
+        TreraTelemetryProvider.Registry.collectBlockTelemetry(level, comm, lines);
         return lines;
     }
 
     /** Builds localized tooltip lines from synced server NBT (used by Jade and WTHIT). */
     public static List<Component> buildProbeLines(CompoundTag tag) {
-        List<Component> lines = new ArrayList<>(3);
+        List<Component> lines = new ArrayList<>(4);
         lines.add(statusLine(tag.getBoolean(KEY_ONLINE)));
-        lines.add(energyLine(tag.getDouble(KEY_EU), tag.getDouble(KEY_MAX_EU)));
+        lines.add(feLine(tag.getDouble(KEY_EU), tag.getDouble(KEY_MAX_EU)));
 
         ListTag adjTag = tag.getList(KEY_ADJACENT, Tag.TAG_COMPOUND);
         if (adjTag.isEmpty()) {
@@ -115,20 +125,29 @@ public final class CommProbeHelper {
                     joined.append(Component.literal(name));
                 } else {
                     int ord = entry.getInt("type");
-                    StationType type = (ord >= 0 && ord < types.length) ? types[ord] : StationType.SMART_PORT;
-                    String key = type == StationType.SMART_PORT
-                            ? "gui.trera.terminal.unnamed_port"
-                            : "gui.trera.terminal.unnamed_cargo";
-                    joined.append(Component.translatable(
-                            key,
-                            entry.getInt("x"),
-                            entry.getInt("y"),
-                            entry.getInt("z")
-                    ));
+                    if (ord >= 0 && ord < types.length) {
+                        StationType type = types[ord];
+                        String key = type == StationType.SMART_PORT
+                                ? "gui.trera.terminal.unnamed_port"
+                                : "gui.trera.terminal.unnamed_cargo";
+                        joined.append(Component.translatable(
+                                key,
+                                entry.getInt("x"),
+                                entry.getInt("y"),
+                                entry.getInt("z")
+                        ));
+                    } else {
+                        String typeId = entry.getString("typeId");
+                        joined.append(Component.literal(
+                                (typeId.isBlank() ? "station" : typeId)
+                                        + " (" + entry.getInt("x") + ", " + entry.getInt("y") + ", " + entry.getInt("z") + ")"
+                        ));
+                    }
                 }
             }
             lines.add(Component.translatable("probe.trera.comm.adjacent", joined).withStyle(ChatFormatting.AQUA));
         }
+        readExtraTelemetry(tag, lines);
         return lines;
     }
 
@@ -137,23 +156,21 @@ public final class CommProbeHelper {
                 .withStyle(online ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
 
-    private static Component energyLine(double eu, double maxEu) {
+    private static Component feLine(double eu, double maxEu) {
         return Component.translatable(
-                "probe.trera.comm.energy",
-                Math.round(eu),
-                Math.round(maxEu),
+                "probe.trera.comm.fe",
                 EnergyUnits.euToFeFloor(eu),
                 EnergyUnits.euToFeFloor(maxEu)
         ).withStyle(ChatFormatting.YELLOW);
     }
 
-    /** Writes server-authoritative Smart Port / Cargo Station probe fields into {@code tag}. */
+    /** Writes server-authoritative Smart Port / Cargo Station probe fields and custom telemetry into {@code tag}. */
     public static void writeStationProbeData(
             CompoundTag tag,
             @Nullable ServerLevel level,
             AbstractLogisticsStationBlockEntity station
     ) {
-        UpgradeSummary upg = station.getUpgrades();
+        UpgradeSummary.EvaluatedUpgrades upg = station.getEvaluatedUpgrades();
         boolean isPort = station instanceof SmartPortBlockEntity;
         tag.putBoolean(KEY_STATION_PRESENT, true);
         tag.putBoolean(KEY_STATION_IS_PORT, isPort);
@@ -168,8 +185,12 @@ public final class CommProbeHelper {
             tag.putBoolean(KEY_STATION_BOAT_DOCKED, level != null && port.findDockedBoat(level) != null);
         } else if (station instanceof CargoStationBlockEntity cargo) {
             tag.putInt(KEY_STATION_DRONES_READY, Integer.bitCount(cargo.getDockedBayMask()));
-            RfChipTier chip = cargo.getRfChipTier();
-            tag.putInt(KEY_STATION_RF_RANGE, chip.isInstalled() ? chip.maxRange() : 0);
+            Optional<RfChipSpec> chipOpt = cargo.getRfChipSpec();
+            tag.putInt(KEY_STATION_RF_RANGE, chipOpt.map(RfChipSpec::maxRange).orElse(0));
+            tag.putBoolean(KEY_STATION_RF_UNLIMITED, chipOpt.map(RfChipSpec::isUnlimitedRange).orElse(false));
+        }
+        if (level != null) {
+            writeExtraTelemetry(tag, level, station);
         }
     }
 
@@ -192,7 +213,7 @@ public final class CommProbeHelper {
             @Nullable ServerLevel level,
             AbstractLogisticsStationBlockEntity station
     ) {
-        UpgradeSummary upg = station.getUpgrades();
+        UpgradeSummary.EvaluatedUpgrades upg = station.getEvaluatedUpgrades();
         boolean isPort = station instanceof SmartPortBlockEntity;
         boolean boatDocked = station instanceof SmartPortBlockEntity port
                 && level != null
@@ -200,13 +221,14 @@ public final class CommProbeHelper {
         int readyDrones = station instanceof CargoStationBlockEntity cargo
                 ? Integer.bitCount(cargo.getDockedBayMask())
                 : 0;
-        int rfRange = station instanceof CargoStationBlockEntity cargo && cargo.getRfChipTier().isInstalled()
-                ? cargo.getRfChipTier().maxRange()
-                : 0;
-        return buildStationLines(
+        Optional<RfChipSpec> chipOpt = station instanceof CargoStationBlockEntity cargo
+                ? cargo.getRfChipSpec()
+                : Optional.empty();
+        int rfRange = chipOpt.map(RfChipSpec::maxRange).orElse(0);
+        boolean rfUnlimited = chipOpt.map(RfChipSpec::isUnlimitedRange).orElse(false);
+
+        List<Component> lines = buildStationLines(
                 isPort,
-                station.getStoredEu(),
-                station.maxCapacityEu(),
                 upg.inputTier(),
                 upg.packetLimitEu(),
                 upg.hasChunkLoader(),
@@ -214,8 +236,13 @@ public final class CommProbeHelper {
                 boatDocked,
                 readyDrones,
                 rfRange,
+                rfUnlimited,
                 station.getStatusKey()
         );
+        if (level != null) {
+            TreraTelemetryProvider.Registry.collectBlockTelemetry(level, station, lines);
+        }
+        return lines;
     }
 
     /** Overload kept for backwards compatibility when no level reference is supplied. */
@@ -228,10 +255,8 @@ public final class CommProbeHelper {
 
     /** Builds localized tooltip lines for a Smart Port or Cargo Station from synced NBT (Jade/WTHIT). */
     public static List<Component> buildStationProbeLines(CompoundTag tag) {
-        return buildStationLines(
+        List<Component> lines = buildStationLines(
                 tag.getBoolean(KEY_STATION_IS_PORT),
-                tag.getDouble(KEY_STATION_EU),
-                tag.getDouble(KEY_STATION_MAX_EU),
                 tag.getInt(KEY_STATION_TIER),
                 tag.getInt(KEY_STATION_LIMIT),
                 tag.getBoolean(KEY_STATION_HAS_CHUNK_UPG),
@@ -239,14 +264,15 @@ public final class CommProbeHelper {
                 tag.getBoolean(KEY_STATION_BOAT_DOCKED),
                 tag.getInt(KEY_STATION_DRONES_READY),
                 tag.getInt(KEY_STATION_RF_RANGE),
+                tag.getBoolean(KEY_STATION_RF_UNLIMITED),
                 tag.getString(KEY_STATION_STATUS)
         );
+        readExtraTelemetry(tag, lines);
+        return lines;
     }
 
     private static List<Component> buildStationLines(
             boolean isPort,
-            double eu,
-            double maxEu,
             int tier,
             int limit,
             boolean hasChunkUpgrade,
@@ -254,13 +280,12 @@ public final class CommProbeHelper {
             boolean boatDocked,
             int readyDrones,
             int rfRange,
+            boolean rfUnlimited,
             String statusKey
     ) {
-        List<Component> lines = new ArrayList<>(4);
+        List<Component> lines = new ArrayList<>(5);
         lines.add(Component.translatable(
-                "probe.trera.station.energy",
-                Math.round(eu),
-                Math.round(maxEu),
+                "probe.trera.station.tier",
                 tier,
                 limit
         ).withStyle(ChatFormatting.YELLOW));
@@ -270,13 +295,18 @@ public final class CommProbeHelper {
                     boatDocked ? "gui.trera.berth_docked" : "gui.trera.berth_empty"
             ).withStyle(boatDocked ? ChatFormatting.GREEN : ChatFormatting.GRAY));
         } else {
-            Component rfComp = rfRange > 0
-                    ? Component.translatable("gui.trera.rf_range", rfRange)
-                    : Component.translatable("gui.trera.rf_none");
+            Component rfComp;
+            if (rfUnlimited) {
+                rfComp = Component.translatable("gui.trera.rf_range", "∞");
+            } else if (rfRange > 0) {
+                rfComp = Component.translatable("gui.trera.rf_range", rfRange);
+            } else {
+                rfComp = Component.translatable("gui.trera.rf_none");
+            }
             lines.add(Component.translatable("gui.trera.flight_deck_ready", readyDrones)
                     .append(Component.literal(" | "))
                     .append(rfComp)
-                    .withStyle(readyDrones > 0 && rfRange > 0 ? ChatFormatting.AQUA : ChatFormatting.GOLD));
+                    .withStyle(readyDrones > 0 && (rfUnlimited || rfRange > 0) ? ChatFormatting.AQUA : ChatFormatting.GOLD));
         }
 
         if (hasChunkUpgrade || chunkLoaderActive) {
@@ -291,5 +321,42 @@ public final class CommProbeHelper {
                 Component.translatable(safeKey)
         ).withStyle(safeKey.contains(".failure.") ? ChatFormatting.RED : ChatFormatting.GRAY));
         return lines;
+    }
+
+    private static void writeExtraTelemetry(CompoundTag tag, ServerLevel level, BlockEntity be) {
+        List<Component> extra = new ArrayList<>();
+        TreraTelemetryProvider.Registry.collectBlockTelemetry(level, be, extra);
+        if (be instanceof TreraTelemetryProvider provider) {
+            provider.writeTreraTelemetryNbt(level, tag);
+        }
+        if (!extra.isEmpty()) {
+            ListTag serialized = new ListTag();
+            for (Component line : extra) {
+                if (line != null) {
+                    serialized.add(StringTag.valueOf(Component.Serializer.toJson(line)));
+                }
+            }
+            tag.put(KEY_EXTRA_TELEMETRY, serialized);
+        }
+    }
+
+    private static void readExtraTelemetry(CompoundTag tag, List<Component> out) {
+        if (!tag.contains(KEY_EXTRA_TELEMETRY, Tag.TAG_LIST)) {
+            return;
+        }
+        ListTag serialized = tag.getList(KEY_EXTRA_TELEMETRY, Tag.TAG_STRING);
+        for (int i = 0; i < serialized.size(); i++) {
+            String json = serialized.getString(i);
+            if (!json.isBlank()) {
+                try {
+                    Component parsed = Component.Serializer.fromJson(json);
+                    if (parsed != null) {
+                        out.add(parsed);
+                    }
+                } catch (Exception ignored) {
+                    // Skip malformed third-party JSON telemetry safely.
+                }
+            }
+        }
     }
 }

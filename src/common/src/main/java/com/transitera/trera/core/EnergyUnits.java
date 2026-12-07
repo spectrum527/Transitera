@@ -1,5 +1,7 @@
 package com.transitera.trera.core;
 
+import com.transitera.trera.api.TransiteraApi;
+
 /**
  * Pure utility for EU &lt;-&gt; FE energy unit conversion and safe EU-backed buffer charging/deduction
  * using the canonical {@code 1 EU = 4 FE} ratio ({@link LogisticsConstants#FE_PER_EU}).
@@ -195,11 +197,12 @@ public final class EnergyUnits {
         if (!Double.isFinite(storedEu)) {
             return false;
         }
-        return storedEu + EPSILON >= LogisticsConstants.TERMINAL_DISPATCH_COST_EU;
+        return storedEu + EPSILON >= TransiteraApi.config().terminalDispatchCostEu();
     }
 
     /**
-     * Deducts the remote dispatch cost ({@value LogisticsConstants#TERMINAL_DISPATCH_COST_EU} EU)
+     * Deducts the remote dispatch cost (defaults to {@value LogisticsConstants#TERMINAL_DISPATCH_COST_EU} EU,
+     * configurable via {@link com.transitera.trera.api.catalog.LogisticsConfig#terminalDispatchCostEu()})
      * from {@code storedEu}, clamping the result at {@code 0.0}. Callers should check
      * {@link #canAffordTerminalDispatch(double)} before invoking a remote dispatch.
      *
@@ -208,7 +211,7 @@ public final class EnergyUnits {
      */
     public static double deductTerminalDispatch(double storedEu) {
         double safeCurrent = sanitizeEnergy(storedEu);
-        return Math.max(0.0, safeCurrent - LogisticsConstants.TERMINAL_DISPATCH_COST_EU);
+        return Math.max(0.0, safeCurrent - TransiteraApi.config().terminalDispatchCostEu());
     }
 
     private static double sanitizeEnergy(double value) {

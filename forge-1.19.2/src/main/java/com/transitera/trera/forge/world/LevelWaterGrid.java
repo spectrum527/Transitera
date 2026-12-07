@@ -1,6 +1,9 @@
 package com.transitera.trera.forge.world;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.VehicleSpecRegistry;
 import com.transitera.trera.core.WaterGrid;
+import com.transitera.trera.forge.util.TreraCoords;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -14,11 +17,13 @@ import net.minecraft.world.level.material.FluidState;
 
 /**
  * Forge 1.19.2 {@link WaterGrid} adapter over a {@link ServerLevel} with bounded on-demand
- * chunk probing and a per-search chunk cache so large waterways can be verified without OOM.
+ * chunk probing, per-search chunk caching, and optional custom navigable fluid support via
+ * {@link com.transitera.trera.api.routing.NavigableFluidRegistry}.
  */
 public final class LevelWaterGrid implements WaterGrid {
 
     private final ServerLevel level;
+    private final String dimensionId;
     private final boolean allowChunkProbing;
     private final int maxProbedChunks;
     private final Map<Long, ChunkAccess> chunkCache = new HashMap<>();
@@ -34,6 +39,7 @@ public final class LevelWaterGrid implements WaterGrid {
      */
     public LevelWaterGrid(ServerLevel level, boolean allowChunkProbing, int maxProbedChunks) {
         this.level = level;
+        this.dimensionId = level.dimension().location().toString();
         this.allowChunkProbing = allowChunkProbing;
         this.maxProbedChunks = Math.max(0, maxProbedChunks);
     }
@@ -43,6 +49,28 @@ public final class LevelWaterGrid implements WaterGrid {
      */
     public int probedChunkCount() {
         return probedCount;
+    }
+
+    private boolean isNavigableFluid(FluidState fluid) {
+        if (fluid.isEmpty()) {
+            return false;
+        }
+        if (fluid.is(FluidTags.WATER)) {
+            return true;
+        }
+        if (!TransiteraApi.config().allowCustomFluidWaterways()) {
+            return false;
+        }
+        String fluidId = TreraCoords.fluidId(fluid.getType());
+        if (fluidId.isEmpty()) {
+            return false;
+        }
+        return TransiteraApi.navigableFluids().isNavigable(
+                fluidId,
+                VehicleSpecRegistry.ELECTRIC_CARGO_BOAT_ID,
+                dimensionId,
+                (fId, tagId) -> TreraCoords.matchesFluidTag(fluid, tagId)
+        );
     }
 
     @Override
@@ -57,7 +85,7 @@ public final class LevelWaterGrid implements WaterGrid {
         cursor.set(x, y, z);
         BlockState state = chunk.getBlockState(cursor);
         FluidState fluid = state.getFluidState();
-        if (!fluid.is(FluidTags.WATER)) {
+        if (!isNavigableFluid(fluid)) {
             return false;
         }
         return state.getCollisionShape(chunk, cursor).isEmpty();
@@ -78,7 +106,7 @@ public final class LevelWaterGrid implements WaterGrid {
         cursor.set(x, y, z);
         BlockState state = chunk.getBlockState(cursor);
         FluidState fluid = state.getFluidState();
-        if (fluid.is(FluidTags.LAVA) || fluid.is(FluidTags.WATER)) {
+        if (fluid.is(FluidTags.LAVA) || isNavigableFluid(fluid)) {
             return false;
         }
         return state.getCollisionShape(chunk, cursor).isEmpty();

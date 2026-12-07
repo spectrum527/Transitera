@@ -5,6 +5,12 @@ import com.machinera.mhera.platform.CapabilityFacade;
 import com.machinera.mhera.power.EuBuffer;
 import com.machinera.mhera.power.WorldEnergy;
 import com.machinera.mhera.power.WorldPowerPort;
+import com.transitera.trera.api.network.NetworkDispatchOutcome;
+import com.transitera.trera.api.network.NetworkDispatchRequest;
+import com.transitera.trera.api.remote.RemoteStationAction;
+import com.transitera.trera.api.remote.RemoteStationActionResult;
+import com.transitera.trera.api.remote.RemoteStationSnapshot;
+import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
 import com.transitera.trera.core.EnergyPriority;
@@ -13,6 +19,7 @@ import com.transitera.trera.core.PaymentPlan;
 import com.transitera.trera.core.StationEntry;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.UpgradeSummary;
+import com.transitera.trera.forge.data.TreraDataLoader;
 import com.transitera.trera.forge.network.TreraNetwork;
 import com.transitera.trera.forge.network.S2CStationSyncPacket;
 import com.transitera.trera.forge.util.ContainerIoHelper;
@@ -21,7 +28,9 @@ import com.transitera.trera.forge.util.LogisticsChunkTickets;
 import com.transitera.trera.forge.world.LogisticsLevelManager;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -56,7 +65,7 @@ import net.minecraftforge.items.wrapper.SidedInvWrapper;
  * payment, station naming/targeting, and GUI sync packet construction.
  */
 public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
-        implements WorldPowerPort, EuBuffer, MenuProvider, WorldlyContainer {
+        implements WorldPowerPort, EuBuffer, MenuProvider, WorldlyContainer, RemoteStationTarget {
 
     public static final int OUTBOUND_START = LogisticsConstants.STATION_OUTBOUND_START; // 0
     public static final int OUTBOUND_COUNT = LogisticsConstants.STATION_OUTBOUND_SLOTS; // 27
@@ -84,10 +93,13 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     protected String statusKey = "status.trera.ready";
 
     protected UpgradeSummary upgrades = UpgradeSummary.EMPTY;
+    protected UpgradeSummary.EvaluatedUpgrades evaluatedUpgrades = UpgradeSummary.evaluate(Map.of());
     private boolean upgradesDirty = true;
+    private long evaluatedCatalogGeneration = -1L;
 
     private boolean powerAttached = false;
     private boolean chunkTicketsHeld = false;
+    private int heldChunkRadius = 0;
     private long lastTickTime = Long.MIN_VALUE;
     protected boolean wasRedstoneTriggered = false;
     protected int dispatchCooldown = 0;
@@ -148,7 +160,15 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     protected abstract void tickStation(ServerLevel level, long gameTime, boolean redstoneTriggered);
 
     /** Manually or automatically attempts to dispatch a vehicle from this station. */
-    public abstract boolean tryDispatch(ServerLevel level, boolean manualTrigger);
+    public boolean tryDispatch(ServerLevel level, boolean manualTrigger) {
+        return tryDispatch(level, manualTrigger, false);
+    }
+
+    /** Manually or automatically attempts to dispatch a vehicle, flagging remote triggers for events. */
+    public abstract boolean tryDispatch(ServerLevel level, boolean manualTrigger, boolean remoteTriggered);
+
+    /** Executes a programmatic dispatch request from {@link com.transitera.trera.api.network.LogisticsNetworkApi}. */
+    public abstract NetworkDispatchOutcome dispatchForNetwork(ServerLevel level, NetworkDispatchRequest request);
 
     /** Registers or updates this station in the dimension's {@link com.transitera.trera.core.StationRegistry}. */
     public abstract void syncRegistry(ServerLevel level);
@@ -226,12 +246,17 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
             setChanged();
         }
 
-        // Chunk Loading Upgrade: 2 EU/t standby drain to keep 3x3 chunk area force-loaded
-        if (this.upgrades.shouldChunkLoad(this.storedEu)) {
-            this.storedEu = Math.max(0.0, this.storedEu - this.upgrades.chunkLoaderStandbyDrainEuPerTick());
-            if (!this.chunkTicketsHeld) {
-                LogisticsChunkTickets.holdArea(level, this.worldPosition);
+        // Chunk Loading Upgrade: standby drain to keep forced chunk area loaded
+        if (this.evaluatedUpgrades.shouldChunkLoad(this.storedEu)) {
+            this.storedEu = Math.max(0.0, this.storedEu - this.evaluatedUpgrades.chunkLoaderStandbyDrainEuPerTick());
+            int desiredRadius = Math.max(1, this.evaluatedUpgrades.chunkLoaderRadius());
+            if (!this.chunkTicketsHeld || this.heldChunkRadius != desiredRadius) {
+                if (this.chunkTicketsHeld) {
+                    LogisticsChunkTickets.releaseArea(level, this.worldPosition, this.heldChunkRadius);
+                }
+                LogisticsChunkTickets.holdArea(level, this.worldPosition, desiredRadius);
                 this.chunkTicketsHeld = true;
+                this.heldChunkRadius = desiredRadius;
                 LogisticsLevelManager.markChunkLoaderTakenOver(level, this.worldPosition);
             }
             LogisticsLevelManager.data(level).setChunkLoaderStation(TreraCoords.toCore(this.worldPosition), true);
@@ -287,8 +312,13 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
 
     private void releaseChunkTickets(ServerLevel level) {
         if (this.chunkTicketsHeld) {
-            LogisticsChunkTickets.releaseArea(level, this.worldPosition);
+            LogisticsChunkTickets.releaseArea(
+                    level,
+                    this.worldPosition,
+                    this.heldChunkRadius > 0 ? this.heldChunkRadius : LogisticsConstants.CHUNK_LOADER_RADIUS
+            );
             this.chunkTicketsHeld = false;
+            this.heldChunkRadius = 0;
         }
     }
 
@@ -316,7 +346,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     @Override
     public double packetLimit() {
         refreshUpgradesIfNeeded();
-        return this.upgrades.packetLimitEu();
+        return this.evaluatedUpgrades.packetLimitEu();
     }
 
     @Override
@@ -357,7 +387,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     /** Returns current maximum EU capacity accounting for Energy Storage upgrades. */
     public double maxCapacityEu() {
         refreshUpgradesIfNeeded();
-        return this.upgrades.maxCapacityEu();
+        return this.evaluatedUpgrades.maxCapacityEu();
     }
 
     /** Returns the cached immutable {@link UpgradeSummary}. */
@@ -366,21 +396,28 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         return this.upgrades;
     }
 
-    /** Returns {@code true} if the chunk-loading upgrade is actively holding 3x3 chunk tickets. */
+    /** Returns the lossless evaluated upgrade summary incorporating custom addon upgrades. */
+    public UpgradeSummary.EvaluatedUpgrades getEvaluatedUpgrades() {
+        refreshUpgradesIfNeeded();
+        return this.evaluatedUpgrades;
+    }
+
+    /** Returns {@code true} if the chunk-loading upgrade is actively holding forced chunk tickets. */
     public boolean isChunkLoaderActive() {
         return this.chunkTicketsHeld;
     }
 
-    /** Returns the number of supported single-use batteries ({@code #trera:single_use_batteries}) currently in the battery slot. */
+    /** Returns the total battery fuel credits available in the battery slot. */
     public int getBatteryCount() {
         ItemStack stack = this.items.get(batterySlotIndex());
-        if (stack.isEmpty() || !TreraCoords.isSingleUseBattery(stack)) {
+        int creditPerItem = TreraCoords.batteryFuelCredit(stack);
+        if (stack.isEmpty() || creditPerItem <= 0) {
             return 0;
         }
-        return stack.getCount();
+        return Math.multiplyExact(stack.getCount(), creditPerItem);
     }
 
-    /** Debits an approved non-hybrid {@link PaymentPlan} from EU or single-use batteries. */
+    /** Debits an approved non-hybrid {@link PaymentPlan} from EU or single-use battery fuel items. */
     public void debitPayment(PaymentPlan plan) {
         if (plan == null || !plan.isPayable()) {
             return;
@@ -389,7 +426,10 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
             this.storedEu = Math.max(0.0, this.storedEu - plan.euToSpend());
             setChanged();
         } else if (plan.isBattery()) {
-            removeItem(batterySlotIndex(), plan.batteriesToSpend());
+            ItemStack stack = this.items.get(batterySlotIndex());
+            int creditPerItem = Math.max(1, TreraCoords.batteryFuelCredit(stack));
+            int itemsToConsume = (plan.batteriesToSpend() + creditPerItem - 1) / creditPerItem;
+            removeItem(batterySlotIndex(), itemsToConsume);
             setChanged();
         }
     }
@@ -408,19 +448,86 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     }
 
     protected void refreshUpgradesIfNeeded() {
-        if (!this.upgradesDirty) {
+        long currentGen = TreraDataLoader.reloadGeneration();
+        if (!this.upgradesDirty && this.evaluatedCatalogGeneration == currentGen) {
             return;
         }
-        UpgradeSummary.Builder builder = UpgradeSummary.builder();
+        Map<String, Integer> counts = new LinkedHashMap<>();
         int start = upgradeStartIndex();
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
             ItemStack stack = this.items.get(start + i);
             if (!stack.isEmpty()) {
-                builder.add(TreraCoords.itemId(stack), stack.getCount());
+                String id = TreraCoords.itemId(stack);
+                if (!id.isEmpty()) {
+                    counts.merge(id, stack.getCount(), Integer::sum);
+                }
             }
         }
-        this.upgrades = builder.build();
+        this.evaluatedUpgrades = UpgradeSummary.evaluate(counts);
+        this.upgrades = this.evaluatedUpgrades.summary();
+        this.evaluatedCatalogGeneration = currentGen;
         this.upgradesDirty = false;
+    }
+
+    // --- Open RemoteStationTarget Implementation ---
+
+    @Override
+    public RemoteStationSnapshot snapshot() {
+        refreshUpgradesIfNeeded();
+        String dimId = this.level != null ? this.level.dimension().location().toString() : "minecraft:overworld";
+        return new RemoteStationSnapshot(
+                dimId,
+                TreraCoords.toCore(this.worldPosition),
+                stationType().blockId(),
+                TreraCoords.blockId(getBlockState().getBlock()),
+                this.stationName,
+                !isRemoved(),
+                this.statusKey,
+                this.storedEu,
+                maxCapacityEu(),
+                Map.of()
+        );
+    }
+
+    @Override
+    public RemoteStationActionResult performAction(RemoteStationAction action) {
+        if (action == null || !(this.level instanceof ServerLevel serverLevel)) {
+            return RemoteStationActionResult.fail("status.trera.failure.target_not_found");
+        }
+        return switch (action.actionId()) {
+            case RemoteStationAction.ACTION_DISPATCH -> {
+                boolean ok = tryDispatch(serverLevel, true, true);
+                yield ok
+                        ? RemoteStationActionResult.ok("status.trera.dispatched", true)
+                        : RemoteStationActionResult.fail(this.statusKey);
+            }
+            case RemoteStationAction.ACTION_TOGGLE_AUTO_RETURN -> {
+                toggleAutoReturn();
+                yield RemoteStationActionResult.ok("status.trera.target_updated", false);
+            }
+            case RemoteStationAction.ACTION_TOGGLE_PRIORITY -> {
+                toggleEnergyPriority();
+                yield RemoteStationActionResult.ok("status.trera.target_updated", false);
+            }
+            case RemoteStationAction.ACTION_SET_TARGET -> {
+                try {
+                    String clear = action.parameter("clear", "");
+                    if ("true".equalsIgnoreCase(clear)) {
+                        setTargetPos(null);
+                    } else {
+                        int x = Integer.parseInt(action.parameter("x", "0"));
+                        int y = Integer.parseInt(action.parameter("y", "0"));
+                        int z = Integer.parseInt(action.parameter("z", "0"));
+                        setTargetPos(new BlockPos(x, y, z));
+                    }
+                    yield RemoteStationActionResult.ok("status.trera.target_updated", false);
+                } catch (NumberFormatException ex) {
+                    yield RemoteStationActionResult.fail("status.trera.failure.no_target", ex.getMessage());
+                }
+            }
+            default -> RemoteStationActionResult.fail("status.trera.failure.target_not_found",
+                    "Unsupported action: " + action.actionId());
+        };
     }
 
     // --- Strict 2-Zone Cargo I/O (Outbound 0..26 / Storage 27..53) ---
@@ -550,7 +657,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         if (pushFaces.isEmpty()) {
             return;
         }
-        int budget = this.upgrades.transferRatePerTick();
+        int budget = this.evaluatedUpgrades.transferRatePerTick();
         boolean changed = false;
 
         for (int slot = STORAGE_START; slot < STORAGE_END && budget > 0; slot++) {
@@ -609,7 +716,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         Set<Direction> excluded = this.upgrades.hasEjector()
                 ? copyToDirectionSet(ContainerIoHelper.resolvePushFaces(upgradeStacks))
                 : Set.of();
-        int budget = this.upgrades.transferRatePerTick();
+        int budget = this.evaluatedUpgrades.transferRatePerTick();
         ContainerIoHelper.pullFromAdjacentInto(
                 level,
                 this.worldPosition,

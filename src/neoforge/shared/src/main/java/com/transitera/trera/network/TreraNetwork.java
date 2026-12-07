@@ -398,7 +398,7 @@ public final class TreraNetwork {
             );
             return;
         }
-        boolean dispatched = station.handleManualDispatchWithResult(level);
+        boolean dispatched = station.handleRemoteDispatchWithResult(level);
         if (dispatched && !player.isCreative()) {
             OperationTerminalItem.deductDispatchCost(termStack);
             found.get().markChanged();

@@ -1,5 +1,8 @@
 package com.transitera.trera.core;
 
+import com.transitera.trera.api.routing.AirspaceNoFlyZone;
+
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -326,6 +329,70 @@ public final class AirspaceRouter {
         int maxObstacleY = sampleMaxObstacleY(origin, target, sampler);
         int ceilingY = sampler != null ? sampler.ceilingY() : Integer.MAX_VALUE;
         return planRoute(origin, originBay, target, targetBay, maxObstacleY, laneSlot, ceilingY);
+    }
+
+    /**
+     * Raises {@code maxObstacleY} above any {@link AirspaceNoFlyZone} applicable to {@code dimensionId}
+     * whose horizontal footprint intersects the flight corridor between {@code origin} and {@code target}.
+     *
+     * @param dimensionId  dimension resource key
+     * @param origin       origin Cargo Station position
+     * @param target       target Cargo Station position
+     * @param maxObstacleY baseline maximum obstacle Y along the corridor
+     * @param noFlyZones   collection of no-fly zones to respect (may be null or empty)
+     * @return adjusted maximum obstacle Y clearing all intersected no-fly zones
+     */
+    public static int applyNoFlyZoneClearance(
+            String dimensionId,
+            BlockPos3i origin,
+            BlockPos3i target,
+            int maxObstacleY,
+            Collection<AirspaceNoFlyZone> noFlyZones
+    ) {
+        Objects.requireNonNull(origin, "origin");
+        Objects.requireNonNull(target, "target");
+        int effective = maxObstacleY;
+        if (noFlyZones == null || noFlyZones.isEmpty()) {
+            return effective;
+        }
+        for (AirspaceNoFlyZone zone : noFlyZones) {
+            if (zone != null
+                    && zone.appliesToDimension(dimensionId)
+                    && zone.intersectsHorizontalSegment(origin, target)) {
+                effective = Math.max(effective, zone.requiredMinObstacleY());
+            }
+        }
+        return effective;
+    }
+
+    /**
+     * Plans a 3D VTOL drone route while automatically elevating cruise altitude above any
+     * intersected {@link AirspaceNoFlyZone} applicable to {@code dimensionId}.
+     *
+     * @param dimensionId  dimension resource key
+     * @param origin       origin Cargo Station position
+     * @param originBay    origin pad index ({@code 0..5})
+     * @param target       target Cargo Station position
+     * @param targetBay    target pad index ({@code 0..5})
+     * @param maxObstacleY baseline maximum obstacle Y along corridor
+     * @param laneSlot     concurrent airspace lane slot
+     * @param ceilingY     exclusive upper ceiling Y bound ({@link Integer#MAX_VALUE} for open sky)
+     * @param noFlyZones   no-fly zones to honor (may be null or empty)
+     * @return planned {@link AirspaceRoute}
+     */
+    public static AirspaceRoute planRoute(
+            String dimensionId,
+            BlockPos3i origin,
+            int originBay,
+            BlockPos3i target,
+            int targetBay,
+            int maxObstacleY,
+            int laneSlot,
+            int ceilingY,
+            Collection<AirspaceNoFlyZone> noFlyZones
+    ) {
+        int adjustedMaxY = applyNoFlyZoneClearance(dimensionId, origin, target, maxObstacleY, noFlyZones);
+        return planRoute(origin, originBay, target, targetBay, adjustedMaxY, laneSlot, ceilingY);
     }
 
     private static void validateBayIndex(int bayIndex) {

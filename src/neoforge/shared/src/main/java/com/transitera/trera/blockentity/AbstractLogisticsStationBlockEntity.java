@@ -6,6 +6,12 @@ import com.machinera.mhera.power.EuBuffer;
 import com.machinera.mhera.power.WorldEnergy;
 import com.machinera.mhera.power.WorldPowerPort;
 import com.machinera.mhera.world.MachineAutomation;
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
+import com.transitera.trera.api.remote.RemoteStationAction;
+import com.transitera.trera.api.remote.RemoteStationActionResult;
+import com.transitera.trera.api.remote.RemoteStationSnapshot;
+import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.EnergyCost;
 import com.transitera.trera.core.EnergyCostCalculator;
@@ -15,20 +21,21 @@ import com.transitera.trera.core.PaymentPlan;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.network.StationSyncPayload;
+import com.transitera.trera.platform.LogisticsChunkTickets;
 import com.transitera.trera.platform.TreraItemAccess;
 import com.transitera.trera.platform.TreraNative;
 import com.transitera.trera.platform.TreraNbt;
 import com.transitera.trera.platform.TreraStationBlockEntityBase;
-import com.transitera.trera.platform.LogisticsChunkTickets;
 import com.transitera.trera.world.LogisticsLevelManager;
 import com.transitera.trera.world.LogisticsSavedData;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -46,8 +53,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Shared server/client block entity base for Smart Port and Cargo Station, implementing:
@@ -60,7 +65,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  */
 public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBlockEntityBase
-        implements WorldPowerPort, EuBuffer, MenuProvider, WorldlyContainer {
+        implements WorldPowerPort, EuBuffer, MenuProvider, WorldlyContainer, RemoteStationTarget {
 
     /** Shared {@code active} blockstate property used by both Smart Port and Cargo Station. */
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
@@ -83,40 +88,13 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     /** Current persistent inventory layout version (v2 = 2-zone Outbound/Storage). */
     public static final int LAYOUT_VERSION = 2;
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(AbstractLogisticsStationBlockEntity.class);
-    private static final AtomicBoolean FILTER_REFLECTION_WARNED = new AtomicBoolean(false);
     private static final Ports SINK_ALL_FACES = new Ports(EnumSet.allOf(Face.class), Set.of(), false);
-    private static final Method MHERA_MATCHES_FILTER = resolveMheraMatchesFilter();
-
-    private static Method resolveMheraMatchesFilter() {
-        try {
-            return MachineAutomation.class.getMethod("matchesFilter", ItemStack.class, ItemStack.class);
-        } catch (Throwable t) {
-            if (FILTER_REFLECTION_WARNED.compareAndSet(false, true)) {
-                LOGGER.warn(
-                        "Failed to resolve Machinera MachineAutomation.matchesFilter; advanced upgrade filters will fall back to permissive matching",
-                        t
-                );
-            }
-            return null;
-        }
-    }
 
     private static boolean matchesUpgradeFilter(ItemStack upgrade, ItemStack candidate) {
-        if (MHERA_MATCHES_FILTER == null || upgrade.isEmpty() || candidate.isEmpty()) {
+        if (upgrade.isEmpty() || candidate.isEmpty()) {
             return true;
         }
-        try {
-            return Boolean.TRUE.equals(MHERA_MATCHES_FILTER.invoke(null, upgrade, candidate));
-        } catch (Throwable t) {
-            if (FILTER_REFLECTION_WARNED.compareAndSet(false, true)) {
-                LOGGER.warn(
-                        "Failed to invoke Machinera MachineAutomation.matchesFilter; advanced upgrade filters will fall back to permissive matching",
-                        t
-                );
-            }
-            return true;
-        }
+        return MachineAutomation.matchesFilter(upgrade, candidate);
     }
 
     protected final NonNullList<ItemStack> items;
@@ -127,10 +105,12 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     protected EnergyPriority energyPriority = EnergyPriority.EU_FIRST;
     protected String statusKey = "status.trera.ready";
     protected UpgradeSummary upgrades = UpgradeSummary.EMPTY;
+    protected UpgradeSummary.EvaluatedUpgrades evaluatedUpgrades = UpgradeSummary.evaluate(Map.of());
 
     private int lastServerTick = Integer.MIN_VALUE;
     private boolean chunkLoaderActive = false;
     private ChunkPos heldChunkCenter = null;
+    private int heldChunkRadius = 0;
     private boolean lastRedstoneActive = false;
     private int ioTickCounter = 0;
     private int dispatchCooldown = 0;
@@ -194,9 +174,17 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     /**
      * Attempts to manually dispatch a vehicle from this station and returns {@code true} iff
-     * the launch succeeded (used by remote Operation Terminal dispatch energy accounting).
+     * the launch succeeded (used by local GUI button).
      */
     public abstract boolean handleManualDispatchWithResult(ServerLevel level);
+
+    /**
+     * Attempts to remotely dispatch a vehicle from this station (marking lifecycle events with
+     * {@code remoteTriggered = true}) and returns {@code true} iff the launch succeeded.
+     */
+    public boolean handleRemoteDispatchWithResult(ServerLevel level) {
+        return handleManualDispatchWithResult(level);
+    }
 
     // --- Lifecycle ---
 
@@ -311,15 +299,22 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     private void tickChunkLoader(ServerLevel level) {
-        if (upgrades.shouldChunkLoad(storedEu)) {
-            storedEu = Math.max(0.0, storedEu - upgrades.chunkLoaderStandbyDrainEuPerTick());
+        if (evaluatedUpgrades.shouldChunkLoad(storedEu)) {
+            storedEu = Math.max(0.0, storedEu - evaluatedUpgrades.chunkLoaderStandbyDrainEuPerTick());
             ChunkPos center = new ChunkPos(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
+            int targetRadius = Math.max(1, evaluatedUpgrades.chunkLoaderRadius());
             if (!chunkLoaderActive) {
-                LogisticsChunkTickets.holdArea3x3(level, center);
+                LogisticsChunkTickets.holdArea(level, center, targetRadius);
                 chunkLoaderActive = true;
                 heldChunkCenter = center;
+                heldChunkRadius = targetRadius;
                 LogisticsLevelManager.getData(level)
                         .setChunkLoaderStation(LogisticsSavedData.toPos3i(worldPosition), true);
+            } else if (heldChunkRadius != targetRadius) {
+                LogisticsChunkTickets.releaseArea(level, heldChunkCenter, heldChunkRadius);
+                LogisticsChunkTickets.holdArea(level, center, targetRadius);
+                heldChunkCenter = center;
+                heldChunkRadius = targetRadius;
             }
             setChanged();
         } else if (chunkLoaderActive) {
@@ -331,29 +326,52 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     private void releaseChunkTickets(ServerLevel level) {
         if (chunkLoaderActive && heldChunkCenter != null) {
-            LogisticsChunkTickets.releaseArea3x3(level, heldChunkCenter);
+            LogisticsChunkTickets.releaseArea(level, heldChunkCenter, Math.max(1, heldChunkRadius));
             chunkLoaderActive = false;
             heldChunkCenter = null;
+            heldChunkRadius = 0;
         }
     }
 
     // --- Upgrades & Loop-Free Adjacent Container I/O ---
 
-    /** Recomputes {@link UpgradeSummary} from the 4 upgrade slots and clamps stored EU to max capacity. */
+    /** Recomputes {@link UpgradeSummary} and lossless {@link UpgradeSummary.EvaluatedUpgrades} from the 4 upgrade slots. */
     public final void refreshUpgrades() {
-        UpgradeSummary.Builder builder = UpgradeSummary.builder();
+        Map<String, Integer> counts = new LinkedHashMap<>();
         int start = upgradeSlotStart();
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
             ItemStack stack = items.get(start + i);
             if (!stack.isEmpty()) {
-                builder.add(TreraNative.itemId(stack), stack.getCount());
+                String key = TreraNative.resolveUpgradeKey(stack);
+                if (!key.isEmpty()) {
+                    counts.merge(key, stack.getCount(), Integer::sum);
+                }
             }
         }
-        upgrades = builder.build();
-        double maxEu = upgrades.maxCapacityEu();
+        evaluatedUpgrades = UpgradeSummary.evaluate(counts);
+        upgrades = evaluatedUpgrades.summary();
+        double maxEu = evaluatedUpgrades.maxCapacityEu();
         if (storedEu > maxEu) {
             storedEu = maxEu;
         }
+    }
+
+    private static boolean isEjectorUpgrade(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        String key = TreraNative.resolveUpgradeKey(stack);
+        Optional<LogisticsUpgradeSpec> spec = TransiteraApi.upgrades().findByItemId(key);
+        return spec.map(s -> s.ejector() || s.advancedEjector()).orElse(false);
+    }
+
+    private static boolean isPullingUpgrade(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        String key = TreraNative.resolveUpgradeKey(stack);
+        Optional<LogisticsUpgradeSpec> spec = TransiteraApi.upgrades().findByItemId(key);
+        return spec.map(s -> s.pulling() || s.advancedPulling()).orElse(false);
     }
 
     /** Returns the configured ejector faces if an ejector upgrade is installed, or empty if none. */
@@ -363,12 +381,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         boolean hasConfiguredEjector = false;
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
             ItemStack stack = items.get(start + i);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            String id = TreraNative.itemId(stack);
-            if (LogisticsConstants.UPGRADE_EJECTOR.equals(id)
-                    || LogisticsConstants.UPGRADE_ADVANCED_EJECTOR.equals(id)) {
+            if (isEjectorUpgrade(stack)) {
                 hasConfiguredEjector = true;
                 faces.addAll(MachineAutomation.faces(stack));
             }
@@ -390,12 +403,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         boolean hasExplicitPullFace = false;
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
             ItemStack stack = items.get(start + i);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            String id = TreraNative.itemId(stack);
-            if (LogisticsConstants.UPGRADE_PULLING.equals(id)
-                    || LogisticsConstants.UPGRADE_ADVANCED_PULLING.equals(id)) {
+            if (isPullingUpgrade(stack)) {
                 hasConfiguredPuller = true;
                 List<Direction> upgFaces = MachineAutomation.faces(stack);
                 if (upgFaces.size() < Direction.values().length) {
@@ -411,16 +419,11 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
             faces.addAll(List.of(Direction.values()));
         }
         // Prevent single-chest push/pull loop-back by excluding faces actively used by ejector upgrades
-        if (upgrades.hasEjector()) {
+        if (evaluatedUpgrades.hasEjector()) {
             Set<Direction> explicitEjectFaces = new LinkedHashSet<>();
             for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
                 ItemStack stack = items.get(start + i);
-                if (stack.isEmpty()) {
-                    continue;
-                }
-                String id = TreraNative.itemId(stack);
-                if (LogisticsConstants.UPGRADE_EJECTOR.equals(id)
-                        || LogisticsConstants.UPGRADE_ADVANCED_EJECTOR.equals(id)) {
+                if (isEjectorUpgrade(stack)) {
                     List<Direction> ef = MachineAutomation.faces(stack);
                     if (ef.size() < Direction.values().length) {
                         explicitEjectFaces.addAll(ef);
@@ -441,12 +444,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         boolean matchedUpgrade = false;
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
             ItemStack upg = items.get(start + i);
-            if (upg.isEmpty()) {
-                continue;
-            }
-            String id = TreraNative.itemId(upg);
-            if (LogisticsConstants.UPGRADE_EJECTOR.equals(id)
-                    || LogisticsConstants.UPGRADE_ADVANCED_EJECTOR.equals(id)) {
+            if (isEjectorUpgrade(upg)) {
                 List<Direction> upgFaces = MachineAutomation.faces(upg);
                 if (upgFaces.isEmpty() || upgFaces.contains(face)) {
                     matchedUpgrade = true;
@@ -465,12 +463,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         boolean matchedUpgrade = false;
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
             ItemStack upg = items.get(start + i);
-            if (upg.isEmpty()) {
-                continue;
-            }
-            String id = TreraNative.itemId(upg);
-            if (LogisticsConstants.UPGRADE_PULLING.equals(id)
-                    || LogisticsConstants.UPGRADE_ADVANCED_PULLING.equals(id)) {
+            if (isPullingUpgrade(upg)) {
                 List<Direction> upgFaces = MachineAutomation.faces(upg);
                 if (upgFaces.isEmpty() || upgFaces.contains(face)) {
                     matchedUpgrade = true;
@@ -669,10 +662,10 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
             return;
         }
         ioTickCounter = 0;
-        int budget = upgrades.transferRatePerTick();
+        int budget = evaluatedUpgrades.transferRatePerTick();
 
         // 1. If ejector upgrade is installed, push strictly from Storage (27..53) to configured faces
-        if (upgrades.hasEjector()) {
+        if (evaluatedUpgrades.hasEjector()) {
             List<Direction> ejectFaces = resolveEjectorFaces();
             if (!ejectFaces.isEmpty()) {
                 ejectStorageStacks(level, ejectFaces, budget);
@@ -680,7 +673,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         }
 
         // 2. If pulling upgrade is installed, pull from configured faces strictly into Outbound (0..26)
-        if (upgrades.hasPulling()) {
+        if (evaluatedUpgrades.hasPulling()) {
             List<Direction> pullFaces = resolvePullingFaces();
             int remainingBudget = budget;
             for (Direction dir : pullFaces) {
@@ -815,13 +808,18 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     // --- Energy & Payment ---
 
-    /** Returns the current count of supported single-use batteries ({@code #trera:single_use_batteries}) in the battery slot. */
+    /** Returns the total battery fuel credits available in the single-use battery slot. */
     public final int availableSingleUseBatteries() {
         ItemStack stack = items.get(batterySlotIndex());
         if (stack.isEmpty()) {
             return 0;
         }
-        return TreraNative.isSingleUseBattery(stack) ? stack.getCount() : 0;
+        int perItem = TreraNative.batteryFuelCreditsPerItem(stack);
+        if (perItem <= 0) {
+            return 0;
+        }
+        long total = (long) stack.getCount() * (long) perItem;
+        return total >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) total;
     }
 
     /** Commits a resolved {@link PaymentPlan} (strictly EU-only or battery-only). */
@@ -839,11 +837,15 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         }
         if (plan.isBattery()) {
             ItemStack stack = items.get(batterySlotIndex());
-            if (!TreraNative.isSingleUseBattery(stack)
-                    || stack.getCount() < plan.batteriesToSpend()) {
+            int perItem = TreraNative.batteryFuelCreditsPerItem(stack);
+            if (perItem <= 0) {
                 return false;
             }
-            stack.shrink(plan.batteriesToSpend());
+            int itemsNeeded = (plan.batteriesToSpend() + perItem - 1) / perItem;
+            if (stack.getCount() < itemsNeeded) {
+                return false;
+            }
+            stack.shrink(itemsNeeded);
             if (stack.isEmpty()) {
                 items.set(batterySlotIndex(), ItemStack.EMPTY);
             }
@@ -869,7 +871,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     /** Evaluates whether redstone trigger is active (respecting redstone inverter upgrade). */
     public final boolean isRedstoneTriggered(ServerLevel level) {
-        return upgrades.isRedstoneTriggered(level.hasNeighborSignal(worldPosition));
+        boolean raw = level.hasNeighborSignal(worldPosition);
+        return evaluatedUpgrades.invertRedstone() ? !raw : raw;
     }
 
     // --- Machinera WorldPowerPort & EuBuffer ---
@@ -894,7 +897,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         if (offered <= 0.0 || isRemoved()) {
             return 0.0;
         }
-        double room = Math.max(0.0, upgrades.maxCapacityEu() - storedEu);
+        double room = Math.max(0.0, evaluatedUpgrades.maxCapacityEu() - storedEu);
         double accepted = Math.min(offered, room);
         if (accepted > 0.0) {
             storedEu += accepted;
@@ -905,12 +908,12 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     @Override
     public double packetLimit() {
-        return upgrades.packetLimitEu();
+        return evaluatedUpgrades.packetLimitEu();
     }
 
     @Override
     public Reading bufferedEu() {
-        return new Reading(storedEu, upgrades.maxCapacityEu());
+        return new Reading(storedEu, evaluatedUpgrades.maxCapacityEu());
     }
 
     // --- Public Accessors & Configuration Mutators ---
@@ -920,7 +923,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     public double getMaxEu() {
-        return upgrades.maxCapacityEu();
+        return evaluatedUpgrades.maxCapacityEu();
     }
 
     /** Adds EU directly into the internal buffer (clamped to capacity); useful for testing and API. */
@@ -930,6 +933,75 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     public UpgradeSummary getUpgrades() {
         return upgrades;
+    }
+
+    /** Returns the lossless evaluated upgrades including custom addon bonuses and chunk loader radius. */
+    public UpgradeSummary.EvaluatedUpgrades getEvaluatedUpgrades() {
+        return evaluatedUpgrades;
+    }
+
+    // --- Open RemoteStationTarget Implementation ---
+
+    @Override
+    public RemoteStationSnapshot snapshot() {
+        String dimId = (level instanceof ServerLevel serverLevel)
+                ? TreraNative.dimensionId(serverLevel)
+                : "minecraft:overworld";
+        return new RemoteStationSnapshot(
+                dimId,
+                LogisticsSavedData.toPos3i(worldPosition),
+                stationType().blockId(),
+                stationType().blockId(),
+                stationName,
+                !isRemoved(),
+                statusKey,
+                storedEu,
+                getMaxEu()
+        );
+    }
+
+    @Override
+    public boolean supportsAction(String actionId) {
+        return RemoteStationAction.ACTION_DISPATCH.equals(actionId)
+                || RemoteStationAction.ACTION_SET_TARGET.equals(actionId)
+                || RemoteStationAction.ACTION_TOGGLE_AUTO_RETURN.equals(actionId)
+                || RemoteStationAction.ACTION_TOGGLE_PRIORITY.equals(actionId)
+                || RemoteStationAction.ACTION_OPEN_UI.equals(actionId);
+    }
+
+    @Override
+    public RemoteStationActionResult performAction(RemoteStationAction action) {
+        if (action == null || isRemoved() || !(level instanceof ServerLevel serverLevel)) {
+            return RemoteStationActionResult.fail("status.trera.comm.missing");
+        }
+        return switch (action.actionId()) {
+            case RemoteStationAction.ACTION_DISPATCH -> {
+                boolean ok = handleRemoteDispatchWithResult(serverLevel);
+                yield ok
+                        ? RemoteStationActionResult.ok(statusKey, true)
+                        : RemoteStationActionResult.fail(statusKey);
+            }
+            case RemoteStationAction.ACTION_TOGGLE_AUTO_RETURN -> {
+                setAutoReturn(!isAutoReturn());
+                yield RemoteStationActionResult.ok(statusKey, false);
+            }
+            case RemoteStationAction.ACTION_TOGGLE_PRIORITY -> {
+                setEnergyPriority(getEnergyPriority().toggle());
+                yield RemoteStationActionResult.ok(statusKey, false);
+            }
+            case RemoteStationAction.ACTION_SET_TARGET -> {
+                try {
+                    int tx = Integer.parseInt(action.parameter("x", ""));
+                    int ty = Integer.parseInt(action.parameter("y", ""));
+                    int tz = Integer.parseInt(action.parameter("z", ""));
+                    setTargetPos(new BlockPos(tx, ty, tz));
+                    yield RemoteStationActionResult.ok(statusKey, false);
+                } catch (NumberFormatException ex) {
+                    yield RemoteStationActionResult.fail("status.trera.failure.no_target", "Invalid coordinates");
+                }
+            }
+            default -> RemoteStationActionResult.fail("status.trera.failure.invalid_vehicle_for_station");
+        };
     }
 
     public boolean isChunkLoaderActive() {
@@ -1057,7 +1129,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         refreshUpgrades();
         double rawEu = TreraNbt.getDouble(tag, "eu", 0.0);
         storedEu = Double.isFinite(rawEu)
-                ? Math.max(0.0, Math.min(upgrades.maxCapacityEu(), rawEu))
+                ? Math.max(0.0, Math.min(evaluatedUpgrades.maxCapacityEu(), rawEu))
                 : 0.0;
         stationName = TreraNbt.getString(tag, "name", "");
         if (TreraNbt.getBoolean(tag, "hasTarget", false)) {
@@ -1181,7 +1253,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
             return TreraNative.isSingleUseBattery(stack);
         }
         if (slot >= upgradeSlotStart() && slot < upgradeSlotStart() + LogisticsConstants.MACHINE_UPGRADE_SLOTS) {
-            return UpgradeSummary.isSupportedUpgrade(TreraNative.itemId(stack));
+            return TreraNative.isSupportedUpgrade(stack);
         }
         return false;
     }

@@ -1,5 +1,7 @@
 package com.transitera.trera.item;
 
+import com.machinera.mhera.power.EuItem;
+import com.machinera.mhera.power.EuItems;
 import com.transitera.trera.block.CommBaseStationBlock;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.CommBinding;
@@ -55,6 +57,62 @@ public final class OperationTerminalItem extends TreraUsableTooltipItem {
         super(properties, tooltipKeys);
     }
 
+    /**
+     * Machinera {@link EuItem} adapter bridging {@link OperationTerminalItem} into BatBox/CESU/MFE/MFSU,
+     * ChargePads, BatPacks, Charging Batteries, and offhand battery transfers with zero Mixins.
+     */
+    public static final EuItem EU_ADAPTER = new EuItem() {
+        @Override
+        public double getStoredEu(ItemStack stack) {
+            return OperationTerminalItem.getStoredEu(stack);
+        }
+
+        @Override
+        public void setStoredEu(ItemStack stack, double eu) {
+            OperationTerminalItem.setStoredEu(stack, eu);
+        }
+
+        @Override
+        public double getMaxEu(ItemStack stack) {
+            return LogisticsConstants.TERMINAL_CAPACITY_EU;
+        }
+
+        @Override
+        public double getTransferLimit(ItemStack stack) {
+            return LogisticsConstants.TERMINAL_PACKET_LIMIT_EU;
+        }
+
+        @Override
+        public int getEuTier(ItemStack stack) {
+            return LogisticsConstants.TERMINAL_INPUT_TIER;
+        }
+
+        @Override
+        public boolean canProvideEu(ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsEuCharge(ItemStack stack) {
+            return stack != null && !stack.isEmpty() && stack.getItem() instanceof OperationTerminalItem;
+        }
+
+        @Override
+        public int euPowerSlotLimit(ItemStack stack) {
+            return 1;
+        }
+
+        @Override
+        public double chargeEu(ItemStack stack, double amount, int tier) {
+            return OperationTerminalItem.chargeEu(stack, amount, tier);
+        }
+    };
+
+    /** Registers {@link #EU_ADAPTER} with Machinera's {@link EuItems} registry during common setup. */
+    public static void registerEuAdapter(OperationTerminalItem item) {
+        EuItems.registerAdapter(item, EU_ADAPTER);
+    }
+
     /** Creates a fully charged Operation Terminal stack (10,000 EU) for the creative tab. */
     public static ItemStack createChargedStack(Item item) {
         ItemStack stack = new ItemStack(item);
@@ -95,7 +153,7 @@ public final class OperationTerminalItem extends TreraUsableTooltipItem {
                 : 0.0;
     }
 
-    /** Persists the terminal stack's stored EU clamped to {@code [0, 10,000]}. */
+    /** Persists the terminal stack's stored EU clamped to {@code [0, 10,000]}, snapping within {@code 1e-6} of full. */
     public static void setStoredEu(ItemStack stack, double eu) {
         if (stack.isEmpty() || !(stack.getItem() instanceof OperationTerminalItem)) {
             return;
@@ -103,7 +161,11 @@ public final class OperationTerminalItem extends TreraUsableTooltipItem {
         double clamped = Double.isFinite(eu)
                 ? Math.clamp(eu, 0.0, LogisticsConstants.TERMINAL_CAPACITY_EU)
                 : 0.0;
-        TreraNative.updateCustomData(stack, tag -> tag.putDouble(KEY_EU, clamped));
+        if (clamped >= LogisticsConstants.TERMINAL_CAPACITY_EU - EnergyUnits.EPSILON) {
+            clamped = LogisticsConstants.TERMINAL_CAPACITY_EU;
+        }
+        final double persisted = clamped;
+        TreraNative.updateCustomData(stack, tag -> tag.putDouble(KEY_EU, persisted));
     }
 
     /** Returns the stored energy in FE (floor). */

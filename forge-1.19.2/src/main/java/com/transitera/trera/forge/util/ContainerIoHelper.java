@@ -3,12 +3,10 @@ package com.transitera.trera.forge.util;
 import com.machinera.mhera.world.MachineAutomation;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.forge.block.AbstractLogisticsStationBlockEntity;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -23,8 +21,6 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.registries.ForgeRegistries;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Adjacent-container I/O helper supporting Forge {@link IItemHandler}, vanilla {@link ChestBlock}
@@ -33,42 +29,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class ContainerIoHelper {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ContainerIoHelper.class);
-    private static final AtomicBoolean FILTER_REFLECTION_WARNED = new AtomicBoolean(false);
-    private static final Method MHERA_MATCHES_FILTER = resolveMatchesFilterMethod();
-
     private ContainerIoHelper() {
-    }
-
-    private static Method resolveMatchesFilterMethod() {
-        try {
-            return MachineAutomation.class.getMethod("matchesFilter", ItemStack.class, ItemStack.class);
-        } catch (Throwable t) {
-            if (FILTER_REFLECTION_WARNED.compareAndSet(false, true)) {
-                LOGGER.warn(
-                        "Failed to resolve Machinera MachineAutomation.matchesFilter; advanced upgrade filters will fall back to permissive matching",
-                        t
-                );
-            }
-            return null;
-        }
-    }
-
-    private static boolean matchesAdvancedFilter(ItemStack upgrade, ItemStack candidate) {
-        if (MHERA_MATCHES_FILTER == null) {
-            return true;
-        }
-        try {
-            return Boolean.TRUE.equals(MHERA_MATCHES_FILTER.invoke(null, upgrade, candidate));
-        } catch (Throwable t) {
-            if (FILTER_REFLECTION_WARNED.compareAndSet(false, true)) {
-                LOGGER.warn(
-                        "Failed to invoke Machinera MachineAutomation.matchesFilter; advanced upgrade filters will fall back to permissive matching",
-                        t
-                );
-            }
-            return true;
-        }
     }
 
     private static boolean permitsTransfer(
@@ -77,7 +38,7 @@ public final class ContainerIoHelper {
             ItemStack candidate,
             boolean isPush
     ) {
-        if (upgradeStacks == null || upgradeStacks.isEmpty() || MHERA_MATCHES_FILTER == null) {
+        if (upgradeStacks == null || upgradeStacks.isEmpty()) {
             return true;
         }
         String basicId = isPush ? LogisticsConstants.UPGRADE_EJECTOR : LogisticsConstants.UPGRADE_PULLING;
@@ -94,7 +55,7 @@ public final class ContainerIoHelper {
                 continue;
             }
             foundCoveringUpgrade = true;
-            if (isBasic || matchesAdvancedFilter(upg, candidate)) {
+            if (isBasic || MachineAutomation.matchesFilter(upg, candidate)) {
                 return true;
             }
         }

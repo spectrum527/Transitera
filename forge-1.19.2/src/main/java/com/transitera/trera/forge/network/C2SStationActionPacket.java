@@ -168,7 +168,7 @@ public record C2SStationActionPacket(
             player.displayClientMessage(Component.translatable(key), true);
             return;
         }
-        boolean dispatched = station.tryDispatch(level, true);
+        boolean dispatched = station.tryDispatch(level, true, true);
         if (dispatched && !player.isCreative()) {
             double remaining = EnergyUnits.deductTerminalDispatch(OperationTerminalItem.getStoredEu(found.stack()));
             OperationTerminalItem.setStoredEu(found.stack(), remaining);

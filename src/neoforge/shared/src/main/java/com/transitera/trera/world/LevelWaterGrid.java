@@ -1,5 +1,7 @@
 package com.transitera.trera.world;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.VehicleSpecRegistry;
 import com.transitera.trera.core.AirspaceRouter;
 import com.transitera.trera.core.WaterGrid;
 import com.transitera.trera.platform.TreraNative;
@@ -11,6 +13,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 
 /**
  * Minecraft {@link ServerLevel} implementation of {@link WaterGrid} supporting both fast
@@ -23,6 +26,7 @@ public final class LevelWaterGrid implements WaterGrid {
     public static final int DEFAULT_MAX_PROBED_CHUNKS = 256;
 
     private final ServerLevel level;
+    private final String dimensionId;
     private final boolean allowProbing;
     private final int maxProbedChunks;
     private final int minY;
@@ -33,6 +37,7 @@ public final class LevelWaterGrid implements WaterGrid {
 
     private LevelWaterGrid(ServerLevel level, boolean allowProbing, int maxProbedChunks) {
         this.level = level;
+        this.dimensionId = TreraNative.dimensionId(level);
         this.allowProbing = allowProbing;
         this.maxProbedChunks = maxProbedChunks;
         this.minY = TreraNative.minBuildY(level);
@@ -106,8 +111,23 @@ public final class LevelWaterGrid implements WaterGrid {
         }
         cursor.set(x, y, z);
         BlockState state = TreraNative.getBlockStateFromChunk(chunk, cursor);
-        return state.getFluidState().is(FluidTags.WATER)
-                && state.getCollisionShape(chunk, cursor).isEmpty();
+        FluidState fluidState = state.getFluidState();
+        if (fluidState.isEmpty() || !state.getCollisionShape(chunk, cursor).isEmpty()) {
+            return false;
+        }
+        if (fluidState.is(FluidTags.WATER)) {
+            return true;
+        }
+        if (!TransiteraApi.config().allowCustomFluidWaterways()) {
+            return false;
+        }
+        String fluidId = TreraNative.fluidId(fluidState);
+        return TransiteraApi.navigableFluids().isNavigable(
+                fluidId,
+                VehicleSpecRegistry.ELECTRIC_CARGO_BOAT_ID,
+                dimensionId,
+                (id, tagId) -> TreraNative.fluidHasTag(fluidState, tagId)
+        );
     }
 
     @Override
@@ -121,8 +141,20 @@ public final class LevelWaterGrid implements WaterGrid {
         }
         cursor.set(x, y, z);
         BlockState state = TreraNative.getBlockStateFromChunk(chunk, cursor);
-        if (state.getFluidState().is(FluidTags.WATER) || state.getFluidState().is(FluidTags.LAVA)) {
+        FluidState fluidState = state.getFluidState();
+        if (fluidState.is(FluidTags.WATER) || fluidState.is(FluidTags.LAVA)) {
             return false;
+        }
+        if (!fluidState.isEmpty() && TransiteraApi.config().allowCustomFluidWaterways()) {
+            String fluidId = TreraNative.fluidId(fluidState);
+            if (TransiteraApi.navigableFluids().isNavigable(
+                    fluidId,
+                    VehicleSpecRegistry.ELECTRIC_CARGO_BOAT_ID,
+                    dimensionId,
+                    (id, tagId) -> TreraNative.fluidHasTag(fluidState, tagId)
+            )) {
+                return false;
+            }
         }
         return state.getCollisionShape(chunk, cursor).isEmpty();
     }

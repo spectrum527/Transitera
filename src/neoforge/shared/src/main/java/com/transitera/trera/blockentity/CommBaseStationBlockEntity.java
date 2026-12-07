@@ -6,7 +6,11 @@ import com.machinera.mhera.power.EuBuffer;
 import com.machinera.mhera.power.WorldEnergy;
 import com.machinera.mhera.power.WorldPowerPort;
 import com.transitera.trera.TreraRegistries;
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.remote.RemoteStationSnapshot;
+import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.block.CommBaseStationBlock;
+import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.StationType;
@@ -17,7 +21,9 @@ import com.transitera.trera.platform.TreraStationBlockEntityBase;
 import com.transitera.trera.world.LogisticsSavedData;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -29,6 +35,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -94,11 +101,16 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
         WorldEnergy.disconnect(this);
     }
 
-    /** Server tick draining 2 EU/t standby power and synchronizing the {@code active} blockstate. */
+    private static double standbyEuPerTick() {
+        return TransiteraApi.config().commBaseStandbyEuPerTick();
+    }
+
+    /** Server tick draining standby power and synchronizing the {@code active} blockstate. */
     public void serverTick(ServerLevel level) {
         lastServerTick = level.getServer().getTickCount();
-        if (storedEu + EnergyUnits.EPSILON >= LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK) {
-            storedEu = Math.max(0.0, storedEu - LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK);
+        double standby = standbyEuPerTick();
+        if (storedEu + EnergyUnits.EPSILON >= standby) {
+            storedEu = Math.max(0.0, storedEu - standby);
             online = true;
             setChanged();
         } else {
@@ -119,7 +131,7 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
      */
     public boolean isOnline() {
         return !isRemoved()
-                && (online || storedEu + EnergyUnits.EPSILON >= LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK);
+                && (online || storedEu + EnergyUnits.EPSILON >= standbyEuPerTick());
     }
 
     /** Returns the stored EU in the internal buffer ({@code 0..4,000}). */
@@ -148,7 +160,7 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
                 ? Math.clamp(eu, 0.0, LogisticsConstants.COMM_BASE_CAPACITY_EU)
                 : 0.0;
         this.storedEu = clamped;
-        this.online = clamped + EnergyUnits.EPSILON >= LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK;
+        this.online = clamped + EnergyUnits.EPSILON >= standbyEuPerTick();
         setChanged();
     }
 
@@ -161,7 +173,7 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
 
     /** Marks the block entity dirty after an energy change or root transaction commit. */
     public void markEnergyChanged() {
-        if (storedEu + EnergyUnits.EPSILON >= LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK) {
+        if (storedEu + EnergyUnits.EPSILON >= standbyEuPerTick()) {
             this.online = true;
         }
         setChanged();
@@ -218,18 +230,51 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
     }
 
     /**
-     * Builds a client-localized {@link Component} summarizing all adjacent logistics stations,
-     * or {@code null} if none are adjacent.
+     * Scans all 6 face-adjacent positions in entity-ticking chunks for both native stations and
+     * third-party {@link RemoteStationTarget}s resolved via {@link TransiteraApi#remoteStations()}.
+     */
+    public List<RemoteStationTarget> findAdjacentOpenStations(ServerLevel level) {
+        List<RemoteStationTarget> result = new ArrayList<>();
+        String dimId = TreraNative.dimensionId(level);
+        for (Direction dir : Direction.values()) {
+            BlockPos adjPos = worldPosition.relative(dir);
+            int cx = adjPos.getX() >> 4;
+            int cz = adjPos.getZ() >> 4;
+            if (!level.hasChunk(cx, cz) || !TreraNative.isChunkEntityTicking(level, cx, cz)) {
+                continue;
+            }
+            BlockEntity be = level.getBlockEntity(adjPos);
+            if (be != null && be.isRemoved()) {
+                continue;
+            }
+            String blockId = TreraNative.blockId(level.getBlockState(adjPos));
+            Optional<RemoteStationTarget> resolved = TransiteraApi.remoteStations().resolve(
+                    dimId,
+                    LogisticsSavedData.toPos3i(adjPos),
+                    blockId,
+                    be
+            );
+            resolved.ifPresent(result::add);
+        }
+        return result;
+    }
+
+    /**
+     * Builds a client-localized {@link Component} summarizing all adjacent logistics stations
+     * (native and open third-party {@link RemoteStationTarget}s), or {@code null} if none are adjacent.
      */
     public Component formatAdjacentComponent(ServerLevel level) {
         List<TerminalTargetResolver.AdjacentStationInfo> stations = findAdjacentStations(level);
-        if (stations.isEmpty()) {
+        List<RemoteStationTarget> openTargets = findAdjacentOpenStations(level);
+        if (stations.isEmpty() && openTargets.isEmpty()) {
             return null;
         }
+        Set<BlockPos3i> seen = new HashSet<>();
         MutableComponent combined = Component.empty();
-        for (int i = 0; i < stations.size(); i++) {
-            TerminalTargetResolver.AdjacentStationInfo info = stations.get(i);
-            if (i > 0) {
+        int count = 0;
+        for (TerminalTargetResolver.AdjacentStationInfo info : stations) {
+            seen.add(info.pos());
+            if (count++ > 0) {
                 combined.append(Component.literal(", "));
             }
             if (info.customName() != null && !info.customName().isBlank()) {
@@ -243,33 +288,23 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
                 ));
             }
         }
-        return combined;
+        for (RemoteStationTarget target : openTargets) {
+            RemoteStationSnapshot snap = target.snapshot();
+            if (snap == null || !seen.add(snap.pos())) {
+                continue;
+            }
+            if (count++ > 0) {
+                combined.append(Component.literal(", "));
+            }
+            combined.append(Component.literal(snap.displayTitle()));
+        }
+        return count == 0 ? null : combined;
     }
 
     /** Formats a comma-separated summary of adjacent logistics station names, or empty string if none. */
     public String formatAdjacentSummary(ServerLevel level) {
-        List<TerminalTargetResolver.AdjacentStationInfo> stations = findAdjacentStations(level);
-        if (stations.isEmpty()) {
-            return "";
-        }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < stations.size(); i++) {
-            TerminalTargetResolver.AdjacentStationInfo info = stations.get(i);
-            if (i > 0) {
-                sb.append(", ");
-            }
-            if (info.customName() != null && !info.customName().isBlank()) {
-                sb.append(info.customName());
-            } else {
-                String key = info.type() == StationType.SMART_PORT
-                        ? "gui.trera.terminal.unnamed_port"
-                        : "gui.trera.terminal.unnamed_cargo";
-                sb.append(Component.translatable(
-                        key, info.pos().x(), info.pos().y(), info.pos().z()
-                ).getString());
-            }
-        }
-        return sb.toString();
+        Component comp = formatAdjacentComponent(level);
+        return comp == null ? "" : comp.getString();
     }
 
     // --- Machinera WorldPowerPort & EuBuffer ---

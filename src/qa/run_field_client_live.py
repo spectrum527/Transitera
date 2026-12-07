@@ -284,22 +284,21 @@ def scan_log_for_errors(log_path: Path, role: str) -> None:
             or "InvalidMixinException" in line
             or "MixinTransformerError" in line
             or "Critical injection failure" in line
-            or ("mixin" in lower and ("trera" in lower or "trera" in lower) and "error" in lower)
+            or ("mixin" in lower and "trera" in lower and "error" in lower)
         )
-        is_lc2_err = (
+        is_trera_err = (
             ("/ERROR]" in line or "Exception" in line or "AssertionError" in line)
             and (
                 "com.transitera.trera" in line
                 or "trera:" in line
-                or "trera.mixins.json" in line
                 or ("missing texture" in lower and "trera" in lower)
                 or ("unable to load model" in lower and "trera" in lower)
             )
         )
-        if is_mixin or is_lc2_err:
+        if is_mixin or is_trera_err:
             bad.append(f"L{idx}: {line}")
     if bad:
-        raise AssertionError(f"Transitera/Mixin errors in {role} log ({log_path}):\n" + "\n".join(bad[:20]))
+        raise AssertionError(f"Transitera errors in {role} log ({log_path}):\n" + "\n".join(bad[:20]))
 
 
 def run_live_suite(mc_version: str, screenshot_out: Path) -> None:

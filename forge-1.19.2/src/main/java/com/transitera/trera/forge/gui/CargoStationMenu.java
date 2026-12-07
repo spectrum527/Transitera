@@ -1,7 +1,8 @@
 package com.transitera.trera.forge.gui;
 
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.VehicleSpec;
 import com.transitera.trera.core.LogisticsConstants;
-import com.transitera.trera.core.RfChipTier;
 import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.forge.TreraRegistries;
 import com.transitera.trera.forge.block.CargoStationBlockEntity;
@@ -170,12 +171,11 @@ public class CargoStationMenu extends AbstractStationMenu {
                 }
                 String id = TreraCoords.itemId(stack);
                 if (slot == CargoStationBlockEntity.SLOT_RF_CHIP) {
-                    return RfChipTier.fromItemId(id).isInstalled();
+                    return TransiteraApi.rfChips().isRegisteredChipItem(id);
                 }
                 if (slot >= CargoStationBlockEntity.SLOT_DRONE_BAY_START
                         && slot < CargoStationBlockEntity.SLOT_DRONE_BAY_START + CargoStationBlockEntity.DRONE_BAY_COUNT) {
-                    return LogisticsConstants.TRANSPORT_DRONE_ID.equals(id)
-                            || LogisticsConstants.HEAVY_TRANSPORT_DRONE_ID.equals(id);
+                    return isRegisteredDroneItem(id);
                 }
                 if (slot == CargoStationBlockEntity.SLOT_BATTERY) {
                     return TreraCoords.isSingleUseBattery(stack);
@@ -207,10 +207,9 @@ public class CargoStationMenu extends AbstractStationMenu {
         } else {
             String id = TreraCoords.itemId(stack);
             boolean moved = false;
-            if (RfChipTier.fromItemId(id).isInstalled()) {
+            if (TransiteraApi.rfChips().isRegisteredChipItem(id)) {
                 moved = moveItemStackTo(stack, CargoStationBlockEntity.SLOT_RF_CHIP, CargoStationBlockEntity.SLOT_RF_CHIP + 1, false);
-            } else if (LogisticsConstants.TRANSPORT_DRONE_ID.equals(id)
-                    || LogisticsConstants.HEAVY_TRANSPORT_DRONE_ID.equals(id)) {
+            } else if (isRegisteredDroneItem(id)) {
                 moved = moveItemStackTo(
                         stack,
                         CargoStationBlockEntity.SLOT_DRONE_BAY_START,
@@ -239,5 +238,13 @@ public class CargoStationMenu extends AbstractStationMenu {
             slot.setChanged();
         }
         return original;
+    }
+
+    private static boolean isRegisteredDroneItem(String id) {
+        if (LogisticsConstants.TRANSPORT_DRONE_ID.equals(id)
+                || LogisticsConstants.HEAVY_TRANSPORT_DRONE_ID.equals(id)) {
+            return true;
+        }
+        return TransiteraApi.vehicles().findByItemId(id).filter(VehicleSpec::airborne).isPresent();
     }
 }

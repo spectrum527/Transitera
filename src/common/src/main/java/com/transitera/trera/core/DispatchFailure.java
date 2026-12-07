@@ -49,7 +49,10 @@ public enum DispatchFailure {
     BOARDING_BLOCKED_IN_TRANSIT("status.trera.failure.boarding_blocked_in_transit"),
 
     /** Operation Terminal lacks the 100 EU (400 FE) required to execute a remote dispatch. */
-    TERMINAL_INSUFFICIENT_ENERGY("status.trera.failure.terminal_insufficient_energy");
+    TERMINAL_INSUFFICIENT_ENERGY("status.trera.failure.terminal_insufficient_energy"),
+
+    /** Dispatch was vetoed by a {@link com.transitera.trera.api.event.DispatchEvent.Pre} listener. */
+    EVENT_CANCELLED("status.trera.failure.event_cancelled");
 
     private final String translationKey;
 

@@ -1,0 +1,154 @@
+import java.util.zip.ZipFile
+
+// Optional compileOnly compatibility APIs for sibling Era ecosystem mods (Monetera & Wikiera).
+// Resolved strictly as compileOnly and NEVER bundled into Transitera's distribution JARs.
+
+def treraRepoRoot = rootProject.file('src/common/build.gradle').isFile()
+        ? rootProject.projectDir
+        : rootProject.file('..')
+
+def jarHasEntry = { File jarFile, String entryPath ->
+    if (jarFile == null || !jarFile.isFile()) {
+        return false
+    }
+    try {
+        ZipFile zf = new ZipFile(jarFile)
+        try {
+            return zf.getEntry(entryPath) != null
+        } finally {
+            zf.close()
+        }
+    } catch (Exception ignored) {
+        return false
+    }
+}
+
+// -----------------------------------------------------------------------------
+// 1. Optional Monetera (mnera >= 3.0.0) LogisticsProvider API
+// -----------------------------------------------------------------------------
+def explicitMneraJarPath = providers.gradleProperty('mnera_common_jar')
+        .orElse(providers.environmentVariable('MNERA_COMMON_JAR'))
+        .orNull
+def depsDir = new File(treraRepoRoot, '.mhera-deps')
+def mneraLibsDir = new File(treraRepoRoot, '../Monetera/src/common/build/libs').canonicalFile
+def mneraSrcDir = new File(treraRepoRoot, '../Monetera/src/common/src/main/java').canonicalFile
+def mneraApiMarker = 'com/monetera/mnera/api/logistics/LogisticsProvider.class'
+
+if (explicitMneraJarPath != null && !explicitMneraJarPath.trim().isEmpty()) {
+    def explicitJar = rootProject.file(explicitMneraJarPath.trim())
+    if (!explicitJar.isFile()) {
+        throw new GradleException("Configured mnera_common_jar not found: ${explicitJar.absolutePath}")
+    }
+    ext.hasMoneteraCompat = true
+    dependencies {
+        compileOnly files(explicitJar)
+    }
+} else {
+    def localDepMneraJars = depsDir.isDirectory()
+            ? (depsDir.listFiles()?.findAll { it.isFile() && it.name ==~ /mnera-.*\.jar/ && jarHasEntry(it, mneraApiMarker) }?.sort { it.name } ?: [])
+            : []
+    def siblingPrebuiltMneraJars = mneraLibsDir.isDirectory()
+            ? (mneraLibsDir.listFiles()?.findAll { it.isFile() && it.name ==~ /common-.*\.jar/ && jarHasEntry(it, mneraApiMarker) }?.sort { it.name } ?: [])
+            : []
+
+    if (!localDepMneraJars.isEmpty()) {
+        ext.hasMoneteraCompat = true
+        dependencies {
+            compileOnly files(localDepMneraJars.last())
+        }
+    } else if (!siblingPrebuiltMneraJars.isEmpty()) {
+        ext.hasMoneteraCompat = true
+        dependencies {
+            compileOnly files(siblingPrebuiltMneraJars.last())
+        }
+    } else if (new File(mneraSrcDir, 'com/monetera/mnera/api/logistics/LogisticsProvider.java').isFile()) {
+        ext.hasMoneteraCompat = true
+        def mneraClassesDir = layout.buildDirectory.dir('monetera-api/classes')
+        def compileMoneteraApi = tasks.register('compileMoneteraCommonApi', JavaCompile) {
+            group = 'build'
+            description = 'Compiles sibling Monetera common API into a compileOnly JAR (never bundled).'
+            source = fileTree(mneraSrcDir) {
+                include '**/*.java'
+            }
+            classpath = files()
+            destinationDirectory.set(mneraClassesDir)
+            options.encoding = 'UTF-8'
+            options.release.set(17)
+        }
+        def moneteraApiJar = tasks.register('moneteraCommonApiJar', Jar) {
+            group = 'build'
+            description = 'Packages compiled Monetera common API classes into a compileOnly JAR (never bundled).'
+            dependsOn compileMoneteraApi
+            archiveFileName.set('monetera-common-api.jar')
+            destinationDirectory.set(layout.buildDirectory.dir('monetera-api'))
+            from(mneraClassesDir)
+        }
+        dependencies {
+            compileOnly files(moneteraApiJar)
+        }
+    } else {
+        ext.hasMoneteraCompat = false
+        logger.info('Monetera common API JAR/sources not found; hasMoneteraCompat=false')
+    }
+}
+
+// -----------------------------------------------------------------------------
+// 2. Optional Wikiera (wikiera) Java SPI EraRecipeProvider API
+// -----------------------------------------------------------------------------
+def explicitWikieraJarPath = providers.gradleProperty('wikiera_common_jar')
+        .orElse(providers.environmentVariable('TRERA_WIKIERA_COMMON_JAR'))
+        .orElse(providers.environmentVariable('MNERA_WIKIERA_COMMON_JAR'))
+        .orNull
+def wikieraSrcDir = new File(treraRepoRoot, '../WikiEra/src/common/src/main/java').canonicalFile
+def wikieraLibsDir = new File(treraRepoRoot, '../WikiEra/src/common/build/libs').canonicalFile
+def wikieraApiMarker = 'com/wikiera/core/api/EraRecipeProvider.class'
+
+if (explicitWikieraJarPath != null && !explicitWikieraJarPath.trim().isEmpty()) {
+    def explicitWikieraJar = rootProject.file(explicitWikieraJarPath.trim())
+    if (!explicitWikieraJar.isFile()) {
+        throw new GradleException("Configured wikiera_common_jar not found: ${explicitWikieraJar.absolutePath}")
+    }
+    ext.hasWikieraCompat = true
+    dependencies {
+        compileOnly files(explicitWikieraJar)
+    }
+} else if (new File(wikieraSrcDir, 'com/wikiera/core/api/EraRecipeProvider.java').isFile()) {
+    ext.hasWikieraCompat = true
+    def wikieraClassesDir = layout.buildDirectory.dir('wikiera-api/classes')
+    def compileWikieraSpiApi = tasks.register('compileWikieraSpiApi', JavaCompile) {
+        group = 'build'
+        description = 'Compiles sibling Wikiera SPI API interfaces/records into a compileOnly JAR (never bundled).'
+        source = fileTree(wikieraSrcDir) {
+            include 'com/wikiera/core/api/**/*.java'
+            include 'com/wikiera/core/model/**/*.java'
+        }
+        classpath = files()
+        destinationDirectory.set(wikieraClassesDir)
+        options.encoding = 'UTF-8'
+        options.release.set(17)
+    }
+    def wikieraSpiApiJar = tasks.register('wikieraSpiApiJar', Jar) {
+        group = 'build'
+        description = 'Packages compiled Wikiera SPI API classes into a compileOnly JAR (never bundled).'
+        dependsOn compileWikieraSpiApi
+        archiveFileName.set('wikiera-spi-api.jar')
+        destinationDirectory.set(layout.buildDirectory.dir('wikiera-api'))
+        from(wikieraClassesDir)
+    }
+    dependencies {
+        compileOnly files(wikieraSpiApiJar)
+    }
+} else {
+    def prebuiltWikieraJars = wikieraLibsDir.isDirectory()
+            ? (wikieraLibsDir.listFiles()?.findAll { it.isFile() && it.name ==~ /common-.*\.jar/ && jarHasEntry(it, wikieraApiMarker) }?.sort { it.name } ?: [])
+            : []
+    if (!prebuiltWikieraJars.isEmpty()) {
+        ext.hasWikieraCompat = true
+        dependencies {
+            compileOnly files(prebuiltWikieraJars.last())
+        }
+    } else {
+        ext.hasWikieraCompat = false
+        logger.info('Wikiera SPI sources/JAR not found; hasWikieraCompat=false')
+    }
+}

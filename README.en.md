@@ -4,11 +4,11 @@
 
 ![Transitera (物流纪元) project cover](assets/brand/cover.jpg)
 
-Transitera (`trera`) is a logistics addon for [Machinera](https://github.com/spectrum527/Machinera). It adds autonomous electric cargo boats and transport drones that keep moving through unloaded chunks, along with a Communication Base Station and Operation Terminal for remote station control.
+Transitera (`trera`) is a logistics addon for [Machinera](https://github.com/spectrum527/Machinera). It adds autonomous electric cargo boats and transport drones that keep moving through unloaded chunks, along with a Communication Base Station and Operation Terminal for remote station control. Version `3.0.0` features a **zero-Mixin, zero-reflection four-layer autonomous logistics architecture** with open datapacks, Java SPI extensions, and cross-ecosystem bridges.
 
 ## Download and install
 
-Install [Machinera](https://github.com/spectrum527/Machinera) (`mhera` v3.0.0 or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
+Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.0.0-hotfix) (`mhera` `v3.0.0-hotfix` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
 
 [v3.0.0 release notes](https://github.com/spectrum527/Transitera/releases/tag/v3.0.0) · [SHA-256 checksums](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/SHA256SUMS.txt)
 
@@ -82,11 +82,18 @@ Once a boat or drone leaves loaded chunks, the server continues moving it in the
 
 To keep stations dispatching, unloading, and reachable via a Communication Base Station while no player is nearby, place a Chunk Loading Upgrade (`trera:chunk_loading_upgrade`) in the upgrade slots at the start and end stations. It drains 2 EU/t to keep a 3x3 chunk area around the station loaded, and releases the chunks right away if power runs out or you remove the upgrade.
 
-Both stations and the Communication Base Station connect directly to Machinera EU cables and work with the Machinera wrench. Stations transfer items with adjacent vanilla chests, double chests, barrels, shulker boxes, and Machinera storage boxes, and their 4 upgrade slots accept Machinera Transformer, Energy Storage, Overclocker, Ejector, Advanced Ejector, Pulling, Advanced Pulling, and Redstone Inverter upgrades.
+Both stations and the Communication Base Station connect natively to Machinera EU cables via the `#mhera:cable_connectable` block tag, work with the Machinera wrench, and integrate the Operation Terminal via Machinera's `EuItem` adapter API — with **zero Mixins and zero reflection**. Stations transfer items with adjacent vanilla chests, double chests, barrels, shulker boxes, and Machinera storage boxes, and their 4 upgrade slots accept Machinera Transformer, Energy Storage, Overclocker, Ejector, Advanced Ejector, Pulling, Advanced Pulling, and Redstone Inverter upgrades as well as custom datapack/SPI upgrades.
 
-Optional integrations (no hard dependencies):
+Runtime configuration & commands:
+- **`config/trera/general.json`** & **datapacks** (`data/<ns>/trera/{vehicles,rf_chips,upgrades,battery_fuels,navigable_fluids}/*.json`): tune global energy/speed multipliers, standby drains, pathfinder limits, custom RF chips, vehicles, upgrades, and navigable fluids; reload live with `/reload` or `/trera reload`.
+- **Commands**: `/trera status`, `/trera stations`, `/trera transits`, `/trera reload` (OP), and `/trera dispatch <x> <y> <z>` (OP), plus the `TreraCommandRegistry` extension point.
+
+Optional integrations (no hard dependencies, strictly isolated in `compat/`):
+- **Monetera (`mnera >= 3.0.0`)**: Automatically registers `trera:maritime_and_drone` (priority `50`) into `MoneteraApi.logistics()`, enabling unloaded-chunk station discovery, real EU-to-UC freight quotes, Smart Port / Cargo Station village pad blueprints, and automated commercial dispatches.
+- **Wikiera (`wikiera`)**: Ships built-in bilingual `assets/trera/era_wiki/` documentation plus an `EraRecipeProvider` SPI exposing all 11 crafting recipes.
+- **Computera (`cpera`)**: Exposes `TransiteraApi.network()` for dimension-wide station telemetry, active transit ETA tracking, target routing, and programmatic dispatching.
 - **Machinera & FE Energy**: Operation Terminals recharge in Machinera EU chargers and FE item chargers; Communication Base Stations accept both Machinera EU and FE on all six faces (`1 EU = 4 FE`).
-- **The One Probe, Jade, and WTHIT**: Hovering over a Communication Base Station (or logistics station) displays live online status, EU/FE energy, and linked adjacent stations.
+- **The One Probe, Jade, and WTHIT**: Hovering over a Communication Base Station or logistics station displays live online status, power tier / FE buffer, and linked adjacent stations (deduplicated against Machinera's `EuBuffer` probe), with an open `TreraTelemetryProvider` hook for addons.
 - **Curios**: Equip the Operation Terminal in `charm` or `belt` slots and open it anytime with **`G`**.
 - **JEI and EMI**: Full recipe lookup plus built-in info pages for the Communication Base Station and Operation Terminal.
 
@@ -99,7 +106,7 @@ Optional integrations (no hard dependencies):
 
 ### Add the Machinera dependency JARs
 
-Download the `mhera` v3.0.0 JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases) page and place them in `.mhera-deps/` at the repository root with their original filenames.
+Download the `mhera` `v3.0.0-hotfix` JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases/tag/v3.0.0-hotfix) page and place them in `.mhera-deps/` at the repository root with their original filenames.
 
 ```text
 .mhera-deps/
@@ -116,14 +123,14 @@ The root Gradle build checks all three NeoForge targets during configuration, so
 Run Gradle from the repository root (on Windows, replace `./gradlew` with `gradlew.bat`).
 
 ```sh
-# Core unit tests + all three NeoForge JARs
+# Core unit tests (91 pure Java 17 tests) + all three NeoForge JARs
 ./gradlew :checkCommonImports :test:test :neoforge:1.21.1:jar :neoforge:26.1.2:jar :neoforge:26.2:jar
 
 # Single NeoForge target (for example, 1.21.1)
 ./gradlew :neoforge:1.21.1:jar
 
-# Forge 1.19.2 reobfuscated JAR (separate Gradle project, Java 17)
-./forge-1.19.2/gradlew -p forge-1.19.2 build reobfJar
+# Forge 1.19.2 reobfuscated JAR + static audit (separate Gradle project, Java 17)
+./forge-1.19.2/gradlew -p forge-1.19.2 build reobfJar auditPackagedTreraJar
 ```
 
 ### Find the built JARs
@@ -135,7 +142,7 @@ Copy the finished JAR for your version from its `build/libs/` folder into `mods/
 - `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.0.0.jar`
 - `forge-1.19.2/build/libs/trera-forge-1.19.2-3.0.0.jar`
 
-For technical details, see [docs/DESIGN.md](docs/DESIGN.md), [docs/GUI_LAYOUT.md](docs/GUI_LAYOUT.md), and [docs/DRONE_MODEL_UV.md](docs/DRONE_MODEL_UV.md).
+For technical details and addon APIs, see [docs/ADDON_INTEGRATION.md](docs/ADDON_INTEGRATION.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/GUI_LAYOUT.md](docs/GUI_LAYOUT.md), and [docs/DRONE_MODEL_UV.md](docs/DRONE_MODEL_UV.md).
 
 ## License
 
