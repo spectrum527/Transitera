@@ -160,8 +160,8 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
         if preview_leaks:
             issues.append(f"[{name}] Preview PNG leaked in production JAR: {preview_leaks}")
 
-        # 2. LICENSE / COPYING / LICENSE-ASSETS
-        for lic_file in ("LICENSE", "COPYING", "LICENSE-ASSETS"):
+        # 2. LICENSE / COPYING / LICENSE-ASSETS / NOTICE.md / logo.png
+        for lic_file in ("LICENSE", "COPYING", "LICENSE-ASSETS", "NOTICE.md", "logo.png"):
             if lic_file not in entries:
                 issues.append(f"[{name}] Missing {lic_file} in JAR")
 
@@ -191,8 +191,8 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
                 b for b in toml_text.split("[[dependencies")
                 if re.search(r'modId\s*=\s*"mhera"', b)
             ]
-            if not mhera_blocks or not any("3.0.0" in b for b in mhera_blocks):
-                issues.append(f"[{name}] Required 'mhera' dependency must specify versionRange [3.0.0,) in {mods_toml_path}")
+            if not mhera_blocks or not any(re.search(r"\[3\.0\.\d+,", b) for b in mhera_blocks):
+                issues.append(f"[{name}] Required 'mhera' dependency must specify versionRange [3.0.x,) in {mods_toml_path}")
             mnera_blocks = [
                 b for b in toml_text.split("[[dependencies")
                 if re.search(r'modId\s*=\s*"mnera"', b)

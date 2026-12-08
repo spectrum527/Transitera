@@ -725,7 +725,8 @@ def generate(target: str, destination: Path) -> int:
                 "pack.mcmeta",
                 {
                     "pack": {
-                        "pack_format": 64,
+                        "min_format": 84,
+                        "max_format": 999,
                         "description": f"Transitera resources for Minecraft {mc_ver}",
                     }
                 },

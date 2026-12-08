@@ -6,9 +6,11 @@ issueTrackerURL="https://github.com/spectrum527/Transitera/issues"
 [[mods]]
 modId="trera"
 version="${version}"
-displayName="Transitera"
+displayName="Transitera (物流纪元)"
 displayURL="https://github.com/spectrum527/Transitera"
-authors="Transitera Contributors"
+logoFile="logo.png"
+logoBlur=false
+authors="Alex9125"
 description="Autonomous maritime and aerial industrial logistics addon for Machinera."
 
 [[dependencies.trera]]
@@ -21,7 +23,7 @@ side="BOTH"
 [[dependencies.trera]]
 modId="minecraft"
 mandatory=true
-versionRange="[1.20.1,1.21)"
+versionRange="[1.20.1,1.20.2)"
 ordering="NONE"
 side="BOTH"
 

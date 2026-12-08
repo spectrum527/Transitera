@@ -1,4 +1,4 @@
-<h1><img src="assets/brand/icon.jpg" width="56" height="56" align="absmiddle" alt=""> Transitera (物流纪元)</h1>
+<h1><img src="assets/brand/icon.png" width="56" height="56" align="absmiddle" alt=""> Transitera (物流纪元)</h1>
 
 [简体中文](README.md) · **English**
 
@@ -8,17 +8,17 @@ Transitera (`trera`) is a logistics addon for [Machinera](https://github.com/spe
 
 ## Download and install
 
-Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.0.0-hotfix) (`mhera` `v3.0.0-hotfix` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
+Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.0.1) (`mhera` `v3.0.1` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
 
-[v3.0.0 release notes](https://github.com/spectrum527/Transitera/releases/tag/v3.0.0) · [SHA-256 checksums](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/SHA256SUMS.txt)
+[v3.0.1 release notes](https://github.com/spectrum527/Transitera/releases/tag/v3.0.1) · [SHA-256 checksums](https://github.com/spectrum527/Transitera/releases/download/v3.0.1/SHA256SUMS.txt)
 
 | Minecraft | Loader | Java | Download |
 | --- | --- | ---: | --- |
-| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-forge-1.19.2-3.0.0.jar) |
-| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-forge-1.20.1-3.0.0.jar) |
-| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-1.21.1-3.0.0.jar) |
-| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-26.1.2-3.0.0.jar) |
-| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.0/trera-neoforge-26.2-3.0.0.jar) |
+| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.1/trera-forge-1.19.2-3.0.1.jar) |
+| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.1/trera-forge-1.20.1-3.0.1.jar) |
+| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.1/trera-neoforge-1.21.1-3.0.1.jar) |
+| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.1/trera-neoforge-26.1.2-3.0.1.jar) |
+| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.0.1/trera-neoforge-26.2-3.0.1.jar) |
 
 ## Getting started
 
@@ -107,15 +107,15 @@ Optional integrations (no hard dependencies, strictly isolated in `compat/`):
 
 ### Add the Machinera dependency JARs
 
-Download the `mhera` `v3.0.0-hotfix` JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases/tag/v3.0.0-hotfix) page and place them in `.mhera-deps/` at the repository root with their original filenames.
+Download the `mhera` `v3.0.1` JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases/tag/v3.0.1) page and place them in `.mhera-deps/` at the repository root with their original filenames.
 
 ```text
 .mhera-deps/
-├── mhera-forge-1.19.2-3.0.0.jar
-├── mhera-forge-1.20.1-3.0.0.jar
-├── mhera-neoforge-1.21.1-3.0.0.jar
-├── mhera-neoforge-26.1.2-3.0.0.jar
-└── mhera-neoforge-26.2-3.0.0.jar
+├── mhera-forge-1.19.2-3.0.1.jar
+├── mhera-forge-1.20.1-3.0.1.jar
+├── mhera-neoforge-1.21.1-3.0.1.jar
+├── mhera-neoforge-26.1.2-3.0.1.jar
+└── mhera-neoforge-26.2-3.0.1.jar
 ```
 
 The unified root Gradle 9.2.1 build checks the NeoForge dependency JARs during configuration; keep all five `mhera` JARs in `.mhera-deps/` to build every target from the root wrapper.
@@ -140,14 +140,14 @@ python3 src/qa/audit_jars.py
 
 Copy the finished JAR for your version from its `build/libs/` folder into `mods/`.
 
-- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.0.0.jar`
-- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.0.0.jar`
-- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.0.0.jar`
-- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.0.0.jar`
-- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.0.0.jar`
+- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.0.1.jar`
+- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.0.1.jar`
+- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.0.1.jar`
+- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.0.1.jar`
+- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.0.1.jar`
 
 For technical details and addon APIs, see [docs/ADDON_INTEGRATION.md](docs/ADDON_INTEGRATION.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/GUI_LAYOUT.md](docs/GUI_LAYOUT.md), and [docs/DRONE_MODEL_UV.md](docs/DRONE_MODEL_UV.md).
 
 ## License
 
-Source code is licensed under [LGPL-3.0-only](LICENSE) (see companion text in [COPYING](COPYING)). Original authored artwork and textures are licensed under [CC BY-SA 4.0](LICENSE-ASSETS).
+Source code is licensed under [LGPL-3.0-only](LICENSE) (see companion text in [COPYING](COPYING)). Original authored artwork and textures are licensed under [CC BY-SA 4.0](LICENSE-ASSETS). See [NOTICE.md](NOTICE.md) for attribution details. All Era tech mod ecosystem repositories (hosted across `spectrum527`, `Alexme9125`, and `MongolslingoNavy` on GitHub) are authored and maintained by the same maintainer team (Alex9125 / Era Ecosystem).
