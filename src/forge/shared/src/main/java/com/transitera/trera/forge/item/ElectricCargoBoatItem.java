@@ -22,12 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public class ElectricCargoBoatItem extends TreraTooltipItem {
 
     public ElectricCargoBoatItem(Properties properties) {
-        super(
-                properties,
-                "tooltip.trera.electric_cargo_boat.line1",
-                "tooltip.trera.electric_cargo_boat.line2",
-                "tooltip.trera.electric_cargo_boat.line3"
-        );
+        super(properties);
     }
 
     @Override

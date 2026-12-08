@@ -93,33 +93,21 @@ public final class TreraRegistries {
             ITEMS,
             "smart_port",
             SMART_PORT_BLOCK,
-            List.of(
-                    "tooltip.trera.smart_port.line1",
-                    "tooltip.trera.smart_port.line2",
-                    "tooltip.trera.smart_port.line3"
-            )
+            List.of()
     );
 
     public static final DeferredItem<TreraTooltipBlockItem> CARGO_STATION_ITEM = TreraNative.registerBlockItem(
             ITEMS,
             "cargo_station",
             CARGO_STATION_BLOCK,
-            List.of(
-                    "tooltip.trera.cargo_station.line1",
-                    "tooltip.trera.cargo_station.line2",
-                    "tooltip.trera.cargo_station.line3"
-            )
+            List.of()
     );
 
     public static final DeferredItem<TreraTooltipBlockItem> COMM_BASE_STATION_ITEM = TreraNative.registerBlockItem(
             ITEMS,
             "comm_base_station",
             COMM_BASE_STATION_BLOCK,
-            List.of(
-                    "tooltip.trera.comm_base_station.line1",
-                    "tooltip.trera.comm_base_station.line2",
-                    "tooltip.trera.comm_base_station.line3"
-            )
+            List.of()
     );
 
     public static final DeferredItem<OperationTerminalItem> OPERATION_TERMINAL_ITEM = TreraNative.registerItem(
@@ -127,11 +115,7 @@ public final class TreraRegistries {
             "operation_terminal",
             props -> new OperationTerminalItem(
                     props.stacksTo(1),
-                    List.of(
-                            "tooltip.trera.operation_terminal.line1",
-                            "tooltip.trera.operation_terminal.line2",
-                            "tooltip.trera.operation_terminal.line3"
-                    )
+                    List.of()
             ),
             Item.Properties::new
     );
@@ -141,11 +125,7 @@ public final class TreraRegistries {
             "electric_cargo_boat",
             props -> new ElectricCargoBoatItem(
                     props.stacksTo(1),
-                    List.of(
-                            "tooltip.trera.electric_cargo_boat.line1",
-                            "tooltip.trera.electric_cargo_boat.line2",
-                            "tooltip.trera.electric_cargo_boat.line3"
-                    )
+                    List.of()
             ),
             Item.Properties::new
     );
@@ -155,10 +135,7 @@ public final class TreraRegistries {
             "transport_drone",
             props -> new TreraTooltipItem(
                     props.stacksTo(1),
-                    List.of(
-                            "tooltip.trera.transport_drone.line1",
-                            "tooltip.trera.transport_drone.line2"
-                    )
+                    List.of()
             ),
             Item.Properties::new
     );
@@ -168,10 +145,7 @@ public final class TreraRegistries {
             "heavy_transport_drone",
             props -> new TreraTooltipItem(
                     props.stacksTo(1),
-                    List.of(
-                            "tooltip.trera.heavy_transport_drone.line1",
-                            "tooltip.trera.heavy_transport_drone.line2"
-                    )
+                    List.of()
             ),
             Item.Properties::new
     );
@@ -181,10 +155,7 @@ public final class TreraRegistries {
             "rf_chip_1",
             props -> new TreraTooltipItem(
                     props.stacksTo(1),
-                    List.of(
-                            "tooltip.trera.rf_chip_1.line1",
-                            "tooltip.trera.rf_chip_1.line2"
-                    )
+                    List.of("tooltip.trera.rf_chip_1.line1")
             ),
             Item.Properties::new
     );
@@ -194,10 +165,7 @@ public final class TreraRegistries {
             "rf_chip_2",
             props -> new TreraTooltipItem(
                     props.stacksTo(1),
-                    List.of(
-                            "tooltip.trera.rf_chip_2.line1",
-                            "tooltip.trera.rf_chip_2.line2"
-                    )
+                    List.of("tooltip.trera.rf_chip_2.line1")
             ),
             Item.Properties::new
     );
@@ -207,10 +175,7 @@ public final class TreraRegistries {
             "rf_chip_3",
             props -> new TreraTooltipItem(
                     props.stacksTo(1),
-                    List.of(
-                            "tooltip.trera.rf_chip_3.line1",
-                            "tooltip.trera.rf_chip_3.line2"
-                    )
+                    List.of("tooltip.trera.rf_chip_3.line1")
             ),
             Item.Properties::new
     );
@@ -220,10 +185,7 @@ public final class TreraRegistries {
             "chunk_loading_upgrade",
             props -> new TreraTooltipItem(
                     props.stacksTo(16),
-                    List.of(
-                            "tooltip.trera.chunk_loading_upgrade.line1",
-                            "tooltip.trera.chunk_loading_upgrade.line2"
-                    )
+                    List.of()
             ),
             Item.Properties::new
     );

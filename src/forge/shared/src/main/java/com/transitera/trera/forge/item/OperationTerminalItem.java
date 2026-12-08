@@ -350,10 +350,6 @@ public class OperationTerminalItem extends Item {
             List<Component> tooltip,
             TooltipFlag flag
     ) {
-        tooltip.add(Component.translatable("tooltip.trera.operation_terminal.line1").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.trera.operation_terminal.line2").withStyle(ChatFormatting.DARK_AQUA));
-        tooltip.add(Component.translatable("tooltip.trera.operation_terminal.line3").withStyle(ChatFormatting.DARK_AQUA));
-
         double eu = getStoredEu(stack);
         double maxEu = LogisticsConstants.TERMINAL_CAPACITY_EU;
         tooltip.add(Component.translatable(
