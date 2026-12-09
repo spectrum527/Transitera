@@ -93,21 +93,21 @@ public final class TreraRegistries {
             ITEMS,
             "smart_port",
             SMART_PORT_BLOCK,
-            List.of()
+            List.of("tooltip.trera.electrical.lv")
     );
 
     public static final DeferredItem<TreraTooltipBlockItem> CARGO_STATION_ITEM = TreraNative.registerBlockItem(
             ITEMS,
             "cargo_station",
             CARGO_STATION_BLOCK,
-            List.of()
+            List.of("tooltip.trera.electrical.lv")
     );
 
     public static final DeferredItem<TreraTooltipBlockItem> COMM_BASE_STATION_ITEM = TreraNative.registerBlockItem(
             ITEMS,
             "comm_base_station",
             COMM_BASE_STATION_BLOCK,
-            List.of()
+            List.of("tooltip.trera.electrical.lv")
     );
 
     public static final DeferredItem<OperationTerminalItem> OPERATION_TERMINAL_ITEM = TreraNative.registerItem(

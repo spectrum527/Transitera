@@ -18,10 +18,10 @@ permissions:
   contents: read
 
 env:
-  MOD_VERSION: "3.0.0"
-  MHERA_VERSION: "3.0.0"
-  MHERA_RELEASE_PRIMARY: "https://github.com/spectrum527/Machinera/releases/download/v3.0.0-hotfix"
-  MHERA_RELEASE_FALLBACK: "https://github.com/spectrum527/Machinera/releases/download/v3.0.0"
+  MOD_VERSION: "3.1.0"
+  MHERA_VERSION: "3.1.0"
+  MHERA_RELEASE_PRIMARY: "https://github.com/spectrum527/Machinera/releases/download/v3.1.0"
+  MHERA_RELEASE_FALLBACK: "https://github.com/spectrum527/Machinera/releases/download/v3.1.0"
 
 jobs:
   build-all-targets:
@@ -61,21 +61,21 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Fetch compileOnly Machinera 3.0.0 (5 targets) and Monetera 3.0.0 reference JARs
+      - name: Fetch compileOnly Machinera 3.1.0 (5 targets) and Monetera 3.1.0 reference JARs
         run: |
           mkdir -p .mhera-deps
           fetch_mhera() {
             local jar="$1"
-            curl -fsSL -o ".mhera-deps/$jar" "$MHERA_RELEASE_PRIMARY/$jar" \
-              || curl -fsSL -o ".mhera-deps/$jar" "$MHERA_RELEASE_FALLBACK/$jar"
+            curl -fsSL --retry 3 -o ".mhera-deps/$jar" "$MHERA_RELEASE_PRIMARY/$jar" \
+              || curl -fsSL --retry 3 -o ".mhera-deps/$jar" "$MHERA_RELEASE_FALLBACK/$jar"
           }
           fetch_mhera "mhera-forge-1.19.2-${MHERA_VERSION}.jar"
           fetch_mhera "mhera-forge-1.20.1-${MHERA_VERSION}.jar"
           fetch_mhera "mhera-neoforge-1.21.1-${MHERA_VERSION}.jar"
           fetch_mhera "mhera-neoforge-26.1.2-${MHERA_VERSION}.jar"
           fetch_mhera "mhera-neoforge-26.2-${MHERA_VERSION}.jar"
-          curl -fsSL -o ".mhera-deps/mnera-forge-1.19.2-3.0.0.jar" \
-            "https://github.com/Alexme9125/Monetera/releases/download/v3.0.0/mnera-forge-1.19.2-3.0.0.jar"
+          curl -fsSL --retry 3 -o ".mhera-deps/mnera-forge-1.19.2-3.1.0.jar" \
+            "https://github.com/Alexme9125/Monetera/releases/download/v3.1.0/mnera-forge-1.19.2-3.1.0.jar"
 
       - name: Build Core, JUnit 5 Tests, All 5 Targets & QA Sources
         run: |
@@ -146,7 +146,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Fetch Machinera 3.0.0 JARs
+      - name: Fetch Machinera 3.1.0 JARs
         run: |
           mkdir -p .mhera-deps
           fetch_mhera() {

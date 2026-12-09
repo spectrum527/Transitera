@@ -174,6 +174,7 @@
   "tooltip.trera.comm_base_station.line1": "紧邻智能港口或货运基站放置，接入远程控制网络。",
   "tooltip.trera.comm_base_station.line2": "支持 EU / FE 供电（LV 32 EU/t = 128 FE/t，容量 4,000 EU / 16,000 FE）。",
   "tooltip.trera.comm_base_station.line3": "待机功耗: 2 EU/t (8 FE/t)；手持终端右键绑定，潜行右键解绑。",
+  "tooltip.trera.electrical.lv": "电压等级1  最大电压32 EU/p",
   "tooltip.trera.electric_cargo_boat.line1": "54 格大箱容量电动智能运输船，配合智能港口自动航运。",
   "tooltip.trera.electric_cargo_boat.line2": "停靠时潜行右键打开货舱，普通右键登船。",
   "tooltip.trera.electric_cargo_boat.line3": "发船前坐入可随船同行；自动航行途中禁止登船。",
