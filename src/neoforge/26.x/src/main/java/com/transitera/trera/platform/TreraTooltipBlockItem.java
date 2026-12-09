@@ -32,8 +32,12 @@ public class TreraTooltipBlockItem extends BlockItem {
     ) {
         super.appendHoverText(stack, context, display, tooltipAdder, flag);
         for (int i = 0; i < tooltipKeys.size(); i++) {
-            ChatFormatting color = i == 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY;
-            tooltipAdder.accept(Component.translatable(tooltipKeys.get(i)).withStyle(color));
+            String key = tooltipKeys.get(i);
+            ChatFormatting color =
+                    key.startsWith("tooltip.trera.electrical.")
+                            ? ChatFormatting.GRAY
+                            : (i == 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY);
+            tooltipAdder.accept(Component.translatable(key).withStyle(color));
         }
     }
 }

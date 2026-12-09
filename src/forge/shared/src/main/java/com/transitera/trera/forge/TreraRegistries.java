@@ -96,19 +96,22 @@ public final class TreraRegistries {
     public static final RegistryObject<Item> SMART_PORT_ITEM =
             ITEMS.register("smart_port", () -> new TreraBlockItem(
                     SMART_PORT_BLOCK.get(),
-                    tabProps()
+                    tabProps(),
+                    "tooltip.trera.electrical.lv"
             ));
 
     public static final RegistryObject<Item> CARGO_STATION_ITEM =
             ITEMS.register("cargo_station", () -> new TreraBlockItem(
                     CARGO_STATION_BLOCK.get(),
-                    tabProps()
+                    tabProps(),
+                    "tooltip.trera.electrical.lv"
             ));
 
     public static final RegistryObject<Item> COMM_BASE_STATION_ITEM =
             ITEMS.register("comm_base_station", () -> new TreraBlockItem(
                     COMM_BASE_STATION_BLOCK.get(),
-                    tabProps()
+                    tabProps(),
+                    "tooltip.trera.electrical.lv"
             ));
 
     public static final RegistryObject<Item> OPERATION_TERMINAL_ITEM =

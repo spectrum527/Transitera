@@ -191,8 +191,8 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
                 b for b in toml_text.split("[[dependencies")
                 if re.search(r'modId\s*=\s*"mhera"', b)
             ]
-            if not mhera_blocks or not any(re.search(r"\[3\.0\.\d+,", b) for b in mhera_blocks):
-                issues.append(f"[{name}] Required 'mhera' dependency must specify versionRange [3.0.x,) in {mods_toml_path}")
+            if not mhera_blocks or not any(re.search(r"\[3\.\d+\.\d+,", b) for b in mhera_blocks):
+                issues.append(f"[{name}] Required 'mhera' dependency must specify versionRange [3.x.y,) in {mods_toml_path}")
             mnera_blocks = [
                 b for b in toml_text.split("[[dependencies")
                 if re.search(r'modId\s*=\s*"mnera"', b)

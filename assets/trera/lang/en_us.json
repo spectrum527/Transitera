@@ -174,6 +174,7 @@
   "tooltip.trera.comm_base_station.line1": "Place adjacent to a Smart Port or Cargo Station for remote access.",
   "tooltip.trera.comm_base_station.line2": "Accepts EU & FE (LV 32 EU/t = 128 FE/t; 4,000 EU / 16,000 FE).",
   "tooltip.trera.comm_base_station.line3": "Standby: 2 EU/t (8 FE/t); right-click with Terminal to bind, sneak to unbind.",
+  "tooltip.trera.electrical.lv": "Voltage Tier 1  Max Voltage 32 EU/p",
   "tooltip.trera.electric_cargo_boat.line1": "54-slot autonomous electric cargo vessel for Smart Ports.",
   "tooltip.trera.electric_cargo_boat.line2": "Sneak-right-click when docked to open cargo hold.",
   "tooltip.trera.electric_cargo_boat.line3": "Board before launch to ride along; cannot board while in transit.",
