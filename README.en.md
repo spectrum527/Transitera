@@ -6,6 +6,27 @@
 
 Transitera (`trera`) is a logistics addon for [Machinera](https://github.com/spectrum527/Machinera). It adds autonomous electric cargo boats and transport drones that keep moving through unloaded chunks, along with a Communication Base Station and Operation Terminal for remote station control. Version `3.0.0` features a **zero-Mixin, zero-reflection four-layer autonomous logistics architecture** with open datapacks, Java SPI extensions, and cross-ecosystem bridges.
 
+## Gallery
+
+Click an image to view it at full size.
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/gallery/01-machine-wall.png"><img src="docs/gallery/01-machine-wall.png" alt="Machine wall" width="260"></a><br>
+      Machine wall
+    </td>
+    <td align="center">
+      <a href="docs/gallery/en/02-gui-smart-port.png"><img src="docs/gallery/en/02-gui-smart-port.png" alt="Smart Port" width="260"></a><br>
+      Smart Port
+    </td>
+    <td align="center">
+      <a href="docs/gallery/en/03-gui-cargo-station.png"><img src="docs/gallery/en/03-gui-cargo-station.png" alt="Cargo Station" width="260"></a><br>
+      Cargo Station
+    </td>
+  </tr>
+</table>
+
 ## Download and install
 
 Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.0.1) (`mhera` `v3.0.1` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.

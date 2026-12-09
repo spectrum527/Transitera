@@ -6,6 +6,23 @@
 
 **物流纪元（`trera`）** 是 [机电纪元 (Machinera)](https://github.com/spectrum527/Machinera) 的独立物流附属模组，为主模组加入可跨未加载区块运行的电动智能运输船、货运无人机，以及通过通讯基站与操作终端实现的同维度远程调度系统。`3.0.0` 起采用**零 Mixin、零反射**四层可扩展自主物流架构，并全面开放数据包、Java SPI 与跨纪元生态桥接接口。
 
+## 游戏画廊
+
+中文界面截图启用了 Modern UI；点击图片可查看原图。
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/gallery/01-machine-wall.png"><img src="docs/gallery/01-machine-wall.png" alt="设备墙" width="260"></a><br>
+      设备墙
+    </td>
+    <td align="center">
+      <a href="docs/gallery/zh-cn/01-gui-smart-port.png"><img src="docs/gallery/zh-cn/01-gui-smart-port.png" alt="智能港口（Modern UI）" width="260"></a><br>
+      智能港口（Modern UI）
+    </td>
+  </tr>
+</table>
+
 ## 下载与安装
 
 请先安装对应 Minecraft 版本的 **机电纪元 (Machinera `mhera` [v3.0.1](https://github.com/spectrum527/Machinera/releases/tag/v3.0.1) 及以上)**，再将下表中对应版本的 `trera` JAR 放入 `mods/` 目录。联机时客户端和服务端都需要安装。
