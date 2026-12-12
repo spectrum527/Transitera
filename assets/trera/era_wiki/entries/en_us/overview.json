@@ -119,7 +119,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Smart Ports and Cargo Stations accept Machinera EU cables on all faces (LV 32 EU/t base input, 14,400 EU base buffer) and §<link;mhera:single_use_battery#overview;Single-Use Batteries> in their dedicated battery slot. The top bar toggles between EU First and Bat First. At launch, the station checks whether the preferred source can cover the entire trip cost on its own; if not, it falls back to paying the full cost from the alternate source and never splits a single payment across EU and batteries."
+          "text": "Smart Ports and Cargo Stations accept Machinera EU cables on all faces (base voltage tier 1, max voltage 32 EU/p, 14,400 EU base buffer) and §<link;mhera:single_use_battery#overview;Single-Use Batteries> in their dedicated battery slot. The top bar toggles between EU First and Bat First. At launch, the station checks whether the preferred source can cover the entire trip cost on its own; if not, it falls back to paying the full cost from the alternate source and never splits a single payment across EU and batteries."
         },
         {
           "type": "table",
@@ -132,7 +132,7 @@
             [
               "Transformer Upgrade (mhera:transformer_upgrade)",
               "4 upgrade slots",
-              "+1 input voltage tier per upgrade, up to Tier 5 IV (8,192 EU/t)"
+              "Each upgrade raises the input voltage tier by 1, up to voltage tier 5, max voltage 8192 EU/p."
             ],
             [
               "Energy Storage Upgrade (mhera:energy_storage_upgrade)",

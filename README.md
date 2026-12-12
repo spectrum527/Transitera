@@ -25,17 +25,17 @@
 
 ## 下载与安装
 
-请先安装对应 Minecraft 版本的 **机电纪元 (Machinera `mhera` [v3.1.0](https://github.com/spectrum527/Machinera/releases/tag/v3.1.0) 及以上)**，再将下表中对应版本的 `trera` JAR 放入 `mods/` 目录。联机时客户端和服务端都需要安装。
+请先安装对应 Minecraft 版本的 **机电纪元 (Machinera `mhera` [v3.2.5](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) 及以上)**，再将下表中对应版本的 `trera` JAR 放入 `mods/` 目录。联机时客户端和服务端都需要安装。
 
-[v3.1.0 发行说明](https://github.com/spectrum527/Transitera/releases/tag/v3.1.0) · [SHA-256 校验](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/SHA256SUMS.txt)
+[v3.2.5 发行说明](https://github.com/spectrum527/Transitera/releases/tag/v3.2.5) · [SHA-256 校验](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/SHA256SUMS.txt)
 
 | Minecraft | 加载器 | Java | 下载 |
 | --- | --- | ---: | --- |
-| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-forge-1.19.2-3.1.0.jar) |
-| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-forge-1.20.1-3.1.0.jar) |
-| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-1.21.1-3.1.0.jar) |
-| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-26.1.2-3.1.0.jar) |
-| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-26.2-3.1.0.jar) |
+| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.19.2-3.2.5.jar) |
+| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.20.1-3.2.5.jar) |
+| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-1.21.1-3.2.5.jar) |
+| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.1.2-3.2.5.jar) |
+| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.2-3.2.5.jar) |
 
 ## 上手教程
 
@@ -93,7 +93,7 @@
 如果想在基地另一头随时查看站点库存、改航线或手动发车，可以在站点旁部署**通讯基站**并随身携带**操作终端**，同维度内不限距离远程调度（前提是目标区块已加载且通讯基站正常供电）。
 
 1. **放置通讯基站并供电**：把**通讯基站（`trera:comm_base_station`）**直接贴放在智能港口或货运基站的六个面之一，一台通讯基站最多可同时接入 **6 座**相邻站点。它没有独立 GUI，空手或手持其他物品右键即可在操作栏查看在线状态、电量与关联站点。通讯基站六面同时支持 **机电纪元 EU** 与 **FE** 供电（`1 EU = 4 FE`），最高输入 **LV 32 EU/t（128 FE/t）**，内置 **4,000 EU（16,000 FE）** 缓存，维持在线消耗 **2 EU/t（8 FE/t）**。
-2. **绑定终端与充电**：手持**操作终端（`trera:operation_terminal`）**直接**右键**通讯基站即可绑定（未通电或尚未贴放站点也能先绑，单台终端最多绑定 **256** 座通讯基站）；**潜行右键**通讯基站或在终端列表里点 `×` 即可解绑。操作终端内置 **10,000 EU（40,000 FE）** 电池（LV **32 EU/t / 128 FE/t**），既可用机电纪元蓄电盒、CESU、MFE、MFSU、充电座、充电电池和电池背包充电，也支持各类 **FE 物品充电机**。
+2. **绑定终端与充电**：手持**操作终端（`trera:operation_terminal`）**直接**右键**通讯基站即可绑定（未通电或尚未贴放站点也能先绑，单台终端最多绑定 **256** 座通讯基站）；**潜行右键**通讯基站或在终端列表里点 `×` 即可解绑。操作终端内置 **10,000 EU（40,000 FE）** 电池（LV **32 EU/t / 128 FE/t**），既可用机电纪元各级储电箱、充电座、充电电池和电池背包充电，也支持各类 **FE 物品充电机**。
 3. **打开站点选择界面**：手持操作终端**右键空气或其他方块**，或者直接按快捷键（默认 **`G`**，即使终端放在背包或 Curios 饰品栏中也能唤出）即可打开操作终端界面。列表会自动汇总同维度下所有已绑定基站关联的站点并去重，按**在线优先**排序，支持搜索名称/类型/坐标、手动刷新、状态指示灯查看与一键解绑。
 4. **远程只读调度与耗能**：点击在线站点的**连接**即可远程打开该智能港口或货运基站的界面，顶栏会显示**远程只读**标识与**返回列表**按钮。为避免变成无线跨图存物，远程模式下机器内所有物品/升级/电池/无人机槽位均锁定为**只读**，但重命名、切换目标、开关自动返航、切换能源优先、待发货区/存储区一键互换（`<->`）和手动**发车**均可正常使用。
    - **能耗规则**：打开列表、远程查看与修改配置全部**免费（0 EU）**，终端没电时也照常可看可配；仅在**远程手动发车成功**时扣除终端 **100 EU（400 FE）**（发车失败不扣电，创造模式免耗电）。
@@ -125,15 +125,15 @@
 
 ### 放入机电纪元依赖 JAR
 
-前往 [Machinera Releases (`v3.1.0`)](https://github.com/spectrum527/Machinera/releases/tag/v3.1.0) 下载对应版本的 `mhera` 3.1.0 JAR，在仓库根目录新建 `.mhera-deps/` 文件夹并按原文件名放入。
+前往 [Machinera Releases (`v3.2.5`)](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) 下载对应版本的 `mhera` 3.2.5 JAR，在仓库根目录新建 `.mhera-deps/` 文件夹并按原文件名放入。
 
 ```text
 .mhera-deps/
-├── mhera-forge-1.19.2-3.1.0.jar
-├── mhera-forge-1.20.1-3.1.0.jar
-├── mhera-neoforge-1.21.1-3.1.0.jar
-├── mhera-neoforge-26.1.2-3.1.0.jar
-└── mhera-neoforge-26.2-3.1.0.jar
+├── mhera-forge-1.19.2-3.2.5.jar
+├── mhera-forge-1.20.1-3.2.5.jar
+├── mhera-neoforge-1.21.1-3.2.5.jar
+├── mhera-neoforge-26.1.2-3.2.5.jar
+└── mhera-neoforge-26.2-3.2.5.jar
 ```
 
 > 根目录统一多模块 Gradle 9.2.1 工程在配置阶段会校验各 NeoForge 子项目的 `.mhera-deps/` 依赖；构建全部五个平台版本前请将上述 5 个 `mhera` JAR 放入 `.mhera-deps/`。
@@ -158,11 +158,11 @@ python3 src/qa/audit_jars.py
 
 构建完成后，各版本 JAR 会输出到对应模块的 `build/libs/` 目录，直接放入游戏 `mods/` 即可使用。
 
-- Forge 1.19.2：`src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.1.0.jar`
-- Forge 1.20.1：`src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.1.0.jar`
-- NeoForge 1.21.1：`src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.1.0.jar`
-- NeoForge 26.1.2：`src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.1.0.jar`
-- NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.1.0.jar`
+- Forge 1.19.2：`src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.2.5.jar`
+- Forge 1.20.1：`src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.2.5.jar`
+- NeoForge 1.21.1：`src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.2.5.jar`
+- NeoForge 26.1.2：`src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.2.5.jar`
+- NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.2.5.jar`
 
 更多工程规格与开发接口见 [附属与数据包开发指南](docs/ADDON_INTEGRATION.md)、[设计文档](docs/DESIGN.md)、[GUI 布局](docs/GUI_LAYOUT.md) 与 [无人机模型 UV](docs/DRONE_MODEL_UV.md)。
 

@@ -29,17 +29,17 @@ Click an image to view it at full size.
 
 ## Download and install
 
-Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.1.0) (`mhera` `v3.1.0` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
+Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) (`mhera` `v3.2.5` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
 
-[v3.1.0 release notes](https://github.com/spectrum527/Transitera/releases/tag/v3.1.0) · [SHA-256 checksums](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/SHA256SUMS.txt)
+[v3.2.5 release notes](https://github.com/spectrum527/Transitera/releases/tag/v3.2.5) · [SHA-256 checksums](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/SHA256SUMS.txt)
 
 | Minecraft | Loader | Java | Download |
 | --- | --- | ---: | --- |
-| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-forge-1.19.2-3.1.0.jar) |
-| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-forge-1.20.1-3.1.0.jar) |
-| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-1.21.1-3.1.0.jar) |
-| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-26.1.2-3.1.0.jar) |
-| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-26.2-3.1.0.jar) |
+| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.19.2-3.2.5.jar) |
+| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.20.1-3.2.5.jar) |
+| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-1.21.1-3.2.5.jar) |
+| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.1.2-3.2.5.jar) |
+| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.2-3.2.5.jar) |
 
 ## Getting started
 
@@ -92,7 +92,7 @@ With auto-return turned on for a drone route, the origin station pays for the ou
 To inspect stations, change targets, or launch vehicles from anywhere in the same dimension, place a **Communication Base Station** beside your stations and carry an **Operation Terminal** (target chunks must be loaded and the base station must stay powered).
 
 1. **Place and power a Communication Base Station**: Put a Communication Base Station (`trera:comm_base_station`) directly face-adjacent to up to **6** Smart Ports or Cargo Stations. It has no GUI of its own; right-click it without a terminal to view its online status, stored power, and linked stations on the actionbar. All six faces accept both **Machinera EU** and **FE** (`1 EU = 4 FE`) up to **LV 32 EU/t (128 FE/t)** into a **4,000 EU (16,000 FE)** buffer, with a **2 EU/t (8 FE/t)** standby drain.
-2. **Bind and charge an Operation Terminal**: Right-click a Communication Base Station while holding an Operation Terminal (`trera:operation_terminal`) to bind it (works even if unpowered or unattached, up to **256** bindings per terminal). Sneak-right-click the base station with the terminal, or click `×` in the terminal list, to unbind. The terminal holds **10,000 EU (40,000 FE)** at LV **32 EU/t (128 FE/t)** and recharges in Machinera chargers (BatBox, CESU, MFE, MFSU, ChargePads, Charging Batteries, and BatPacks) as well as **FE item chargers**.
+2. **Bind and charge an Operation Terminal**: Right-click a Communication Base Station while holding an Operation Terminal (`trera:operation_terminal`) to bind it (works even if unpowered or unattached, up to **256** bindings per terminal). Sneak-right-click the base station with the terminal, or click `×` in the terminal list, to unbind. The terminal holds **10,000 EU (40,000 FE)** at LV **32 EU/t (128 FE/t)** and recharges in Machinera chargers (storage units and charge pads of any tier, Charging Batteries, and BatPacks) as well as **FE item chargers**.
 3. **Open the selection screen**: Right-click air or another block with the terminal, or press the hotkey (default **`G`**, which also finds a terminal in your inventory or a Curios `charm`/`belt` slot). The screen shows a flat, deduplicated, online-first list of bound stations in your current dimension with unlimited range, live search, manual refresh, status LEDs, and per-row unbind controls.
 4. **Remote read-only scheduling and energy cost**: Click **Connect** on an online station to open its GUI remotely, complete with a **Remote Read-Only** indicator and a **Back** button in the header. To avoid wireless item teleportation, all machine slots are strictly **read-only**, while renaming, target selection, auto-return, energy priority, Outbound/Storage Swap (`<->`), and **Launch** remain usable.
    - **Energy rule**: Browsing, viewing, and changing settings cost **0 EU** (even at `0 EU`, you can still inspect and configure stations). Only a **successful remote launch** deducts **100 EU (400 FE)** from the terminal (failed launches cost nothing, and Creative mode bypasses the cost).
@@ -128,15 +128,15 @@ Optional integrations (no hard dependencies, strictly isolated in `compat/`):
 
 ### Add the Machinera dependency JARs
 
-Download the `mhera` `v3.1.0` JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases/tag/v3.1.0) page and place them in `.mhera-deps/` at the repository root with their original filenames.
+Download the `mhera` `v3.2.5` JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) page and place them in `.mhera-deps/` at the repository root with their original filenames.
 
 ```text
 .mhera-deps/
-├── mhera-forge-1.19.2-3.1.0.jar
-├── mhera-forge-1.20.1-3.1.0.jar
-├── mhera-neoforge-1.21.1-3.1.0.jar
-├── mhera-neoforge-26.1.2-3.1.0.jar
-└── mhera-neoforge-26.2-3.1.0.jar
+├── mhera-forge-1.19.2-3.2.5.jar
+├── mhera-forge-1.20.1-3.2.5.jar
+├── mhera-neoforge-1.21.1-3.2.5.jar
+├── mhera-neoforge-26.1.2-3.2.5.jar
+└── mhera-neoforge-26.2-3.2.5.jar
 ```
 
 The unified root Gradle 9.2.1 build checks the NeoForge dependency JARs during configuration; keep all five `mhera` JARs in `.mhera-deps/` to build every target from the root wrapper.
@@ -161,11 +161,11 @@ python3 src/qa/audit_jars.py
 
 Copy the finished JAR for your version from its `build/libs/` folder into `mods/`.
 
-- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.1.0.jar`
-- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.1.0.jar`
-- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.1.0.jar`
-- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.1.0.jar`
-- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.1.0.jar`
+- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.2.5.jar`
+- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.2.5.jar`
+- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.2.5.jar`
+- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.2.5.jar`
+- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.2.5.jar`
 
 For technical details and addon APIs, see [docs/ADDON_INTEGRATION.md](docs/ADDON_INTEGRATION.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/GUI_LAYOUT.md](docs/GUI_LAYOUT.md), and [docs/DRONE_MODEL_UV.md](docs/DRONE_MODEL_UV.md).
 
