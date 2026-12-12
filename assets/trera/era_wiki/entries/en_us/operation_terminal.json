@@ -22,7 +22,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:operation_terminal> is a rechargeable handheld controller for managing bound §<link;trera:comm_base_station#overview;Communication Base Stations> and their adjacent stations from anywhere in the same dimension, either held in the inventory or worn in a Curios charm or belt slot. Charge it with a Machinera §<link;mhera:batbox#overview;BatBox>, §<link;mhera:batbox_chargepad#overview;Charge Pad (BatBox)>, a higher-tier unit or pad, a battery pack, or a Forge or NeoForge FE charger."
+          "text": "The §<item;trera:operation_terminal> is a rechargeable handheld controller for managing bound §<link;trera:comm_base_station#overview;Communication Base Stations> and their adjacent stations from anywhere in the same dimension, either held in the inventory or worn in a Curios charm or belt slot. Charge it with a Machineran §<link;mhera:batbox#overview;LV Storage Unit>, §<link;mhera:batbox_chargepad#overview;LV Charge Pad>, a higher-tier unit or pad, a battery pack, or a Forge or NeoForge FE charger."
         },
         {
           "type": "table",

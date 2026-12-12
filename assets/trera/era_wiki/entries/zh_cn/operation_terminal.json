@@ -24,7 +24,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:operation_terminal> 是用于同维度远程管理物流站点的便携式充电设备，支持手持使用或装备于 Curios 护符（charm）及腰带（belt）饰品栏。终端可通过机电纪元的§<link;mhera:batbox#overview;储电箱>、§<link;mhera:batbox_chargepad#overview;储电箱充电座>及更高等级的储电设备或电池背包充电，也可放入各类 Forge / NeoForge Energy（FE）充电机补电。"
+          "text": "§<item;trera:operation_terminal> 是用于同维度远程管理物流站点的便携式充电设备，支持手持使用或装备于 Curios 护符（charm）及腰带（belt）饰品栏。终端可通过机电纪元的§<link;mhera:batbox#overview;低压储电箱>、§<link;mhera:batbox_chargepad#overview;低压充电座>及更高等级的储电设备或电池背包充电，也可放入各类 Forge / NeoForge Energy（FE）充电机补电。"
         },
         {
           "type": "table",
