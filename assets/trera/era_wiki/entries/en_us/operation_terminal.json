@@ -22,7 +22,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:operation_terminal> is a rechargeable handheld controller for managing bound §<link;trera:comm_base_station#overview;Communication Base Stations> and their adjacent stations from anywhere in the same dimension, either held in the inventory or worn in a Curios charm or belt slot. It recharges in Machinera §<link;mhera:batbox#overview;BatBoxes>, higher-tier EU storage blocks, chargepads, battery packs, and Forge or NeoForge FE chargers."
+          "text": "The §<item;trera:operation_terminal> is a rechargeable handheld controller for managing bound §<link;trera:comm_base_station#overview;Communication Base Stations> and their adjacent stations from anywhere in the same dimension, either held in the inventory or worn in a Curios charm or belt slot. Charge it with a Machinera §<link;mhera:batbox#overview;BatBox>, §<link;mhera:batbox_chargepad#overview;Charge Pad (BatBox)>, a higher-tier unit or pad, a battery pack, or a Forge or NeoForge FE charger."
         },
         {
           "type": "table",
@@ -33,7 +33,7 @@
           "rows": [
             [
               "Battery capacity and tier",
-              "10,000 EU / 40,000 FE (LV Tier 1, max charge rate 32 EU/t = 128 FE/t)"
+              "10,000 EU / 40,000 FE, voltage tier 1, max charge rate 32 EU/t (128 FE/t)"
             ],
             [
               "Maximum bound base stations",

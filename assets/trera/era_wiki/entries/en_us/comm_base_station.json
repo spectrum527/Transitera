@@ -39,8 +39,13 @@
               "4 FE"
             ],
             [
+              "Input voltage",
+              "Voltage tier 1, max voltage 32 EU/p",
+              "N/A"
+            ],
+            [
               "Maximum input rate",
-              "LV 32 EU/t",
+              "32 EU/t",
               "128 FE/t"
             ],
             [

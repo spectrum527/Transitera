@@ -25,17 +25,17 @@
 
 ## 下载与安装
 
-请先安装对应 Minecraft 版本的 **机电纪元 (Machinera `mhera` [v3.1.0](https://github.com/spectrum527/Machinera/releases/tag/v3.1.0) 及以上)**，再将下表中对应版本的 `trera` JAR 放入 `mods/` 目录。联机时客户端和服务端都需要安装。
+请先安装对应 Minecraft 版本的 **机电纪元 (Machinera `mhera` [v3.2.5](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) 及以上)**，再将下表中对应版本的 `trera` JAR 放入 `mods/` 目录。联机时客户端和服务端都需要安装。
 
-[v3.1.0 发行说明](https://github.com/spectrum527/Transitera/releases/tag/v3.1.0) · [SHA-256 校验](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/SHA256SUMS.txt)
+[v3.2.5 发行说明](https://github.com/spectrum527/Transitera/releases/tag/v3.2.5) · [SHA-256 校验](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/SHA256SUMS.txt)
 
 | Minecraft | 加载器 | Java | 下载 |
 | --- | --- | ---: | --- |
-| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-forge-1.19.2-3.1.0.jar) |
-| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-forge-1.20.1-3.1.0.jar) |
-| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-1.21.1-3.1.0.jar) |
-| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-26.1.2-3.1.0.jar) |
-| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.1.0/trera-neoforge-26.2-3.1.0.jar) |
+| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.19.2-3.2.5.jar) |
+| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.20.1-3.2.5.jar) |
+| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-1.21.1-3.2.5.jar) |
+| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.1.2-3.2.5.jar) |
+| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.2-3.2.5.jar) |
 
 ## 上手教程
 
@@ -125,15 +125,15 @@
 
 ### 放入机电纪元依赖 JAR
 
-前往 [Machinera Releases (`v3.1.0`)](https://github.com/spectrum527/Machinera/releases/tag/v3.1.0) 下载对应版本的 `mhera` 3.1.0 JAR，在仓库根目录新建 `.mhera-deps/` 文件夹并按原文件名放入。
+前往 [Machinera Releases (`v3.2.5`)](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) 下载对应版本的 `mhera` 3.2.5 JAR，在仓库根目录新建 `.mhera-deps/` 文件夹并按原文件名放入。
 
 ```text
 .mhera-deps/
-├── mhera-forge-1.19.2-3.1.0.jar
-├── mhera-forge-1.20.1-3.1.0.jar
-├── mhera-neoforge-1.21.1-3.1.0.jar
-├── mhera-neoforge-26.1.2-3.1.0.jar
-└── mhera-neoforge-26.2-3.1.0.jar
+├── mhera-forge-1.19.2-3.2.5.jar
+├── mhera-forge-1.20.1-3.2.5.jar
+├── mhera-neoforge-1.21.1-3.2.5.jar
+├── mhera-neoforge-26.1.2-3.2.5.jar
+└── mhera-neoforge-26.2-3.2.5.jar
 ```
 
 > 根目录统一多模块 Gradle 9.2.1 工程在配置阶段会校验各 NeoForge 子项目的 `.mhera-deps/` 依赖；构建全部五个平台版本前请将上述 5 个 `mhera` JAR 放入 `.mhera-deps/`。
@@ -158,11 +158,11 @@ python3 src/qa/audit_jars.py
 
 构建完成后，各版本 JAR 会输出到对应模块的 `build/libs/` 目录，直接放入游戏 `mods/` 即可使用。
 
-- Forge 1.19.2：`src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.1.0.jar`
-- Forge 1.20.1：`src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.1.0.jar`
-- NeoForge 1.21.1：`src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.1.0.jar`
-- NeoForge 26.1.2：`src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.1.0.jar`
-- NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.1.0.jar`
+- Forge 1.19.2：`src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.2.5.jar`
+- Forge 1.20.1：`src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.2.5.jar`
+- NeoForge 1.21.1：`src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.2.5.jar`
+- NeoForge 26.1.2：`src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.2.5.jar`
+- NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.2.5.jar`
 
 更多工程规格与开发接口见 [附属与数据包开发指南](docs/ADDON_INTEGRATION.md)、[设计文档](docs/DESIGN.md)、[GUI 布局](docs/GUI_LAYOUT.md) 与 [无人机模型 UV](docs/DRONE_MODEL_UV.md)。
 

@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 20,
   "title": "Cargo Station",
-  "summary": "LV aerial drone hub with 6 landing bays and an RF Chip slot for dispatches up to 1,024 blocks Manhattan distance.",
+  "summary": "Aerial drone hub with 6 landing bays and an RF Chip slot for dispatches up to 1,024 blocks Manhattan distance. Voltage tier 1, max voltage 32 EU/p.",
   "icon": "trera:cargo_station",
   "tags": [
     "trera",
@@ -22,7 +22,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:cargo_station> is an LV (32 EU/t) aerial logistics hub with 6 roof-rendered landing bays for §<link;trera:transport_drone#overview;Transport Drones> and §<link;trera:heavy_transport_drone#overview;Heavy Transport Drones>. Its 66 internal slots hold 27 Outbound slots, 27 Storage slots, 1 RF Chip slot, 6 Drone Landing Bay slots, 1 Single-Use Battery slot, and 4 machine upgrade slots."
+          "text": "The §<item;trera:cargo_station> is a tier 1 aerial logistics hub with 6 roof-rendered landing bays for §<link;trera:transport_drone#overview;Transport Drones> and §<link;trera:heavy_transport_drone#overview;Heavy Transport Drones>. Its 66 internal slots hold 27 Outbound slots, 27 Storage slots, 1 RF Chip slot, 6 Drone Landing Bay slots, 1 Single-Use Battery slot, and 4 machine upgrade slots."
         },
         {
           "type": "table",
@@ -33,7 +33,7 @@
           "rows": [
             [
               "Base EU input and buffer",
-              "LV (32 EU/t), 14,400 EU (expandable via Transformer and Energy Storage Upgrades)"
+              "Voltage tier 1, max voltage 32 EU/p, 14,400 EU buffer (expandable with Transformer and Energy Storage Upgrades)"
             ],
             [
               "RF Chip slot",

@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 10,
   "title": "智能港口",
-  "summary": "配合电动智能运输船运行的 LV 自动化水运码头，按单程 3,000 EU 或往返 6,000 EU 固定计费。",
+  "summary": "配合电动智能运输船运行的自动化水运码头，按单程 3,000 EU 或往返 6,000 EU 固定计费。电压等级1，最大电压32 EU/p。",
   "icon": "trera:smart_port",
   "tags": [
     "trera",
@@ -25,7 +25,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:smart_port> 是水路货运的起降与装卸码头，基础输入等级为 LV（32 EU/t），配合 §<link;trera:electric_cargo_boat#overview;电动智能运输船> 在同维度连通水域间自动运送 54 格大宗货物。方块共含 59 个内部槽位，包括 27 格待发货区与 27 格存储区，以及 1 个一次性电池槽和 4 个机器升级槽。"
+          "text": "§<item;trera:smart_port> 是水路货运的起降与装卸码头，基础电压等级1，最大电压32 EU/p，配合 §<link;trera:electric_cargo_boat#overview;电动智能运输船> 在同维度连通水域间自动运送 54 格大宗货物。方块共含 59 个内部槽位，包括 27 格待发货区与 27 格存储区，以及 1 个一次性电池槽和 4 个机器升级槽。"
         },
         {
           "type": "table",
@@ -36,7 +36,7 @@
           "rows": [
             [
               "基础输入电压与缓存",
-              "LV (32 EU/t)，14,400 EU（可用高压与储能升级扩展）"
+              "电压等级1，最大电压32 EU/p，缓存 14,400 EU（可用高压与储能升级扩展）"
             ],
             [
               "备用电池槽",
