@@ -4,6 +4,8 @@
 
 ![Transitera (物流纪元) project cover](assets/brand/cover.jpg)
 
+> 3.9.9 is the final 3.x release of the Era mods. Future versions will overhaul the power system.
+
 Transitera (`trera`) is a logistics addon for [Machinera](https://github.com/spectrum527/Machinera). It adds autonomous electric cargo boats and transport drones that keep moving through unloaded chunks, along with a Communication Base Station and Operation Terminal for remote station control. Version `3.0.0` features a **zero-Mixin, zero-reflection four-layer autonomous logistics architecture** with open datapacks, Java SPI extensions, and cross-ecosystem bridges.
 
 ## Gallery
@@ -29,17 +31,17 @@ Click an image to view it at full size.
 
 ## Download and install
 
-Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) (`mhera` `v3.2.5` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
+Install [Machinera](https://github.com/spectrum527/Machinera/releases/tag/v3.9.9) (`mhera` `v3.9.9` or newer) for your Minecraft version first, then put the matching `trera` JAR into `mods/`. In multiplayer, install the mod on both the client and the server.
 
-[v3.2.5 release notes](https://github.com/spectrum527/Transitera/releases/tag/v3.2.5) · [SHA-256 checksums](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/SHA256SUMS.txt)
+[v3.9.9 release notes](https://github.com/spectrum527/Transitera/releases/tag/v3.9.9) · [SHA-256 checksums](https://github.com/spectrum527/Transitera/releases/download/v3.9.9/SHA256SUMS.txt)
 
 | Minecraft | Loader | Java | Download |
 | --- | --- | ---: | --- |
-| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.19.2-3.2.5.jar) |
-| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-forge-1.20.1-3.2.5.jar) |
-| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-1.21.1-3.2.5.jar) |
-| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.1.2-3.2.5.jar) |
-| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.2.5/trera-neoforge-26.2-3.2.5.jar) |
+| 1.19.2 | Forge 43.5.0 | 17 | [Forge 1.19.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.9.9/trera-forge-1.19.2-3.9.9.jar) |
+| 1.20.1 | Forge 47.4.28 | 17 | [Forge 1.20.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.9.9/trera-forge-1.20.1-3.9.9.jar) |
+| 1.21.1 | NeoForge 21.1.265 | 21 | [NeoForge 1.21.1 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.9.9/trera-neoforge-1.21.1-3.9.9.jar) |
+| 26.1.2 | NeoForge 26.1.2.128 | 25 | [NeoForge 26.1.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.9.9/trera-neoforge-26.1.2-3.9.9.jar) |
+| 26.2 | NeoForge 26.2.0.95 | 25 | [NeoForge 26.2 JAR](https://github.com/spectrum527/Transitera/releases/download/v3.9.9/trera-neoforge-26.2-3.9.9.jar) |
 
 ## Getting started
 
@@ -128,15 +130,15 @@ Optional integrations (no hard dependencies, strictly isolated in `compat/`):
 
 ### Add the Machinera dependency JARs
 
-Download the `mhera` `v3.2.5` JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases/tag/v3.2.5) page and place them in `.mhera-deps/` at the repository root with their original filenames.
+Download the `mhera` `v3.9.9` JARs from the [Machinera releases](https://github.com/spectrum527/Machinera/releases/tag/v3.9.9) page and place them in `.mhera-deps/` at the repository root with their original filenames.
 
 ```text
 .mhera-deps/
-├── mhera-forge-1.19.2-3.2.5.jar
-├── mhera-forge-1.20.1-3.2.5.jar
-├── mhera-neoforge-1.21.1-3.2.5.jar
-├── mhera-neoforge-26.1.2-3.2.5.jar
-└── mhera-neoforge-26.2-3.2.5.jar
+├── mhera-forge-1.19.2-3.9.9.jar
+├── mhera-forge-1.20.1-3.9.9.jar
+├── mhera-neoforge-1.21.1-3.9.9.jar
+├── mhera-neoforge-26.1.2-3.9.9.jar
+└── mhera-neoforge-26.2-3.9.9.jar
 ```
 
 The unified root Gradle 9.2.1 build checks the NeoForge dependency JARs during configuration; keep all five `mhera` JARs in `.mhera-deps/` to build every target from the root wrapper.
@@ -161,11 +163,11 @@ python3 src/qa/audit_jars.py
 
 Copy the finished JAR for your version from its `build/libs/` folder into `mods/`.
 
-- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.2.5.jar`
-- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.2.5.jar`
-- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.2.5.jar`
-- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.2.5.jar`
-- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.2.5.jar`
+- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-3.9.9.jar`
+- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-3.9.9.jar`
+- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-3.9.9.jar`
+- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-3.9.9.jar`
+- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-3.9.9.jar`
 
 For technical details and addon APIs, see [docs/ADDON_INTEGRATION.md](docs/ADDON_INTEGRATION.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/GUI_LAYOUT.md](docs/GUI_LAYOUT.md), and [docs/DRONE_MODEL_UV.md](docs/DRONE_MODEL_UV.md).
 
