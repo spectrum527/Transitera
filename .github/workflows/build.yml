@@ -72,7 +72,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: spectrum527/Machinera
-          ref: 5fe43dccde8c3cec688dc6bf17862b681c768787
+          ref: 47576e88b5e1c99b850d80a6fdf05b121e3e41ac
           path: build/dependencies/Machinera
           persist-credentials: false
 
@@ -80,7 +80,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Alexme9125/Monetera
-          ref: e666cf97093f7dc21fc2ee2e3c2c67a5efac8e52
+          ref: 02b698628f88fbab2a7e523e73323380f0497e4e
           path: build/dependencies/Monetera
           persist-credentials: false
 
