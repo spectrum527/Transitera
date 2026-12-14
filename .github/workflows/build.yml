@@ -72,7 +72,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: spectrum527/Machinera
-          ref: bb63b7a160e5c65b77c6ddc6b7d9af920fa1a2ce
+          ref: 5fe43dccde8c3cec688dc6bf17862b681c768787
           path: build/dependencies/Machinera
           persist-credentials: false
 
@@ -80,7 +80,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Alexme9125/Monetera
-          ref: dd49055fa316c0ef6e6d2e1ea5a9ff8bad779761
+          ref: e666cf97093f7dc21fc2ee2e3c2c67a5efac8e52
           path: build/dependencies/Monetera
           persist-credentials: false
 
@@ -99,7 +99,7 @@ jobs:
           (
             cd build/dependencies/Machinera
             sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
-            ./gradlew :forge:1.19.2:reobfJar :forge:1.20.1:reobfJar \
+            python3 tools/qa/retry_gradle.py -- ./gradlew :forge:1.19.2:reobfJar :forge:1.20.1:reobfJar \
               :neoforge:1.21.1:jar :neoforge:26.1.2:jar :neoforge:26.2:jar
           )
           for target in forge/1.19.2 forge/1.20.1 neoforge/1.21.1 neoforge/26.1.2 neoforge/26.2; do
