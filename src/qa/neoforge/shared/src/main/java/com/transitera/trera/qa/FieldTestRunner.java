@@ -202,7 +202,7 @@ public final class FieldTestRunner {
             }
         }
 
-        // Check drone auto-return completion (requires Base Cargo Station paying return EU from real Machinera grid!)
+        // Check drone auto-return completion (requires Base Cargo Station paying return FE from real Machinera grid!)
         if (trackedDroneTransit != null && !droneReturned
                 && data.engine().getTransit(trackedDroneTransit).isEmpty()) {
             CargoStationBlockEntity hill = (CargoStationBlockEntity) level.getBlockEntity(factory.hillCargoPos());
@@ -421,11 +421,11 @@ public final class FieldTestRunner {
     }
 
     private static double portEu(ServerLevel level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof SmartPortBlockEntity be ? be.getStoredEu() : -1.0;
+        return level.getBlockEntity(pos) instanceof SmartPortBlockEntity be ? be.getStoredFe() : -4L;
     }
 
     private static double cargoEu(ServerLevel level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof CargoStationBlockEntity be ? be.getStoredEu() : -1.0;
+        return level.getBlockEntity(pos) instanceof CargoStationBlockEntity be ? be.getStoredFe() : -4L;
     }
 
     private static String posStr(BlockPos pos) {

@@ -11,7 +11,7 @@ import com.transitera.trera.api.routing.FreightCostPipeline;
 import java.util.Objects;
 
 /**
- * Calculates EU and single-use battery dispatch costs for boats and drones, and resolves
+ * Calculates FE and single-use battery dispatch costs for boats and drones, and resolves
  * strict non-hybrid payment plans respecting station energy priority.
  */
 public final class EnergyCostCalculator {
@@ -59,8 +59,8 @@ public final class EnergyCostCalculator {
 
     /**
      * Returns the departure energy cost for an Electric Smart Cargo Boat.
-     * One-way defaults to 3,000 EU or 2 single-use batteries; round-trip ({@code autoReturn = true})
-     * doubles departure payment to 6,000 EU or 4 single-use batteries so return is prepaid.
+     * One-way defaults to 3,000 FE or 2 single-use batteries; round-trip ({@code autoReturn = true})
+     * doubles departure payment to 6,000 FE or 4 single-use batteries so return is prepaid.
      * Consults {@link LogisticsConfig} and {@link FreightCostPipeline}.
      *
      * @param autoReturn whether the boat will automatically return after unloading
@@ -105,7 +105,7 @@ public final class EnergyCostCalculator {
         int tripFactor = autoReturn ? 2 : 1;
         double vehicleMult = context.vehicleSpec() != null ? context.vehicleSpec().energyMultiplier() : 1.0;
         EnergyCost base = new EnergyCost(
-                cfg.defaultBoatOneWayEu() * tripFactor,
+                cfg.defaultBoatOneWayFe() * tripFactor,
                 cfg.defaultBoatOneWayBatteries() * tripFactor
         );
         EnergyCost scaledForVehicle = vehicleMult == 1.0
@@ -147,7 +147,7 @@ public final class EnergyCostCalculator {
      * custom Tier IV+ or unlimited {@link RfChipSpec}s).
      *
      * <p>Distances {@code <= 256}, {@code <= 512}, and {@code <= 1024} follow the canonical three
-     * bands; each additional 1024-block band above 1024 adds {@code 0.5 * droneBand3Eu} EU and
+     * bands; each additional 1024-block band above 1024 adds {@code 0.5 * droneBand3Fe} FE and
      * {@code +3} base single-use batteries before applying {@link VehicleSpec#energyMultiplier()}
      * and {@link FreightCostPipeline}.
      *
@@ -171,29 +171,29 @@ public final class EnergyCostCalculator {
 
     private static EnergyCost rawDroneDistanceCost(VehicleSpec vehicle, int manhattanDistance) {
         LogisticsConfig cfg = TransiteraApi.config();
-        double baseEu;
+        double baseFe;
         int baseBatteries;
         if (manhattanDistance <= LogisticsConstants.DRONE_RANGE_BAND_1) {
-            baseEu = cfg.droneBand1Eu();
+            baseFe = cfg.droneBand1Fe();
             baseBatteries = LogisticsConstants.DRONE_BAND_1_BATTERIES;
         } else if (manhattanDistance <= LogisticsConstants.DRONE_RANGE_BAND_2) {
-            baseEu = cfg.droneBand2Eu();
+            baseFe = cfg.droneBand2Fe();
             baseBatteries = LogisticsConstants.DRONE_BAND_2_BATTERIES;
         } else if (manhattanDistance <= LogisticsConstants.DRONE_RANGE_BAND_3) {
-            baseEu = cfg.droneBand3Eu();
+            baseFe = cfg.droneBand3Fe();
             baseBatteries = LogisticsConstants.DRONE_BAND_3_BATTERIES;
         } else {
             int extraBands = ((manhattanDistance - LogisticsConstants.DRONE_RANGE_BAND_3 - 1)
                     / LogisticsConstants.DRONE_RANGE_BAND_3) + 1;
-            baseEu = cfg.droneBand3Eu() + extraBands * (cfg.droneBand3Eu() * 0.5);
+            baseFe = cfg.droneBand3Fe() + extraBands * (cfg.droneBand3Fe() * 0.5);
             baseBatteries = LogisticsConstants.DRONE_BAND_3_BATTERIES + extraBands * 3;
         }
 
         double multiplier = vehicle.energyMultiplier();
         if (multiplier == 1.0) {
-            return new EnergyCost(baseEu, baseBatteries);
+            return new EnergyCost(baseFe, baseBatteries);
         }
-        return FreightCostPipeline.scaleCost(new EnergyCost(baseEu, baseBatteries), multiplier);
+        return FreightCostPipeline.scaleCost(new EnergyCost(baseFe, baseBatteries), multiplier);
     }
 
     /**
@@ -386,32 +386,32 @@ public final class EnergyCostCalculator {
 
     /**
      * Resolves a strict non-hybrid payment plan for {@code cost} using the station's available
-     * EU buffer, single-use battery count, and {@link EnergyPriority}.
+     * FE buffer, single-use battery count, and {@link EnergyPriority}.
      * <p>
      * Checks the preferred source first; if it cannot cover the entire cost on its own, checks
-     * the alternate source. Never performs a partial hybrid debit combining EU and batteries.
+     * the alternate source. Never performs a partial hybrid debit combining FE and batteries.
      *
      * @param cost               required dispatch cost
-     * @param availableEu        station's current stored EU
+     * @param availableFe        station's current stored FE
      * @param availableBatteries station's current count of {@code mhera:single_use_battery}
      * @param priority           preferred payment source
      * @return resolved {@link PaymentPlan}
      */
     public static PaymentPlan resolvePayment(
             EnergyCost cost,
-            double availableEu,
+            double availableFe,
             int availableBatteries,
             EnergyPriority priority
     ) {
         Objects.requireNonNull(cost, "cost");
         Objects.requireNonNull(priority, "priority");
 
-        boolean canPayEu = availableEu >= cost.euCost();
+        boolean canPayFe = availableFe >= cost.feCost();
         boolean canPayBattery = availableBatteries >= cost.batteryCost();
 
-        if (priority == EnergyPriority.EU_FIRST) {
-            if (canPayEu) {
-                return PaymentPlan.eu(cost.euCost());
+        if (priority == EnergyPriority.FE_FIRST) {
+            if (canPayFe) {
+                return PaymentPlan.fe(cost.feCost());
             }
             if (canPayBattery) {
                 return PaymentPlan.battery(cost.batteryCost());
@@ -421,8 +421,8 @@ public final class EnergyCostCalculator {
             if (canPayBattery) {
                 return PaymentPlan.battery(cost.batteryCost());
             }
-            if (canPayEu) {
-                return PaymentPlan.eu(cost.euCost());
+            if (canPayFe) {
+                return PaymentPlan.fe(cost.feCost());
             }
             return PaymentPlan.INSUFFICIENT;
         }

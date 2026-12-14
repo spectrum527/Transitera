@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
- * Central pure-Java 17 entry-point facade for Transitera ({@code trera}) 3.0.0's Four-Layer
+ * Central pure-Java 17 entry-point facade for Transitera ({@code trera}) 4.0.0's Four-Layer
  * Autonomous Logistics Network API.
  *
  * <p>Layering precedence across all open registries is strictly enforced as:
@@ -32,7 +32,7 @@ public final class TransiteraApi {
     public static final String MOD_ID = LogisticsConstants.MOD_ID;
 
     /** Autonomous Logistics Network API contract version. */
-    public static final String API_VERSION = "3.0.0";
+    public static final String API_VERSION = "4.0.0";
 
     private static volatile LogisticsConfig activeConfig = LogisticsConfig.DEFAULT;
     private static volatile boolean explicitConfigApplied = false;

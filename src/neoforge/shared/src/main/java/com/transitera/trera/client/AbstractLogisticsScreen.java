@@ -157,7 +157,7 @@ public abstract class AbstractLogisticsScreen<M extends AbstractLogisticsStation
 
         // Button 5: Energy Priority Toggle (279, 13, 68, 12)
         priorityBtn = addRenderableWidget(Button.builder(
-                Component.translatable("gui.trera.priority.eu_first"),
+                Component.translatable("gui.trera.priority.fe_first"),
                 b -> TreraNative.sendToServer(StationActionPayload.simple(menu.stationPos(), StationActionPayload.Action.TOGGLE_ENERGY_PRIORITY))
         ).bounds(leftPos + 279, topPos + 13, 68, 12).build());
 
@@ -306,15 +306,15 @@ public abstract class AbstractLogisticsScreen<M extends AbstractLogisticsStation
             return;
         }
 
-        // 3. EU Gauge Fill (bottom-up): screen (363, 14, 16, 40), UV (396, 0, 16, 40)
-        double maxEu = Math.max(1.0, state.maxEu());
-        int fillHeight = (int) Math.round(40.0 * Math.clamp(state.storedEu() / maxEu, 0.0, 1.0));
+        // 3. FE Gauge Fill (bottom-up): screen (363, 14, 16, 40), UV (396, 0, 16, 40)
+        double maxFe = Math.max(1.0, state.maxFe());
+        int fillHeight = (int) Math.round(40.0 * Math.clamp(state.storedFe() / maxFe, 0.0, 1.0));
         if (fillHeight > 0) {
             canvas.blit(guiTextureName(), 363, 14 + 40 - fillHeight, 396, 40 - fillHeight, 16, fillHeight);
         }
 
-        // 4. EU Bolt Indicator: screen (366, 57, 10, 14), UV (414, 0, 10, 14)
-        if (state.storedEu() > 0.0) {
+        // 4. FE Bolt Indicator: screen (366, 57, 10, 14), UV (414, 0, 10, 14)
+        if (state.storedFe() > 0.0) {
             canvas.blit(guiTextureName(), 366, 57, 414, 0, 10, 14);
         }
 
@@ -373,15 +373,15 @@ public abstract class AbstractLogisticsScreen<M extends AbstractLogisticsStation
             return;
         }
 
-        // EU Gauge Frame tooltip: (362, 13, 18, 42)
+        // FE Gauge Frame tooltip: (362, 13, 18, 42)
         if (relX >= 362 && relX < 380 && relY >= 13 && relY < 55) {
             canvas.drawTooltip(
                     List.of(Component.translatable(
-                            "gui.trera.eu_stored",
-                            Math.round(state.storedEu()),
-                            Math.round(state.maxEu()),
-                            state.inputTier(),
-                            state.packetLimitEu()
+                            "gui.trera.fe_stored",
+                            Math.round(state.storedFe()),
+                            Math.round(state.maxFe()),
+                            state.ioUpgrades(),
+                            state.inputFePerTick()
                     )),
                     mouseX,
                     mouseY

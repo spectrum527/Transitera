@@ -179,6 +179,16 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
     }
 
     /** Finds the first bay index ({@code 0..5}) containing a ready drone, or {@code -1} if none. */
+    public String readyVehicleId() {
+        int bay = findReadyDroneBay();
+        if (bay < 0) {
+            return "";
+        }
+        return TransiteraApi.vehicles().findByItemId(TreraCoords.itemId(items.get(SLOT_DRONE_BAY_START + bay)))
+                .map(VehicleSpec::vehicleId).orElse("");
+    }
+
+    /** Returns the first ready bay index. */
     public int findReadyDroneBay() {
         for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
             ItemStack stack = this.items.get(SLOT_DRONE_BAY_START + bay);
@@ -396,7 +406,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 true,
                 getRfChipTier(),
                 this.upgrades,
-                this.storedEu,
+                this.storedFe,
                 getBatteryCount(),
                 this.energyPriority,
                 LogisticsLevelManager.heightSampler(level)
@@ -480,10 +490,10 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 this.targetPos == null ? BlockPos.ZERO : this.targetPos,
                 this.autoReturn,
                 this.energyPriority,
-                this.storedEu,
-                maxCapacityEu(),
-                this.evaluatedUpgrades.inputTier(),
-                this.evaluatedUpgrades.packetLimitEu(),
+                this.storedFe,
+                maxCapacityFe(),
+                this.evaluatedUpgrades.ioUpgrades(),
+                this.evaluatedUpgrades.inputFePerTick(),
                 isChunkLoaderActive(),
                 droneReady,
                 false,

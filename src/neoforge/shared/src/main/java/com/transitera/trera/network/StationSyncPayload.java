@@ -10,17 +10,17 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * Server-to-client synchronization payload delivering live EU readings, configuration,
+ * Server-to-client synchronization payload delivering live FE readings, configuration,
  * status feedback, RF range, chunk-loader status, and same-dimension compatible target list
  * to an open Smart Port or Cargo Station screen.
  */
 public record StationSyncPayload(
         BlockPos stationPos,
         String stationName,
-        double storedEu,
-        double maxEu,
-        int inputTier,
-        int packetLimitEu,
+        long storedFe,
+        long maxFe,
+        int ioUpgrades,
+        int inputFePerTick,
         boolean autoReturn,
         int energyPriorityOrdinal,
         boolean hasTarget,
@@ -50,10 +50,10 @@ public record StationSyncPayload(
                     (buf, p) -> {
                         buf.writeBlockPos(p.stationPos);
                         buf.writeUtf(p.stationName == null ? "" : p.stationName, 64);
-                        buf.writeDouble(p.storedEu);
-                        buf.writeDouble(p.maxEu);
-                        buf.writeVarInt(p.inputTier);
-                        buf.writeVarInt(p.packetLimitEu);
+                        buf.writeVarLong(p.storedFe);
+                        buf.writeVarLong(p.maxFe);
+                        buf.writeVarInt(p.ioUpgrades);
+                        buf.writeVarInt(p.inputFePerTick);
                         buf.writeBoolean(p.autoReturn);
                         buf.writeVarInt(p.energyPriorityOrdinal);
                         buf.writeBoolean(p.hasTarget);
@@ -77,10 +77,10 @@ public record StationSyncPayload(
                     buf -> {
                         BlockPos stationPos = buf.readBlockPos();
                         String name = buf.readUtf(64);
-                        double storedEu = buf.readDouble();
-                        double maxEu = buf.readDouble();
+                        long storedFe = buf.readVarLong();
+                        long maxFe = buf.readVarLong();
                         int tier = buf.readVarInt();
-                        int packetLimit = buf.readVarInt();
+                        int inputLimit = buf.readVarInt();
                         boolean autoReturn = buf.readBoolean();
                         int priorityOrd = buf.readVarInt();
                         boolean hasTarget = buf.readBoolean();
@@ -102,7 +102,7 @@ public record StationSyncPayload(
                             ));
                         }
                         return new StationSyncPayload(
-                                stationPos, name, storedEu, maxEu, tier, packetLimit,
+                                stationPos, name, storedFe, maxFe, tier, inputLimit,
                                 autoReturn, priorityOrd, hasTarget, targetPos, statusKey,
                                 chunkLoaderActive, vehicleReady, readyVehicleCount, rfRange, List.copyOf(targets)
                         );

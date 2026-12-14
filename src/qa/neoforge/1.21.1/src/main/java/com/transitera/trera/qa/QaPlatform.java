@@ -248,4 +248,14 @@ public final class QaPlatform {
     public static void clickMenuThrow(AbstractContainerMenu menu, int slotId, int button, Player player) {
         menu.clicked(slotId, button, ClickType.THROW, player);
     }
+    static void restoreEnergy(BlockEntity entity, long fe) {
+        var registries = entity.getLevel().registryAccess();
+        CompoundTag root = entity.saveWithoutMetadata(registries);
+        var tag = root.getCompound("trera");
+        tag.putLong("fe", fe);
+        tag.putBoolean("online", fe >= 8);
+        root.put("trera", tag);
+        entity.loadCustomOnly(root, registries);
+        entity.setChanged();
+    }
 }

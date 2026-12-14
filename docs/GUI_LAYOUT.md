@@ -37,7 +37,7 @@ Both stations provide **54 internal cargo slots** (`LogisticsConstants.STATION_T
 | Row 1: Station Name `EditBox` | `(8, 13, 150, 12)` | Custom station name text input (`gui.trera.station_name`) |
 | Row 1: Save `Button` | `(162, 13, 44, 12)` | `gui.trera.save` |
 | Row 1: Auto-Return `Button` | `(210, 13, 66, 12)` | `gui.trera.auto_return.on` / `gui.trera.auto_return.off` |
-| Row 1: Energy Priority `Button` | `(279, 13, 68, 12)` | `gui.trera.priority.eu_first` / `gui.trera.priority.battery_first` |
+| Row 1: Energy Priority `Button` | `(279, 13, 68, 12)` | `gui.trera.priority.fe_first` / `gui.trera.priority.battery_first` |
 | Row 2: Prev Target `Button` (`<`) | `(8, 27, 14, 12)` | Cycles same-dimension target stations backwards |
 | Row 2: Target Readout LCD | `(23, 27, 256, 12)` | Baked dark LCD; draw target name + distance/status text at `(26, 29)`, `maxWidth = 250` |
 | Row 2: Next Target `Button` (`>`) | `(280, 27, 14, 12)` | Cycles same-dimension target stations forwards |
@@ -82,9 +82,9 @@ When a Smart Port or Cargo Station is opened remotely (`menu.isRemoteMode() == t
 | Element | Screen Rect `(x, y, w, h)` | Dynamic Sprite UV `(u, v, w, h)` | Notes |
 |---|---|---|---|
 | Vertical Bevel Divider | `x = 355` (`y = 13..227`) | Baked into background | 2px bevel seam (`355` shadow, `356` highlight) |
-| EU Gauge Frame | `(362, 13, 18, 42)` | Baked into background | Dark recessed gauge with 10% scale ticks; tooltip `gui.trera.eu_stored` |
-| EU Gauge Fill (bottom-up) | `(363, 14, 16, 40)` | `(396, 0, 16, 40)` | Let `h = round(40 * eu / maxEu)`; blit `(363, 14 + 40 - h)` from `(396, 40 - h)` size `(16, h)` |
-| EU Bolt Indicator | `(366, 57, 10, 14)` | `(414, 0, 10, 14)` | Unlit bolt baked; blit lit sprite when `eu > 0` |
+| FE Gauge Frame | `(362, 13, 18, 42)` | Baked into background | Dark recessed gauge with 10% scale ticks; tooltip `gui.trera.fe_stored` |
+| FE Gauge Fill (bottom-up) | `(363, 14, 16, 40)` | `(396, 0, 16, 40)` | Let `h = round(40 * fe / maxFe)`; blit `(363, 14 + 40 - h)` from `(396, 40 - h)` size `(16, h)` |
+| FE Bolt Indicator | `(366, 57, 10, 14)` | `(414, 0, 10, 14)` | Unlit bolt baked; blit lit sprite when `fe > 0` |
 | Single-Use Battery Slot (1) | Slot `(363, 76)` (frame `362..379, 75..92`) | Battery watermark baked | Accepts only `mhera:single_use_battery` (max 64) |
 | Machine Upgrade Slots (4) | Slots `(363, 102)`, `(363, 120)`, `(363, 138)`, `(363, 156)` | Upgrade watermark baked | Accepts supported Machinera upgrades + `trera:chunk_loading_upgrade` |
 | Chunk-Loader Active Badge | `(363, 180, 16, 16)` (well `362..379, 179..196`) | `(396, 64, 16, 16)` | Blit when `chunk_loading_upgrade` is actively keeping 3×3 chunks loaded |
@@ -94,8 +94,8 @@ When a Smart Port or Cargo Station is opened remotely (`menu.isRemoteMode() == t
 
 | Sprite | UV `(u, v, w, h)` | Usage |
 |---|---|---|
-| Lit EU Gauge Fill | `(396, 0, 16, 40)` | Bottom-up segmented red→orange→gold energy fill at `(363, 14)` |
-| Lit EU Lightning Bolt | `(414, 0, 10, 14)` | Power indicator at `(366, 57)` |
+| Lit FE Gauge Fill | `(396, 0, 16, 40)` | Bottom-up segmented red→orange→gold energy fill at `(363, 14)` |
+| Lit FE Lightning Bolt | `(414, 0, 10, 14)` | Power indicator at `(366, 57)` |
 | Active Vehicle / Port Badge | `(396, 44, 16, 16)` | Ready cyan anchor (`smart_port.png`) or drone (`cargo_station.png`) at `(363, 200)` |
 | Warning / Idle Badge | `(414, 44, 16, 16)` | Amber warning triangle at `(363, 200)` |
 | Chunk-Loader Active Badge | `(396, 64, 16, 16)` | Luminous ender-teal 3×3 chunk grid at `(363, 180)` |
@@ -153,8 +153,8 @@ The Operation Terminal Selection Screen is a client-only `Screen` (no container 
 |---|---|---|
 | Main Panel | `(0, 0, 320, 224)` | `imageWidth = 320`, `imageHeight = 224` |
 | Header Title (`y = 0..16`) | `(8, 5)`, `maxWidth = 174` | `gui.trera.terminal.title` in dark charcoal `#2C3440` (or `#404040`) |
-| Header Terminal EU/FE Mini-Bar Frame | `(186, 4, 126, 11)` | Baked dark recessed LCD frame; hover tooltip `gui.trera.terminal.energy` (`EU` + `FE`) |
-| Header Terminal EU/FE Gauge Fill | `(187, 5, 124, 9)` | Left-to-right fill `fillW = round(124 * eu / maxEu)` blitted from UV `(328, 30, fillW, 9)`; centered `gui.trera.terminal.energy_short` text at `y = 6`, `maxWidth = 120`, `0xFFEAFBFF` |
+| Header Terminal FE Mini-Bar Frame | `(186, 4, 126, 11)` | Baked dark recessed LCD frame; hover tooltip `gui.trera.terminal.energy` (`FE` + `FE`) |
+| Header Terminal FE Gauge Fill | `(187, 5, 124, 9)` | Left-to-right fill `fillW = round(124 * fe / maxFe)` blitted from UV `(328, 30, fillW, 9)`; centered `gui.trera.terminal.energy_short` text at `y = 6`, `maxWidth = 120`, `0xFFEAFBFF` |
 | Toolbar Search `EditBox` (`y = 19..36`) | `(8, 20, 236, 14)` | Dark recessed well; placeholder `gui.trera.terminal.search_placeholder`; live-filters by name, type, or coordinates |
 | Toolbar Refresh `Button` | `(248, 20, 64, 14)` | `gui.trera.terminal.refresh`; sends `REFRESH` to re-probe bound stations |
 | Scrollable Station List Viewport | `(8, 38, 296, 166)` | Interior `(9..302, 39..202)`; displays `gui.trera.terminal.empty` or `gui.trera.terminal.no_matches` centered (`maxLineW = 280`, `0xFF8EA4BA`) when no rows match |
@@ -189,7 +189,7 @@ The Operation Terminal Selection Screen is a client-only `Screen` (no container 
 | Status LED — Unpowered (Amber) | `(338, 18, 8, 8)` | Row LED at `(rx + 22, ry + 8)` when `CommStationStatus.UNPOWERED` |
 | Status LED — Offline / Unloaded (Gray-Blue) | `(348, 18, 8, 8)` | Row LED at `(rx + 22, ry + 8)` for `NO_ADJACENT_STATION`, `CHUNK_UNLOADED`, `WRONG_DIMENSION` |
 | Status LED — Missing / Error (Red) | `(358, 18, 8, 8)` | Row LED at `(rx + 22, ry + 8)` when `CommStationStatus.COMM_MISSING` |
-| Terminal EU/FE Gauge Fill | `(328, 30, 124, 9)` | Left-to-right header energy fill at `(187, 5)` |
+| Terminal FE Gauge Fill | `(328, 30, 124, 9)` | Left-to-right header energy fill at `(187, 5)` |
 | Unbind `×` Icon (Normal) | `(328, 44, 10, 10)` | Centered on Unbind button at `(rx + 276, ry + 7)` |
 | Unbind `×` Icon (Hover) | `(328, 56, 10, 10)` | Centered on Unbind button when hovered |
 | Scrollbar Thumb | `(344, 44, 6, 24)` | Vertical scrollbar thumb at `(306, thumbY)` (`thumbY ∈ 38..180`) |

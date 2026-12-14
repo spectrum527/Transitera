@@ -31,7 +31,7 @@ import java.util.UUID;
  * {@link #stationRegistry()} and {@link #transitEngine()}. Platform backends override
  * {@link #listStations()}, {@link #getStation(BlockPos3i)}, {@link #updateStationTarget}, and
  * {@link #dispatch(NetworkDispatchRequest)} to enrich views with live loaded block entity data
- * and trigger real cargo/EU dispatches.
+ * and trigger real cargo/FE dispatches.
  */
 public interface LogisticsNetworkBackend {
 

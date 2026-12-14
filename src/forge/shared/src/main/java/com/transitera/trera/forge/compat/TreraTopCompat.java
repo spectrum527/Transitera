@@ -21,7 +21,7 @@ import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 
 /**
  * Optional soft integration with The One Probe ({@code theoneprobe}) on Forge 1.19.2.
- * Displays Communication Base Station online/offline status, EU/FE energy, and linked adjacent stations.
+ * Displays Communication Base Station online/offline status, FE/FE energy, and linked adjacent stations.
  */
 public final class TreraTopCompat {
 

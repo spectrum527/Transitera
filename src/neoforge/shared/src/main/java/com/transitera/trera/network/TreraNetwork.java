@@ -39,7 +39,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public final class TreraNetwork {
 
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
 
     private TreraNetwork() {
     }
@@ -93,8 +93,8 @@ public final class TreraNetwork {
         TerminalSyncPayload payload = new TerminalSyncPayload(
                 terminalId,
                 openScreen,
-                OperationTerminalItem.getStoredEu(terminalStack),
-                LogisticsConstants.TERMINAL_CAPACITY_EU,
+                OperationTerminalItem.getStoredFe(terminalStack),
+                LogisticsConstants.TERMINAL_CAPACITY_FE,
                 bindings.size(),
                 entries
         );
@@ -389,8 +389,8 @@ public final class TreraNetwork {
             return;
         }
         ItemStack termStack = found.get().stack();
-        double terminalEu = OperationTerminalItem.getStoredEu(termStack);
-        if (!player.isCreative() && !EnergyUnits.canAffordTerminalDispatch(terminalEu)) {
+        double terminalFe = OperationTerminalItem.getStoredFe(termStack);
+        if (!player.isCreative() && !EnergyUnits.canAffordTerminalDispatch(terminalFe)) {
             station.setStatusKey(DispatchFailure.TERMINAL_INSUFFICIENT_ENERGY.translationKey());
             TreraNative.sendActionBar(
                     player,

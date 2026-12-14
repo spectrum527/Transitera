@@ -18,16 +18,15 @@ permissions:
   contents: read
 
 env:
-  MOD_VERSION: "3.9.9"
-  MHERA_VERSION: "3.9.9"
-  MHERA_RELEASE_PRIMARY: "https://github.com/spectrum527/Machinera/releases/download/v3.9.9"
-  MHERA_RELEASE_FALLBACK: "https://github.com/spectrum527/Machinera/releases/download/v3.9.9"
+  MHERA_WIKIERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/wikiera-common-4.0.0.jar
+  MNERA_WIKIERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/wikiera-common-4.0.0.jar
+  MNERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/mnera-common-4.0.0.jar
 
 jobs:
   build-all-targets:
     name: Build, Test & Audit (5 Targets)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -61,21 +60,68 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Fetch compileOnly Machinera 3.9.9 (5 targets) and Monetera 3.9.9 reference JARs
+      - name: Check out the Wikiera API
+        uses: actions/checkout@v4
+        with:
+          repository: spectrum527/Wikiera
+          ref: ec27a0ce8c6478d05b3c933f73e5becc0df903be
+          path: build/dependencies/Wikiera
+          persist-credentials: false
+
+      - name: Check out Machinera
+        uses: actions/checkout@v4
+        with:
+          repository: spectrum527/Machinera
+          ref: bb63b7a160e5c65b77c6ddc6b7d9af920fa1a2ce
+          path: build/dependencies/Machinera
+          persist-credentials: false
+
+      - name: Check out the Monetera API
+        uses: actions/checkout@v4
+        with:
+          repository: Alexme9125/Monetera
+          ref: dd49055fa316c0ef6e6d2e1ea5a9ff8bad779761
+          path: build/dependencies/Monetera
+          persist-credentials: false
+
+      - name: Build the pinned 4.x dependencies
+        shell: bash
         run: |
+          set -euo pipefail
+          sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
           mkdir -p .mhera-deps
-          fetch_mhera() {
-            local jar="$1"
-            curl -fsSL --retry 3 -o ".mhera-deps/$jar" "$MHERA_RELEASE_PRIMARY/$jar" \
-              || curl -fsSL --retry 3 -o ".mhera-deps/$jar" "$MHERA_RELEASE_FALLBACK/$jar"
-          }
-          fetch_mhera "mhera-forge-1.19.2-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-forge-1.20.1-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-neoforge-1.21.1-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-neoforge-26.1.2-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-neoforge-26.2-${MHERA_VERSION}.jar"
-          curl -fsSL --retry 3 -o ".mhera-deps/mnera-forge-1.19.2-3.9.9.jar" \
-            "https://github.com/Alexme9125/Monetera/releases/download/v3.9.9/mnera-forge-1.19.2-3.9.9.jar"
+          (
+            cd build/dependencies/Wikiera
+            sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
+            ./gradlew :common:jar
+          )
+          cp build/dependencies/Wikiera/src/common/build/libs/common-4.0.0.jar .mhera-deps/wikiera-common-4.0.0.jar
+          (
+            cd build/dependencies/Machinera
+            sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
+            ./gradlew :forge:1.19.2:reobfJar :forge:1.20.1:reobfJar \
+              :neoforge:1.21.1:jar :neoforge:26.1.2:jar :neoforge:26.2:jar
+          )
+          for target in forge/1.19.2 forge/1.20.1 neoforge/1.21.1 neoforge/26.1.2 neoforge/26.2; do
+            cp "build/dependencies/Machinera/src/$target/build/libs/mhera-${target/\//-}-4.0.0.jar" .mhera-deps/
+          done
+          (
+            cd build/dependencies/Monetera
+            sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
+            cp -R "$GITHUB_WORKSPACE/.mhera-deps" .mhera-deps
+            ./gradlew :common:jar
+          )
+          cp build/dependencies/Monetera/src/common/build/libs/common-4.0.0.jar .mhera-deps/mnera-common-4.0.0.jar
+          (cd .mhera-deps && sha256sum *.jar | tee SHA256SUMS)
+
+      - name: Share the exact dependencies with the server test
+        uses: actions/upload-artifact@v4
+        with:
+          name: era-build-dependencies
+          path: .mhera-deps/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Build Core, JUnit 5 Tests, All 5 Targets & QA Sources
         run: |
@@ -91,6 +137,14 @@ jobs:
 
       - name: Static JAR & Bytecode Audit (All 5 Targets)
         run: python3 src/qa/audit_jars.py
+
+      - name: Check five carrier implementations against the pinned Monetera API
+        shell: bash
+        run: |
+          for target in forge/1.19.2 forge/1.20.1 neoforge/1.21.1 neoforge/26.1.2 neoforge/26.2; do
+            jar="src/$target/build/libs/trera-${target/\//-}-4.0.0.jar"
+            "${{ steps.java25.outputs.path }}/bin/java" -cp "$jar:$MNERA_COMMON_JAR" src/qa/FreightContract.java
+          done
 
       - name: Upload 5-Target JAR Artifacts
         uses: actions/upload-artifact@v4
@@ -146,19 +200,14 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Fetch Machinera 3.9.9 JARs
-        run: |
-          mkdir -p .mhera-deps
-          fetch_mhera() {
-            local jar="$1"
-            curl -fsSL -o ".mhera-deps/$jar" "$MHERA_RELEASE_PRIMARY/$jar" \
-              || curl -fsSL -o ".mhera-deps/$jar" "$MHERA_RELEASE_FALLBACK/$jar"
-          }
-          fetch_mhera "mhera-forge-1.19.2-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-forge-1.20.1-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-neoforge-1.21.1-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-neoforge-26.1.2-${MHERA_VERSION}.jar"
-          fetch_mhera "mhera-neoforge-26.2-${MHERA_VERSION}.jar"
+      - name: Restore the tested dependencies
+        uses: actions/download-artifact@v4
+        with:
+          name: era-build-dependencies
+          path: .mhera-deps
+
+      - name: Verify dependency checksums
+        run: cd .mhera-deps && sha256sum -c SHA256SUMS
 
       - name: Run Forge ${{ matrix.target }} Live Dedicated-Server E2E QA (Write + Cold Restart Read)
         run: |

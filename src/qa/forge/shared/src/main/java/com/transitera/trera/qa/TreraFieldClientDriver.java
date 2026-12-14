@@ -102,7 +102,7 @@ final class TreraFieldClientDriver {
     private String guiOriginalName = "";
     private BlockPos guiOriginalTarget = null;
     private boolean guiOriginalAutoReturn = false;
-    private EnergyPriority guiOriginalPriority = EnergyPriority.EU_FIRST;
+    private EnergyPriority guiOriginalPriority = EnergyPriority.FE_FIRST;
     private Item guiPreSwapOutbound0 = Items.AIR;
     private Item guiPreSwapStorage27 = Items.AIR;
     private boolean guiScreenshotTaken = false;
@@ -367,7 +367,7 @@ final class TreraFieldClientDriver {
                 int expectedSlots = isSmartPort ? 95 : 102;
                 qa.checkEquals(prefix + ".slot_count", expectedSlots, mc.player.containerMenu.slots.size());
                 qa.check(prefix + ".sync_received", sync.stationPos().equals(pos),
-                        "name=" + sync.stationName() + ", eu=" + sync.storedEu() + "/" + sync.maxEu()
+                        "name=" + sync.stationName() + ", fe=" + sync.storedFe() + "/" + sync.maxFe()
                                 + ", targets=" + sync.targets().size());
                 if (!isSmartPort) {
                     qa.check(prefix + ".rf_chip_synced", sync.rfChipTierIndex() >= 1,

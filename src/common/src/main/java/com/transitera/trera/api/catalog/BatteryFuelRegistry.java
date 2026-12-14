@@ -18,7 +18,7 @@ import java.util.Set;
  * Thread-safe four-layer registry of disposable battery fuels accepted in station battery slots
  * ({@code built-in < SPI/API < datapack < config}).
  *
- * <p>Pre-seeded with {@code mhera:single_use_battery} (1 battery credit / 1500 EU equivalent)
+ * <p>Pre-seeded with {@code mhera:single_use_battery} (1 battery credit / 1500 FE equivalent)
  * and item tag {@code #trera:single_use_batteries}.
  */
 public final class BatteryFuelRegistry {
@@ -36,18 +36,18 @@ public final class BatteryFuelRegistry {
         boolean hasTag(String itemId, String tagId);
     }
 
-    /** Built-in Machinera Single-Use Battery (1 credit, 1500 EU equivalent). */
+    /** Built-in Machinera Single-Use Battery (1 credit, 1500 FE equivalent). */
     public static final BatteryFuelSpec BUILTIN_SINGLE_USE_BATTERY = BatteryFuelSpec.forItem(
             LogisticsConstants.SINGLE_USE_BATTERY_ID,
             1,
-            BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_EU_EQUIVALENT
+            BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_FE_EQUIVALENT
     );
 
-    /** Built-in tag entry {@code #trera:single_use_batteries} (1 credit, 1500 EU equivalent). */
+    /** Built-in tag entry {@code #trera:single_use_batteries} (1 credit, 1500 FE equivalent). */
     public static final BatteryFuelSpec BUILTIN_SINGLE_USE_BATTERIES_TAG = BatteryFuelSpec.forTag(
             "#" + LogisticsConstants.SINGLE_USE_BATTERIES_TAG,
             1,
-            BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_EU_EQUIVALENT
+            BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_FE_EQUIVALENT
     );
 
     private static final BatteryFuelRegistry GLOBAL = createDefault();

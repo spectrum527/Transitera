@@ -223,10 +223,10 @@ public final class TreraCommands {
     private static String formatStationDetail(StationStatusView view) {
         StringBuilder sb = new StringBuilder();
         if (view.chunkLoaded()) {
-            sb.append("loaded EU=")
-                    .append(Math.round(view.storedEu()))
+            sb.append("loaded FE=")
+                    .append(Math.round(view.storedFe()))
                     .append("/")
-                    .append(Math.round(view.maxEu()));
+                    .append(Math.round(view.maxFe()));
         } else {
             sb.append("unloaded");
         }

@@ -55,8 +55,8 @@ public final class OperationTerminalScreen extends TerminalScreenBase {
     private static final int CARD_OFFLINE_BORDER = 0xFF2B3442;
 
     private String terminalId;
-    private double storedEu;
-    private double maxEu;
+    private double storedFe;
+    private double maxFe;
     private int boundCount;
     private List<TerminalTargetEntry> allEntries = List.of();
     private List<TerminalTargetEntry> filteredEntries = List.of();
@@ -82,8 +82,8 @@ public final class OperationTerminalScreen extends TerminalScreenBase {
 
     private void applyPayloadFields(TerminalSyncPayload payload) {
         this.terminalId = payload.terminalId();
-        this.storedEu = payload.storedEu();
-        this.maxEu = Math.max(1.0, payload.maxEu());
+        this.storedFe = payload.storedFe();
+        this.maxFe = Math.max(1.0, payload.maxFe());
         this.boundCount = payload.boundCount();
         this.allEntries = payload.entries();
     }
@@ -244,16 +244,16 @@ public final class OperationTerminalScreen extends TerminalScreenBase {
         // 2. Header title at (8, 5), maxWidth = 174
         canvas.drawClippedString(title.getString(), 8, 5, 174, COLOR_HEADER);
 
-        // 3. Header EU/FE LCD mini-bar: frame (186, 4, 126, 11), fill (187, 5, 124, 9) UV (328, 30)
-        double ratio = Math.clamp(storedEu / maxEu, 0.0, 1.0);
+        // 3. Header FE/FE LCD mini-bar: frame (186, 4, 126, 11), fill (187, 5, 124, 9) UV (328, 30)
+        double ratio = Math.clamp(storedFe / maxFe, 0.0, 1.0);
         int fillW = (int) Math.round(124.0 * ratio);
         if (fillW > 0) {
             canvas.blit(GUI_TEXTURE, 187, 5, 328, 30, fillW, 9);
         }
         String energyShort = Component.translatable(
                 "gui.trera.terminal.energy_short",
-                Math.round(storedEu),
-                Math.round(maxEu)
+                Math.round(storedFe),
+                Math.round(maxFe)
         ).getString();
         int energyW = canvas.fontWidth(energyShort);
         int energyX = 187 + Math.max(2, (124 - Math.min(energyW, 120)) / 2);
@@ -384,15 +384,13 @@ public final class OperationTerminalScreen extends TerminalScreenBase {
         int relX = mouseX - leftPos;
         int relY = mouseY - topPos;
 
-        // EU/FE header mini-bar tooltip: (186, 4, 126, 11)
+        // FE/FE header mini-bar tooltip: (186, 4, 126, 11)
         if (relX >= 186 && relX < 312 && relY >= 4 && relY < 15) {
             canvas.drawTooltip(
                     List.of(Component.translatable(
                             "gui.trera.terminal.energy",
-                            Math.round(storedEu),
-                            Math.round(maxEu),
-                            EnergyUnits.euToFeFloor(storedEu),
-                            EnergyUnits.euToFeFloor(maxEu)
+                            Math.round(storedFe),
+                            Math.round(maxFe)
                     )),
                     mouseX,
                     mouseY

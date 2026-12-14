@@ -33,15 +33,15 @@ public final class TreraProbeHelper {
 
     public static final String KEY_PRESENT = "treraCommPresent";
     public static final String KEY_ONLINE = "treraCommOnline";
-    public static final String KEY_EU = "treraCommEu";
-    public static final String KEY_MAX_EU = "treraCommMaxEu";
+    public static final String KEY_FE = "treraCommFe";
+    public static final String KEY_MAX_FE = "treraCommMaxFe";
     public static final String KEY_ADJACENT = "treraCommAdjacent";
     public static final String KEY_ADJACENT_LIST = "treraCommAdjList";
 
     public static final String KEY_ST_PRESENT = "treraStPresent";
     public static final String KEY_ST_IS_PORT = "treraStIsPort";
-    public static final String KEY_ST_EU = "treraStEu";
-    public static final String KEY_ST_MAX_EU = "treraStMaxEu";
+    public static final String KEY_ST_FE = "treraStFe";
+    public static final String KEY_ST_MAX_FE = "treraStMaxFe";
     public static final String KEY_ST_TIER = "treraStTier";
     public static final String KEY_ST_PACKET = "treraStPacket";
     public static final String KEY_ST_CHUNK_ACTIVE = "treraStChunkActive";
@@ -63,8 +63,8 @@ public final class TreraProbeHelper {
     ) {
         tag.putBoolean(KEY_PRESENT, true);
         tag.putBoolean(KEY_ONLINE, comm.isOnline());
-        tag.putDouble(KEY_EU, comm.getStoredEu());
-        tag.putDouble(KEY_MAX_EU, comm.getMaxEu());
+        tag.putDouble(KEY_FE, comm.getStoredFe());
+        tag.putDouble(KEY_MAX_FE, comm.getMaxFe());
         ListTag adjList = new ListTag();
         Set<BlockPos3i> seen = new HashSet<>();
         for (TerminalTargetResolver.AdjacentStationInfo info : comm.findAdjacentStations(level)) {
@@ -100,8 +100,8 @@ public final class TreraProbeHelper {
             return List.of();
         }
         boolean online = TreraNbt.getBoolean(tag, KEY_ONLINE, false);
-        double eu = TreraNbt.getDouble(tag, KEY_EU, 0.0);
-        double maxEu = TreraNbt.getDouble(tag, KEY_MAX_EU, LogisticsConstants.COMM_BASE_CAPACITY_EU);
+        double fe = TreraNbt.getDouble(tag, KEY_FE, 0.0);
+        double maxFe = TreraNbt.getDouble(tag, KEY_MAX_FE, LogisticsConstants.COMM_BASE_CAPACITY_FE);
         List<CompoundTag> adjEntries = TreraNbt.getCompoundList(tag, KEY_ADJACENT_LIST);
         List<Component> lines;
         if (!adjEntries.isEmpty()) {
@@ -125,23 +125,23 @@ public final class TreraProbeHelper {
                     ));
                 }
             }
-            lines = new ArrayList<>(buildCommStationLines(online, eu, maxEu, adjComp));
+            lines = new ArrayList<>(buildCommStationLines(online, fe, maxFe, adjComp));
         } else {
             String legacyAdjacent = TreraNbt.getString(tag, KEY_ADJACENT, "");
-            lines = new ArrayList<>(buildCommStationLines(online, eu, maxEu, legacyAdjacent));
+            lines = new ArrayList<>(buildCommStationLines(online, fe, maxFe, legacyAdjacent));
         }
         appendExtraTelemetry(tag, lines);
         return lines;
     }
 
     /**
-     * Builds formatted status, FE energy (deduplicating raw EU which Machinera 3.0.0 already
+     * Builds formatted status, FE energy (deduplicating raw FE which Machinera 3.0.0 already
      * renders for every {@code EuBuffer}), and adjacent station lines using a localized Component.
      */
     public static List<Component> buildCommStationLines(
             boolean online,
-            double storedEu,
-            double maxEu,
+            double storedFe,
+            double maxFe,
             Component adjacentComponent
     ) {
         Component statusLine = Component.translatable(
@@ -150,8 +150,8 @@ public final class TreraProbeHelper {
 
         Component energyLine = Component.translatable(
                 "probe.trera.comm.fe",
-                EnergyUnits.euToFeFloor(storedEu),
-                EnergyUnits.euToFeFloor(maxEu)
+                Math.round(storedFe),
+                Math.round(maxFe)
         ).withStyle(ChatFormatting.YELLOW);
 
         Component adjacentLine = adjacentComponent == null
@@ -164,14 +164,14 @@ public final class TreraProbeHelper {
     /** Builds formatted status, FE energy, and adjacent station lines directly from a string summary. */
     public static List<Component> buildCommStationLines(
             boolean online,
-            double storedEu,
-            double maxEu,
+            double storedFe,
+            double maxFe,
             String adjacentSummary
     ) {
         Component adj = (adjacentSummary == null || adjacentSummary.isBlank())
                 ? null
                 : Component.literal(adjacentSummary);
-        return buildCommStationLines(online, storedEu, maxEu, adj);
+        return buildCommStationLines(online, storedFe, maxFe, adj);
     }
 
     /** Encodes live Smart Port or Cargo Station telemetry into {@code tag} on the server. */
@@ -182,10 +182,10 @@ public final class TreraProbeHelper {
     ) {
         tag.putBoolean(KEY_ST_PRESENT, true);
         tag.putBoolean(KEY_ST_IS_PORT, station instanceof SmartPortBlockEntity);
-        tag.putDouble(KEY_ST_EU, station.getStoredEu());
-        tag.putDouble(KEY_ST_MAX_EU, station.getMaxEu());
-        tag.putInt(KEY_ST_TIER, station.getEvaluatedUpgrades().inputTier());
-        tag.putInt(KEY_ST_PACKET, station.getEvaluatedUpgrades().packetLimitEu());
+        tag.putDouble(KEY_ST_FE, station.getStoredFe());
+        tag.putDouble(KEY_ST_MAX_FE, station.getMaxFe());
+        tag.putInt(KEY_ST_TIER, station.getEvaluatedUpgrades().ioUpgrades());
+        tag.putInt(KEY_ST_PACKET, station.getEvaluatedUpgrades().inputFePerTick());
         tag.putBoolean(KEY_ST_CHUNK_ACTIVE, station.isChunkLoaderActive());
         tag.putBoolean(KEY_ST_HAS_CHUNK_UPG, station.getEvaluatedUpgrades().hasChunkLoader());
         tag.putString(KEY_ST_STATUS, station.getStatusKey());
@@ -206,10 +206,10 @@ public final class TreraProbeHelper {
         }
         List<Component> lines = new ArrayList<>(buildStationLines(
                 TreraNbt.getBoolean(tag, KEY_ST_IS_PORT, true),
-                TreraNbt.getDouble(tag, KEY_ST_EU, 0.0),
-                TreraNbt.getDouble(tag, KEY_ST_MAX_EU, LogisticsConstants.BASE_ENERGY_CAPACITY_EU),
-                TreraNbt.getInt(tag, KEY_ST_TIER, LogisticsConstants.BASE_INPUT_TIER),
-                TreraNbt.getInt(tag, KEY_ST_PACKET, LogisticsConstants.LV_PACKET_LIMIT_EU),
+                TreraNbt.getDouble(tag, KEY_ST_FE, 0.0),
+                TreraNbt.getDouble(tag, KEY_ST_MAX_FE, LogisticsConstants.BASE_ENERGY_CAPACITY_FE),
+                TreraNbt.getInt(tag, KEY_ST_TIER, 0),
+                TreraNbt.getInt(tag, KEY_ST_PACKET, LogisticsConstants.BASE_INPUT_FE_PER_TICK),
                 TreraNbt.getBoolean(tag, KEY_ST_HAS_CHUNK_UPG, false),
                 TreraNbt.getBoolean(tag, KEY_ST_CHUNK_ACTIVE, false),
                 TreraNbt.getBoolean(tag, KEY_ST_BOAT_DOCKED, false),
@@ -234,10 +234,10 @@ public final class TreraProbeHelper {
                 : 0;
         return buildStationLines(
                 isPort,
-                station.getStoredEu(),
-                station.getMaxEu(),
-                station.getEvaluatedUpgrades().inputTier(),
-                station.getEvaluatedUpgrades().packetLimitEu(),
+                station.getStoredFe(),
+                station.getMaxFe(),
+                station.getEvaluatedUpgrades().ioUpgrades(),
+                station.getEvaluatedUpgrades().inputFePerTick(),
                 station.getEvaluatedUpgrades().hasChunkLoader(),
                 station.isChunkLoaderActive(),
                 boatDocked,
@@ -249,10 +249,10 @@ public final class TreraProbeHelper {
 
     private static List<Component> buildStationLines(
             boolean isPort,
-            double storedEu,
-            double maxEu,
+            double storedFe,
+            double maxFe,
             int tier,
-            int packetLimit,
+            int inputLimit,
             boolean hasChunkUpgrade,
             boolean chunkActive,
             boolean boatDocked,
@@ -261,11 +261,12 @@ public final class TreraProbeHelper {
             String statusKey
     ) {
         List<Component> lines = new ArrayList<>(4);
-        // Raw EU is rendered automatically by Machinera 3.0.0's EuBuffer HUD provider; display tier/packet limit here.
         lines.add(Component.translatable(
-                "probe.trera.station.tier",
+                "probe.trera.station.energy",
+                Math.round(storedFe),
+                Math.round(maxFe),
                 tier,
-                packetLimit
+                inputLimit
         ).withStyle(ChatFormatting.YELLOW));
 
         if (isPort) {

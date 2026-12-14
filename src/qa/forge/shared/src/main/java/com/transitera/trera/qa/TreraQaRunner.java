@@ -1,6 +1,5 @@
 package com.transitera.trera.qa;
 
-import com.machinera.mhera.forge.equipment.ForgeGear;
 import com.machinera.mhera.wrench.WrenchTarget;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.CommBinding;
@@ -105,7 +104,7 @@ final class TreraQaRunner {
 
     private enum Stage {
         INIT,
-        // Scenario 1: Registry, Recipes, Machinera Generator + #mhera:cable_connectable + Real EU + Upgrades
+        // Scenario 1: Registry, Recipes, Machinera Generator + #mhera:cable_connectable + Real FE + Upgrades
         S1_SETUP,
         S1_WAIT_EU,
         // Scenario 2: Waterway Full Lifecycle
@@ -143,7 +142,7 @@ final class TreraQaRunner {
         S8_ITEMS_BEFORE_VEHICLE_PLACE,
         S8_ITEMS_BEFORE_VEHICLE_LAUNCH_CHECK,
         S8_ITEMS_BEFORE_VEHICLE_ARRIVAL,
-        // Scenario 9: v1.2.0 Comm Base Station, Operation Terminal, Dual EU+FE, EuItem Adapter & Remote Menus
+        // Scenario 9: v1.2.0 Comm Base Station, Operation Terminal, Dual FE+FE, EuItem Adapter & Remote Menus
         S9_SETUP,
         S9_WAIT_DRAIN_AND_EU,
         S9_WAIT_REMOTE_DRONE_ARRIVAL,
@@ -256,8 +255,8 @@ final class TreraQaRunner {
     private final BlockPos s7StationBChestPos = new BlockPos(41, SURFACE_Y, -110);
     private final BlockPos s7CommStationPos = new BlockPos(-36, SURFACE_Y, -110);
     private final BlockPos s7TerminalChestPos = new BlockPos(-34, SURFACE_Y, -110);
-    private static final double S7_EXPECTED_COMM_EU = 3200.0;
-    private static final double S7_EXPECTED_TERMINAL_EU = 4321.5;
+    private static final long S7_EXPECTED_COMM_FE = 12800L;
+    private static final long S7_EXPECTED_TERMINAL_FE = 17286L;
     private UUID s7BoatTransitId;
     private UUID s7DroneTransitId;
     private int s7ExpectedBoatItems = 320;
@@ -355,7 +354,7 @@ final class TreraQaRunner {
             }
 
             // =========================================================================
-            // SCENARIO 1: Mod, Registry, Tag & Recipe Integrity + Real Machinera EU Flow
+            // SCENARIO 1: Mod, Registry, Tag & Recipe Integrity + Real Machinera FE Flow
             // =========================================================================
             case S1_SETUP -> {
                 runScenario1Setup(server, level);
@@ -426,10 +425,10 @@ final class TreraQaRunner {
                 }
                 int waiting = LogisticsLevelManager.countWaitingReturnAt(level, s3RetBPos);
                 qa.checkEquals("s3.auto_return_still_waiting_unpowered", 1, waiting);
-                // Now supply target station with 1000 EU (return cost for dist=32 Standard Drone = 800 EU)
+                // Now supply target station with 1000 FE (return cost for dist=32 Standard Drone = 800 FE)
                 CargoStationBlockEntity retB = (CargoStationBlockEntity) level.getBlockEntity(s3RetBPos);
                 qa.check("s3.retB_present", retB != null, "retB at " + s3RetBPos);
-                retB.setStoredEu(1000.0);
+                FeFixture.set(retB, 4000L);
                 advance(Stage.S3_WAIT_TARGET_PAID_RETURN);
             }
             case S3_WAIT_TARGET_PAID_RETURN -> {
@@ -479,7 +478,7 @@ final class TreraQaRunner {
                 qa.check("s5.held_during_drain", st.isChunkLoaderActive()
                         && LogisticsChunkTickets.heldChunkCount(level) == 9,
                         "active=" + st.isChunkLoaderActive() + ", held=" + LogisticsChunkTickets.heldChunkCount(level));
-                qa.checkClose("s5.eu_drained_to_zero", 0.0, st.getStoredEu(), 1e-6);
+                qa.checkClose("s5.eu_drained_to_zero", 0L, st.getStoredFe(), 1e-6);
                 advance(Stage.S5_WAIT_DEPLETE_RELEASE_1_TICK);
             }
             case S5_WAIT_DEPLETE_RELEASE_1_TICK -> {
@@ -747,11 +746,11 @@ final class TreraQaRunner {
         qa.check("s1.cable_connects_generator", Boolean.TRUE.equals(genArmEast) && Boolean.TRUE.equals(genArmWest),
                 "cable@11 west=" + genArmEast + ", cable@9 east=" + genArmWest);
 
-        // Verify base capacity = 14400 EU & base packetLimit() = 32 EU/t
-        qa.checkClose("s1.port_base_capacity", 14400.0, port.maxCapacityEu(), 1e-6);
-        qa.checkClose("s1.port_base_packet_limit", 32.0, port.packetLimit(), 1e-6);
-        qa.checkClose("s1.station_base_capacity", 14400.0, station.maxCapacityEu(), 1e-6);
-        qa.checkClose("s1.station_base_packet_limit", 32.0, station.packetLimit(), 1e-6);
+        // Verify base capacity = 14400 FE & base inputLimit() = 128 FE/t
+        qa.checkClose("s1.port_base_capacity", 57600L, port.maxCapacityFe(), 1e-6);
+        qa.checkClose("s1.port_base_packet_limit", 128L, port.getEvaluatedUpgrades().inputFePerTick(), 1e-6);
+        qa.checkClose("s1.station_base_capacity", 57600L, station.maxCapacityFe(), 1e-6);
+        qa.checkClose("s1.station_base_packet_limit", 128L, station.getEvaluatedUpgrades().inputFePerTick(), 1e-6);
 
         // Fuel the Machinera Generator with coal
         boolean fueled = TreraQaHelpers.insertItemIntoBlock(level, s1GenPos, new ItemStack(Items.COAL, 16));
@@ -761,23 +760,23 @@ final class TreraQaRunner {
     private void runScenario1VerifyEuAndUpgrades(ServerLevel level) {
         SmartPortBlockEntity port = (SmartPortBlockEntity) level.getBlockEntity(s1PortPos);
         CargoStationBlockEntity station = (CargoStationBlockEntity) level.getBlockEntity(s1StationPos);
-        qa.check("s1.port_received_real_mhera_eu", port != null && port.getStoredEu() > 0.0,
-                "port.storedEu=" + (port == null ? "null" : port.getStoredEu()));
-        qa.check("s1.station_received_real_mhera_eu", station != null && station.getStoredEu() > 0.0,
-                "station.storedEu=" + (station == null ? "null" : station.getStoredEu()));
-        qa.metric("s1.port_eu_after_50t", port.getStoredEu());
-        qa.metric("s1.station_eu_after_50t", station.getStoredEu());
+        qa.check("s1.port_received_real_mhera_eu", port != null && port.getStoredFe() > 0L,
+                "port.storedFe=" + (port == null ? "null" : port.getStoredFe()));
+        qa.check("s1.station_received_real_mhera_eu", station != null && station.getStoredFe() > 0L,
+                "station.storedFe=" + (station == null ? "null" : station.getStoredFe()));
+        qa.metric("s1.port_eu_after_50t", port.getStoredFe());
+        qa.metric("s1.station_eu_after_50t", station.getStoredFe());
 
-        // Verify mhera:energy_storage_upgrade -> 24400 EU & mhera:transformer_upgrade -> 128 EU/t
+        // Verify mhera:energy_storage_upgrade -> 24400 FE & mhera:transformer_upgrade -> 128 FE/t
         port.setItem(SmartPortBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:energy_storage_upgrade", 1));
         port.setItem(SmartPortBlockEntity.SLOT_UPGRADE_START + 1, TreraQaHelpers.itemStack("mhera:transformer_upgrade", 1));
-        qa.checkClose("s1.port_upgraded_capacity", 24400.0, port.maxCapacityEu(), 1e-6);
-        qa.checkClose("s1.port_upgraded_packet_limit", 128.0, port.packetLimit(), 1e-6);
+        qa.checkClose("s1.port_upgraded_capacity", 97600L, port.maxCapacityFe(), 1e-6);
+        qa.checkClose("s1.port_upgraded_packet_limit", 512L, port.getEvaluatedUpgrades().inputFePerTick(), 1e-6);
 
         station.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:energy_storage_upgrade", 1));
         station.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START + 1, TreraQaHelpers.itemStack("mhera:transformer_upgrade", 1));
-        qa.checkClose("s1.station_upgraded_capacity", 24400.0, station.maxCapacityEu(), 1e-6);
-        qa.checkClose("s1.station_upgraded_packet_limit", 128.0, station.packetLimit(), 1e-6);
+        qa.checkClose("s1.station_upgraded_capacity", 97600L, station.maxCapacityFe(), 1e-6);
+        qa.checkClose("s1.station_upgraded_packet_limit", 512L, station.getEvaluatedUpgrades().inputFePerTick(), 1e-6);
     }
 
     // -------------------------------------------------------------------------
@@ -823,7 +822,7 @@ final class TreraQaRunner {
         // to exercise 42-stack multi-container adjacent I/O under strict 2-zone rules)
         portA.setTargetPos(s2PortBPos);
         portA.setAutoReturn(false);
-        portA.setStoredEu(10000.0);
+        FeFixture.set(portA, 40000L);
         portA.setEnergyPriority(EnergyPriority.BATTERY_FIRST);
         portA.setItem(SmartPortBlockEntity.SLOT_BATTERY, TreraQaHelpers.itemStack("mhera:single_use_battery", 4));
         portA.setItem(SmartPortBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:pulling_upgrade", 1));
@@ -867,11 +866,11 @@ final class TreraQaRunner {
                 reopenedSync.targetWaterConnected() && "status.trera.ready".equals(reopenedSync.statusKey()),
                 "reopenedWaterConnected=" + reopenedSync.targetWaterConnected() + ", status=" + reopenedSync.statusKey());
 
-        // BATTERY_FIRST dispatch consumes 2 single-use batteries, EU untouched!
+        // BATTERY_FIRST dispatch consumes 2 single-use batteries, FE untouched!
         boolean dispatched = portA.tryDispatch(level, true);
         qa.check("s2.battery_first_dispatch_ok", dispatched, "status=" + portA.getStatusKey());
         qa.checkEquals("s2.battery_first_consumed_2", 2, portA.getBatteryCount());
-        qa.checkClose("s2.battery_first_eu_untouched", 10000.0, portA.getStoredEu(), 1e-6);
+        qa.checkClose("s2.battery_first_eu_untouched", 40000L, portA.getStoredFe(), 1e-6);
 
         s2BoatTransitId = boat.getTransitId();
         qa.check("s2.boat_bound_to_transit", s2BoatTransitId != null, "transitId=" + s2BoatTransitId);
@@ -930,20 +929,20 @@ final class TreraQaRunner {
             TreraQaHelpers.clearContainerBlock(level, cp);
         }
 
-        // Now test EU_FIRST + autoReturn=true: 3000 EU fails, 6000 EU succeeds + redstone + inverter + pre-launch rider!
+        // Now test FE_FIRST + autoReturn=true: 3000 FE fails, 6000 FE succeeds + redstone + inverter + pre-launch rider!
         portB.setTargetPos(s2PortAPos);
         portB.setAutoReturn(true);
-        portB.setEnergyPriority(EnergyPriority.EU_FIRST);
+        portB.setEnergyPriority(EnergyPriority.FE_FIRST);
         portB.setItem(SmartPortBlockEntity.SLOT_BATTERY, ItemStack.EMPTY);
-        portB.setStoredEu(3000.0);
+        FeFixture.set(portB, 12000L);
 
         boolean fail3000 = portB.tryDispatch(level, true);
         qa.check("s2.roundtrip_3000eu_fails", !fail3000, "fail3000=" + fail3000);
         qa.checkEquals("s2.roundtrip_3000eu_reason",
                 DispatchFailure.INSUFFICIENT_ENERGY.translationKey(), portB.getStatusKey());
 
-        // Supply 7000 EU (enough for 6000 EU round-trip)
-        portB.setStoredEu(7000.0);
+        // Supply 7000 FE (enough for 6000 FE round-trip)
+        FeFixture.set(portB, 28000L);
 
         // Verify normal redstone (no inverter, unpowered -> REDSTONE_INACTIVE)
         boolean unpoweredFail = portB.tryDispatch(level, false);
@@ -985,7 +984,7 @@ final class TreraQaRunner {
         portB.setItem(SmartPortBlockEntity.SLOT_UPGRADE_START, ItemStack.EMPTY);
 
         qa.check("s2.inverter_auto_dispatched_unpowered", true, "transitId=" + s2ReturnBoatTransitId);
-        qa.checkClose("s2.roundtrip_consumed_6000eu", 1000.0, portB.getStoredEu(), 1e-6);
+        qa.checkClose("s2.roundtrip_consumed_6000eu", 4000L, portB.getStoredFe(), 1e-6);
 
         // Verify pre-launch passenger STILL seated right after launch!
         ElectricCargoBoatEntity liveBoat = findBoatByTransit(level, s2ReturnBoatTransitId);
@@ -1043,7 +1042,7 @@ final class TreraQaRunner {
         // 1) Missing RF chip -> NO_RF_CHIP
         rfOrig.setTargetPos(rf300Pos);
         rfOrig.setAutoReturn(false);
-        rfOrig.setStoredEu(14400.0);
+        FeFixture.set(rfOrig, 57600L);
         rfOrig.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
         qa.check("s3.no_rf_chip_blocked", !rfOrig.tryDispatch(level, true), "status=" + rfOrig.getStatusKey());
         qa.checkEquals("s3.no_rf_chip_reason", DispatchFailure.NO_RF_CHIP.translationKey(), rfOrig.getStatusKey());
@@ -1054,26 +1053,26 @@ final class TreraQaRunner {
         qa.check("s3.rf_chip_1_rejects_300", !rfOrig.tryDispatch(level, true), "status=" + rfOrig.getStatusKey());
         qa.checkEquals("s3.rf_chip_1_rejects_300_reason", DispatchFailure.OUT_OF_RF_RANGE.translationKey(), rfOrig.getStatusKey());
 
-        // 3) rf_chip_2 (512m) accepts distance 300: 2000/4000 EU and 2/4 batteries
+        // 3) rf_chip_2 (512m) accepts distance 300: 2000/4000 FE and 2/4 batteries
         rfOrig.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_2", 1));
-        probeDroneCost(level, rfOrig, rf300Pos, "trera:transport_drone", EnergyPriority.EU_FIRST, 10000.0, 0, 2000.0, 0, "s3.rf2_300_std_eu");
-        probeDroneCost(level, rfOrig, rf300Pos, "trera:heavy_transport_drone", EnergyPriority.EU_FIRST, 10000.0, 0, 4000.0, 0, "s3.rf2_300_heavy_eu");
-        probeDroneCost(level, rfOrig, rf300Pos, "trera:transport_drone", EnergyPriority.BATTERY_FIRST, 10000.0, 10, 0.0, 2, "s3.rf2_300_std_bat");
-        probeDroneCost(level, rfOrig, rf300Pos, "trera:heavy_transport_drone", EnergyPriority.BATTERY_FIRST, 10000.0, 10, 0.0, 4, "s3.rf2_300_heavy_bat");
+        probeDroneCost(level, rfOrig, rf300Pos, "trera:transport_drone", EnergyPriority.FE_FIRST, 40000L, 0, 8000L, 0, "s3.rf2_300_std_eu");
+        probeDroneCost(level, rfOrig, rf300Pos, "trera:heavy_transport_drone", EnergyPriority.FE_FIRST, 40000L, 0, 16000L, 0, "s3.rf2_300_heavy_eu");
+        probeDroneCost(level, rfOrig, rf300Pos, "trera:transport_drone", EnergyPriority.BATTERY_FIRST, 40000L, 10, 0L, 2, "s3.rf2_300_std_bat");
+        probeDroneCost(level, rfOrig, rf300Pos, "trera:heavy_transport_drone", EnergyPriority.BATTERY_FIRST, 40000L, 10, 0L, 4, "s3.rf2_300_heavy_bat");
 
         // 4) rf_chip_2 rejects distance 600 -> OUT_OF_RF_RANGE
         rfOrig.setTargetPos(rf600Pos);
-        rfOrig.setStoredEu(14400.0);
+        FeFixture.set(rfOrig, 57600L);
         rfOrig.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
         qa.check("s3.rf_chip_2_rejects_600", !rfOrig.tryDispatch(level, true), "status=" + rfOrig.getStatusKey());
         qa.checkEquals("s3.rf_chip_2_rejects_600_reason", DispatchFailure.OUT_OF_RF_RANGE.translationKey(), rfOrig.getStatusKey());
 
-        // 5) rf_chip_3 (1024m) accepts distance 600: 7000/14000 EU and 5/10 batteries
+        // 5) rf_chip_3 (1024m) accepts distance 600: 7000/14000 FE and 5/10 batteries
         rfOrig.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_3", 1));
-        probeDroneCost(level, rfOrig, rf600Pos, "trera:transport_drone", EnergyPriority.EU_FIRST, 14400.0, 0, 7000.0, 0, "s3.rf3_600_std_eu");
-        probeDroneCost(level, rfOrig, rf600Pos, "trera:heavy_transport_drone", EnergyPriority.EU_FIRST, 14400.0, 0, 14000.0, 0, "s3.rf3_600_heavy_eu");
-        probeDroneCost(level, rfOrig, rf600Pos, "trera:transport_drone", EnergyPriority.BATTERY_FIRST, 14400.0, 16, 0.0, 5, "s3.rf3_600_std_bat");
-        probeDroneCost(level, rfOrig, rf600Pos, "trera:heavy_transport_drone", EnergyPriority.BATTERY_FIRST, 14400.0, 16, 0.0, 10, "s3.rf3_600_heavy_bat");
+        probeDroneCost(level, rfOrig, rf600Pos, "trera:transport_drone", EnergyPriority.FE_FIRST, 57600L, 0, 28000L, 0, "s3.rf3_600_std_eu");
+        probeDroneCost(level, rfOrig, rf600Pos, "trera:heavy_transport_drone", EnergyPriority.FE_FIRST, 57600L, 0, 56000L, 0, "s3.rf3_600_heavy_eu");
+        probeDroneCost(level, rfOrig, rf600Pos, "trera:transport_drone", EnergyPriority.BATTERY_FIRST, 57600L, 16, 0L, 5, "s3.rf3_600_std_bat");
+        probeDroneCost(level, rfOrig, rf600Pos, "trera:heavy_transport_drone", EnergyPriority.BATTERY_FIRST, 57600L, 16, 0L, 10, "s3.rf3_600_heavy_bat");
 
         // 6) Standard Drone (12 stacks, faster 0.80) vs Heavy Drone (36 stacks, slower 0.50)
         CargoStationBlockEntity cargoA = TreraQaHelpers.placeCargoStation(level, s3CargoAPos, "S3-CargoA");
@@ -1095,7 +1094,7 @@ final class TreraQaRunner {
         cargoA.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         cargoA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
         cargoA.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:pulling_upgrade", 1));
-        cargoA.setStoredEu(5000.0);
+        FeFixture.set(cargoA, 20000L);
         cargoB.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:ejector_upgrade", 1));
 
         qa.check("s3.std_drone_dispatch_ok", cargoA.tryDispatch(level, true), "status=" + cargoA.getStatusKey());
@@ -1122,7 +1121,7 @@ final class TreraQaRunner {
         station.setTargetPos(targetPos);
         station.setAutoReturn(false);
         station.setEnergyPriority(priority);
-        station.setStoredEu(startEu);
+        FeFixture.set(station, startEu);
         station.setItem(CargoStationBlockEntity.SLOT_BATTERY,
                 startBats > 0 ? TreraQaHelpers.itemStack("mhera:single_use_battery", startBats) : ItemStack.EMPTY);
         station.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack(droneItemId, 1));
@@ -1133,7 +1132,7 @@ final class TreraQaRunner {
         }
         boolean ok = station.tryDispatch(level, true);
         qa.check(keyPrefix + ".dispatched", ok, "status=" + station.getStatusKey());
-        qa.checkClose(keyPrefix + ".eu_after", startEu - expectedEuSpent, station.getStoredEu(), 1e-6);
+        qa.checkClose(keyPrefix + ".eu_after", startEu - expectedEuSpent, station.getStoredFe(), 1e-6);
         qa.checkEquals(keyPrefix + ".bats_after", startBats - expectedBatsSpent, station.getBatteryCount());
 
         // Clean up probe transit & spawned entity so target bays & activeTransits remain clean
@@ -1182,7 +1181,7 @@ final class TreraQaRunner {
             TreraQaHelpers.insertItemIntoBlock(level, dest, stacks40.get(i));
         }
         cargoA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:heavy_transport_drone", 1));
-        cargoA.setStoredEu(5000.0);
+        FeFixture.set(cargoA, 20000L);
         qa.check("s3.heavy_drone_dispatch_ok", cargoA.tryDispatch(level, true), "status=" + cargoA.getStatusKey());
         TransitRecord heavyRec = findLatestTransitFrom(level, s3CargoAPos, VehicleKind.HEAVY_DRONE);
         qa.check("s3.heavy_drone_record_found", heavyRec != null, "heavyRec=" + heavyRec);
@@ -1220,12 +1219,12 @@ final class TreraQaRunner {
         orig1.setTargetPos(s3BayTargetPos);
         orig1.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         orig1.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
-        orig1.setStoredEu(5000.0);
+        FeFixture.set(orig1, 20000L);
 
         orig2.setTargetPos(s3BayTargetPos);
         orig2.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         orig2.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
-        orig2.setStoredEu(5000.0);
+        FeFixture.set(orig2, 20000L);
 
         qa.check("s3.full_6_bays_rejects", !orig1.tryDispatch(level, true), "status=" + orig1.getStatusKey());
         qa.checkEquals("s3.full_6_bays_reason", DispatchFailure.TARGET_BAY_FULL.translationKey(), orig1.getStatusKey());
@@ -1247,22 +1246,22 @@ final class TreraQaRunner {
 
         retA.setTargetPos(s3RetBPos);
         retA.setAutoReturn(true);
-        retA.setEnergyPriority(EnergyPriority.EU_FIRST);
+        retA.setEnergyPriority(EnergyPriority.FE_FIRST);
         retA.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         retA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
-        retA.setStoredEu(2000.0);
+        FeFixture.set(retA, 8000L);
         // Load 3 stacks into retA internal outgoing buffer
         List<ItemStack> retCargo = TreraQaHelpers.distinctStacks(3, 10);
         for (int i = 0; i < 3; i++) {
             retA.setItem(i, retCargo.get(i));
         }
-        // Leave retB completely unpowered (0 EU, 0 batteries)
-        retB.setStoredEu(0.0);
+        // Leave retB completely unpowered (0 FE, 0 batteries)
+        FeFixture.set(retB, 0L);
         retB.setItem(CargoStationBlockEntity.SLOT_BATTERY, ItemStack.EMPTY);
 
         qa.check("s3.auto_return_outbound_dispatch_ok", retA.tryDispatch(level, true), "status=" + retA.getStatusKey());
-        // Origin MUST pay ONLY outbound 800 EU (not 1600 EU)!
-        qa.checkClose("s3.auto_return_origin_paid_outbound_only", 1200.0, retA.getStoredEu(), 1e-6);
+        // Origin MUST pay ONLY outbound 800 FE (not 1600 FE)!
+        qa.checkClose("s3.auto_return_origin_paid_outbound_only", 4800L, retA.getStoredFe(), 1e-6);
         TransitRecord retRec = findLatestTransitFrom(level, s3RetAPos, VehicleKind.STANDARD_DRONE);
         qa.check("s3.auto_return_record_found", retRec != null, "retRec=" + retRec);
         s3RetTransitId = retRec.id();
@@ -1302,7 +1301,7 @@ final class TreraQaRunner {
         }
         CargoStationBlockEntity retA = (CargoStationBlockEntity) level.getBlockEntity(s3RetAPos);
         CargoStationBlockEntity retB = (CargoStationBlockEntity) level.getBlockEntity(s3RetBPos);
-        qa.checkClose("s3.auto_return_target_paid_800eu", 200.0, retB.getStoredEu(), 1e-6);
+        qa.checkClose("s3.auto_return_target_paid_800eu", 800L, retB.getStoredFe(), 1e-6);
         qa.check("s3.auto_return_drone_redocked_at_origin", retA.findReadyDroneBay() >= 0,
                 "origin dockedMask=" + Integer.toBinaryString(retA.getDockedBayMask()));
         qa.checkEquals("s3.auto_return_waiting_count_zero", 0, LogisticsLevelManager.countWaitingReturnAt(level, s3RetBPos));
@@ -1335,7 +1334,7 @@ final class TreraQaRunner {
         }
         portA.setTargetPos(s4PortBPos);
         portA.setAutoReturn(false);
-        portA.setStoredEu(10000.0);
+        FeFixture.set(portA, 40000L);
         portA.setItem(SmartPortBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:overclocker_upgrade", 4));
         portA.setItem(SmartPortBlockEntity.SLOT_UPGRADE_START + 1, TreraQaHelpers.itemStack("mhera:pulling_upgrade", 1));
         portB.setItem(SmartPortBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:ejector_upgrade", 1));
@@ -1352,7 +1351,7 @@ final class TreraQaRunner {
         }
         stA.setTargetPos(s4StationBPos);
         stA.setAutoReturn(false);
-        stA.setStoredEu(10000.0);
+        FeFixture.set(stA, 40000L);
         stA.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_2", 1));
         stA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
         stA.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("mhera:overclocker_upgrade", 4));
@@ -1494,14 +1493,14 @@ final class TreraQaRunner {
         qa.checkEquals("s5.initial_held_chunks_zero", 0, LogisticsChunkTickets.heldChunkCount(level));
         qa.check("s5.initial_inactive", !st.isChunkLoaderActive(), "inactive before upgrade");
 
-        st.setStoredEu(100.0);
+        FeFixture.set(st, 400L);
         st.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("trera:chunk_loading_upgrade", 1));
     }
 
     private void runScenario5VerifyHoldAndRemove(ServerLevel level) {
         CargoStationBlockEntity st = (CargoStationBlockEntity) level.getBlockEntity(s5StationPos);
         qa.check("s5.chunk_loader_active", st.isChunkLoaderActive(),
-                "active=" + st.isChunkLoaderActive() + ", eu=" + st.getStoredEu()
+                "active=" + st.isChunkLoaderActive() + ", fe=" + st.getStoredFe()
                         + ", held=" + LogisticsChunkTickets.heldChunkCount(level));
         qa.checkEquals("s5.held_chunk_count_9", 9, LogisticsChunkTickets.heldChunkCount(level));
         ChunkPos center = new ChunkPos(s5StationPos);
@@ -1514,7 +1513,7 @@ final class TreraQaRunner {
             }
         }
         qa.checkEquals("s5.all_9_chunks_in_3x3_held", 9, heldIn3x3);
-        qa.checkClose("s5.standby_drain_2eu_per_tick", 80.0, st.getStoredEu(), 1e-6);
+        qa.checkClose("s5.standby_drain_2eu_per_tick", 320L, st.getStoredFe(), 1e-6);
 
         // Remove upgrade -> must release all 9 tickets on next tick
         st.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START, ItemStack.EMPTY);
@@ -1525,8 +1524,8 @@ final class TreraQaRunner {
         qa.check("s5.released_on_upgrade_removal", !st.isChunkLoaderActive(), "active=" + st.isChunkLoaderActive());
         qa.checkEquals("s5.held_count_zero_after_removal", 0, LogisticsChunkTickets.heldChunkCount(level));
 
-        // Re-insert upgrade with only 6.0 EU (enough for exactly 3 ticks, then releases on tick 4!)
-        st.setStoredEu(6.0);
+        // Re-insert upgrade with only 6.0 FE (enough for exactly 3 ticks, then releases on tick 4!)
+        FeFixture.set(st, 24L);
         st.setItem(CargoStationBlockEntity.SLOT_UPGRADE_START, TreraQaHelpers.itemStack("trera:chunk_loading_upgrade", 1));
     }
 
@@ -1548,14 +1547,14 @@ final class TreraQaRunner {
 
         portA.setTargetPos(s6PortBPos);
         portA.setAutoReturn(false);
-        portA.setStoredEu(10000.0);
+        FeFixture.set(portA, 40000L);
         for (int i = 0; i < 5; i++) {
             portA.setItem(i, new ItemStack(Items.IRON_INGOT, 16));
         }
 
         portB.setTargetPos(s6PortAPos);
         portB.setAutoReturn(false);
-        portB.setStoredEu(10000.0);
+        FeFixture.set(portB, 40000L);
         for (int i = 0; i < 5; i++) {
             portB.setItem(i, new ItemStack(Items.GOLD_INGOT, 16));
         }
@@ -1571,14 +1570,14 @@ final class TreraQaRunner {
         CargoStationBlockEntity dB = TreraQaHelpers.placeCargoStation(level, s6DroneBPos, "S6-ColDroneB");
         dA.setTargetPos(s6DroneBPos);
         dA.setAutoReturn(false);
-        dA.setStoredEu(10000.0);
+        FeFixture.set(dA, 40000L);
         dA.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         dA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
         dA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START + 1, TreraQaHelpers.itemStack("trera:transport_drone", 1));
 
         dB.setTargetPos(s6DroneAPos);
         dB.setAutoReturn(false);
-        dB.setStoredEu(10000.0);
+        FeFixture.set(dB, 40000L);
         dB.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         dB.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
         dB.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START + 1, TreraQaHelpers.itemStack("trera:transport_drone", 1));
@@ -1816,7 +1815,7 @@ final class TreraQaRunner {
         legacyPortItems.set(31, TreraQaHelpers.itemStack("trera:chunk_loading_upgrade", 1));
         CompoundTag legacyPortTag = new CompoundTag();
         ContainerHelper.saveAllItems(legacyPortTag, legacyPortItems);
-        legacyPortTag.putDouble("StoredEu", 4200.0);
+        legacyPortTag.putLong("fe", 16800L);
         legacyPortTag.putString("StationName", "Legacy Port");
 
         SmartPortBlockEntity migratedPort = new SmartPortBlockEntity(
@@ -1855,7 +1854,7 @@ final class TreraQaRunner {
         legacyStationItems.set(29, TreraQaHelpers.itemStack("mhera:energy_storage_upgrade", 1));
         CompoundTag legacyStationTag = new CompoundTag();
         ContainerHelper.saveAllItems(legacyStationTag, legacyStationItems);
-        legacyStationTag.putDouble("StoredEu", 5500.0);
+        legacyStationTag.putLong("fe", 22000L);
         legacyStationTag.putString("StationName", "Legacy Station");
 
         CargoStationBlockEntity migratedStation = new CargoStationBlockEntity(
@@ -1929,7 +1928,7 @@ final class TreraQaRunner {
         upgSt.setItem(CargoStationBlockEntity.SLOT_STORAGE_START, new ItemStack(Items.COPPER_INGOT, 24));
         upgSt.setTargetPos(s8UpgDummyTargetPos);
         upgSt.setAutoReturn(false);
-        upgSt.setStoredEu(5000.0);
+        FeFixture.set(upgSt, 20000L);
         upgSt.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         upgSt.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
         qa.check("s8.vehicle_storage_isolation_dispatched", upgSt.tryDispatch(level, true), "status=" + upgSt.getStatusKey());
@@ -1959,7 +1958,7 @@ final class TreraQaRunner {
         TreraQaHelpers.placeCargoStation(level, s8DroneTargetPos, "S8-ItemsFirstDroneB");
         dOrig.setTargetPos(s8DroneTargetPos);
         dOrig.setAutoReturn(false);
-        dOrig.setStoredEu(5000.0);
+        FeFixture.set(dOrig, 20000L);
         dOrig.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         dOrig.setItem(CargoStationBlockEntity.SLOT_OUTBOUND_START, new ItemStack(Items.IRON_INGOT, 32));
         dOrig.setItem(CargoStationBlockEntity.SLOT_OUTBOUND_START + 1, new ItemStack(Items.GOLD_INGOT, 16));
@@ -1971,7 +1970,7 @@ final class TreraQaRunner {
         TreraQaHelpers.placeSmartPort(level, s8BoatWaterTargetPos, Direction.WEST, "S8-ItemsFirstBoatWaterB");
         bOrig.setTargetPos(s8BoatWaterTargetPos);
         bOrig.setAutoReturn(false);
-        bOrig.setStoredEu(10000.0);
+        FeFixture.set(bOrig, 40000L);
         bOrig.setItem(SmartPortBlockEntity.SLOT_OUTBOUND_START, new ItemStack(Items.COPPER_INGOT, 40));
         bOrig.setItem(SmartPortBlockEntity.SLOT_OUTBOUND_START + 1, new ItemStack(Items.COAL, 24));
         level.setBlock(s8BoatWaterRedstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
@@ -1982,7 +1981,7 @@ final class TreraQaRunner {
         TreraQaHelpers.placeSmartPort(level, s8BoatDockTargetPos, Direction.WEST, "S8-ItemsFirstBoatDockB");
         bDockOrig.setTargetPos(s8BoatDockTargetPos);
         bDockOrig.setAutoReturn(false);
-        bDockOrig.setStoredEu(10000.0);
+        FeFixture.set(bDockOrig, 40000L);
         bDockOrig.setItem(SmartPortBlockEntity.SLOT_OUTBOUND_START, new ItemStack(Items.DIAMOND, 18));
         level.setBlock(s8BoatDockRedstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
     }
@@ -2089,7 +2088,7 @@ final class TreraQaRunner {
         player.getInventory().clearContent();
         qa.check("s9.fake_player_not_creative", !player.isCreative(), "creative=" + player.isCreative());
 
-        // 1. Block Interfaces, Item Max Stack & #mhera:cable_connectable Visual Connection + Real Machinera EU
+        // 1. Block Interfaces, Item Max Stack & #mhera:cable_connectable Visual Connection + Real Machinera FE
         Block commBlock = TreraQaHelpers.requireBlock(LogisticsConstants.COMM_BASE_STATION_ID);
         Item termItem = TreraQaHelpers.requireItem(LogisticsConstants.OPERATION_TERMINAL_ID);
         qa.check("s9.comm_block_interfaces",
@@ -2119,29 +2118,15 @@ final class TreraQaRunner {
                 TreraQaHelpers.insertItemIntoBlock(level, s9GenPos, new ItemStack(Items.COAL, 12)),
                 "inserted 12 coal");
 
-        // 2. Comm Base Station Dual EU (WorldPowerPort) + FE (ForgeCapabilities.ENERGY) Verification
+        // 2. Comm Base Station Dual FE (WorldPowerPort) + FE (ForgeCapabilities.ENERGY) Verification
         level.setBlock(s9CommMainPos, commBlock.defaultBlockState(), Block.UPDATE_ALL);
         CommBaseStationBlockEntity commMain = (CommBaseStationBlockEntity) level.getBlockEntity(s9CommMainPos);
         qa.check("s9.comm_be_present", commMain != null, "be=" + commMain);
-        qa.checkClose("s9.comm_packet_limit_32", 32.0, commMain.packetLimit(), 1e-6);
-        qa.checkClose("s9.comm_max_capacity_4000", 4000.0, commMain.maxCapacityEu(), 1e-6);
-        qa.checkEquals("s9.comm_sink_all_6_faces", 6, commMain.energyPorts().inputs().size());
-        qa.check("s9.comm_outputs_empty", commMain.energyPorts().outputs().isEmpty(), "outputs empty");
-
-        // Direct WorldPowerPort receive() + EuBuffer.bufferedEu()
-        commMain.setStoredEu(0.0);
-        double euAcc = commMain.receive(50.0);
-        qa.checkClose("s9.comm_world_power_port_receive", 50.0, euAcc, 1e-6);
-        qa.checkClose("s9.comm_buffered_eu_stored", 50.0, commMain.bufferedEu().stored(), 1e-6);
-        qa.checkClose("s9.comm_buffered_eu_capacity", 4000.0, commMain.bufferedEu().capacity(), 1e-6);
-        commMain.setStoredEu(3990.0);
-        qa.checkClose("s9.comm_eu_cap_partial_10", 10.0, commMain.receive(100.0), 1e-6);
-        qa.checkClose("s9.comm_eu_cap_full_0", 0.0, commMain.receive(32.0), 1e-6);
-        qa.checkClose("s9.comm_eu_capped_4000", 4000.0, commMain.getStoredEu(), 1e-6);
-
-        // FE capability across all 6 faces + null (LV 128 FE/t, 16,000 FE cap, 1 EU = 4 FE)
-        commMain.setStoredEu(0.0);
-        for (Direction side : new Direction[]{null, Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+        qa.checkClose("s9.comm_capacity_16000", 16000, commMain.maxCapacityFe(), 1e-6);
+        qa.check("s9.comm_null_face_read_only",
+                commMain.getCapability(ForgeCapabilities.ENERGY, null).resolve()
+                        .map(storage -> storage.receiveEnergy(1, false) == 0).orElse(true), "null face");
+        for (Direction side : Direction.values()) {
             IEnergyStorage feCap = commMain.getCapability(ForgeCapabilities.ENERGY, side).orElse(null);
             qa.check("s9.comm_fe_cap_present_" + side,
                     feCap != null && feCap.canReceive() && !feCap.canExtract() && feCap.getMaxEnergyStored() == 16000,
@@ -2150,42 +2135,37 @@ final class TreraQaRunner {
         IEnergyStorage feBlock = commMain.getCapability(ForgeCapabilities.ENERGY, Direction.UP)
                 .orElseThrow(IllegalStateException::new);
         qa.checkEquals("s9.comm_fe_simulate_clamped_128", 128, feBlock.receiveEnergy(500, true));
-        qa.checkClose("s9.comm_fe_simulate_leaves_eu_0", 0.0, commMain.getStoredEu(), 1e-6);
+        qa.checkClose("s9.comm_fe_simulate_leaves_eu_0", 0L, commMain.getStoredFe(), 1e-6);
         qa.checkEquals("s9.comm_fe_commit_clamped_128", 128, feBlock.receiveEnergy(500, false));
-        qa.checkClose("s9.comm_fe_128_equals_32eu", 32.0, commMain.getStoredEu(), 1e-6);
-        qa.checkEquals("s9.comm_fe_commit_100", 100, feBlock.receiveEnergy(100, false));
-        qa.checkClose("s9.comm_fe_total_57eu", 57.0, commMain.getStoredEu(), 1e-6);
+        qa.checkEquals("s9.comm_balance_128", 128L, commMain.getStoredFe());
+        IEnergyStorage secondSide = commMain.getCapability(ForgeCapabilities.ENERGY, Direction.DOWN)
+                .orElseThrow(IllegalStateException::new);
+        qa.checkEquals("s9.comm_second_side_shared_budget", 0, secondSide.receiveEnergy(100, false));
         qa.checkEquals("s9.comm_fe_extract_always_0", 0, feBlock.extractEnergy(128, false));
-        commMain.setStoredEu(3995.0);
-        qa.checkEquals("s9.comm_fe_cap_edge_20", 20, feBlock.receiveEnergy(128, false));
-        qa.checkEquals("s9.comm_fe_cap_full_0", 0, feBlock.receiveEnergy(128, false));
-        qa.checkEquals("s9.comm_fe_stored_16000", 16000, feBlock.getEnergyStored());
+        qa.checkEquals("s9.comm_shared_view", 128, secondSide.getEnergyStored());
+        level.removeBlock(s9CommMainPos, false);
+        qa.checkEquals("s9.removed_stale_port", 0, feBlock.receiveEnergy(128, true));
+        level.setBlock(s9CommMainPos, commBlock.defaultBlockState(), Block.UPDATE_ALL);
+        commMain = (CommBaseStationBlockEntity) level.getBlockEntity(s9CommMainPos);
+        FeFixture.set(commMain, 15_980);
+        IEnergyStorage fresh = commMain.getCapability(ForgeCapabilities.ENERGY, Direction.WEST)
+                .orElseThrow(IllegalStateException::new);
+        qa.checkEquals("s9.comm_fe_cap_edge_20", 20, fresh.receiveEnergy(128, false));
+        qa.checkEquals("s9.comm_fe_cap_full_0", 0, fresh.receiveEnergy(128, false));
+        qa.checkEquals("s9.comm_fe_stored_16000", 16000, fresh.getEnergyStored());
 
-        // 3. Standby Drain Station Setup (6.0 EU -> ticks 1..3 online/ACTIVE, tick 4 offline/!ACTIVE)
+        // 3. Standby Drain Station Setup (6.0 FE -> ticks 1..3 online/ACTIVE, tick 4 offline/!ACTIVE)
         level.setBlock(s9CommDrainPos, commBlock.defaultBlockState(), Block.UPDATE_ALL);
         CommBaseStationBlockEntity commDrain = (CommBaseStationBlockEntity) level.getBlockEntity(s9CommDrainPos);
-        commDrain.setStoredEu(6.0);
+        FeFixture.set(commDrain, 24L);
 
-        // 4. Operation Terminal Dual EU (EuItems.registerAdapter -> ForgeGear) + FE (ForgeCapabilities.ENERGY) + Binding
-        ItemStack termEu = new ItemStack(termItem);
-        qa.check("s9.terminal_forge_gear_reject_tier0", !ForgeGear.acceptsCharge(termEu, 0), "tier0");
-        qa.check("s9.terminal_forge_gear_accept_tier1_2_4",
-                ForgeGear.acceptsCharge(termEu, 1)
-                        && ForgeGear.acceptsCharge(termEu, 2)
-                        && ForgeGear.acceptsCharge(termEu, 4),
-                "tiers 1/2/4 accepted");
-        qa.checkClose("s9.terminal_forge_gear_capacity_10000", 10000.0, ForgeGear.capacity(termEu), 1e-6);
-        qa.checkClose("s9.terminal_forge_gear_initial_0", 0.0, ForgeGear.stored(termEu), 1e-6);
-        qa.checkClose("s9.terminal_forge_gear_charge_tier0_0", 0.0, ForgeGear.charge(termEu, 50.0, 0), 1e-6);
-        qa.checkClose("s9.terminal_forge_gear_charge_clamp_32", 32.0, ForgeGear.charge(termEu, 100.0, 1), 1e-6);
-        qa.checkClose("s9.terminal_forge_gear_stored_32", 32.0, ForgeGear.stored(termEu), 1e-6);
-        qa.checkClose("s9.terminal_forge_gear_charge_partial_20", 20.0, ForgeGear.charge(termEu, 20.0, 2), 1e-6);
-        qa.checkClose("s9.terminal_forge_gear_stored_52", 52.0, ForgeGear.stored(termEu), 1e-6);
-        OperationTerminalItem.setStoredEu(termEu, 9990.0);
-        qa.checkClose("s9.terminal_forge_gear_cap_edge_10", 10.0, ForgeGear.charge(termEu, 32.0, 1), 1e-6);
-        qa.checkClose("s9.terminal_forge_gear_cap_10000", 10000.0, ForgeGear.stored(termEu), 1e-6);
-        qa.check("s9.terminal_forge_gear_charge_complete", ForgeGear.chargeComplete(termEu, 1), "chargeComplete");
-        qa.checkClose("s9.terminal_forge_gear_full_0", 0.0, ForgeGear.charge(termEu, 32.0, 1), 1e-6);
+        // Native charging accepts individual FE, without any voltage eligibility check.
+        ItemStack single = new ItemStack(termItem);
+        IEnergyStorage singleInput = single.getCapability(ForgeCapabilities.ENERGY)
+                .orElseThrow(IllegalStateException::new);
+        qa.checkEquals("s9.terminal_accepts_one_fe", 1, singleInput.receiveEnergy(1, false));
+        qa.checkEquals("s9.terminal_stores_one_fe", 1, OperationTerminalItem.getStoredFe(single));
+        qa.checkEquals("s9.terminal_never_discharges", 0, singleInput.extractEnergy(1, false));
 
         ItemStack termFe = new ItemStack(termItem);
         IEnergyStorage feItem = termFe.getCapability(ForgeCapabilities.ENERGY).orElse(null);
@@ -2193,17 +2173,19 @@ final class TreraQaRunner {
                 feItem != null && feItem.canReceive() && !feItem.canExtract() && feItem.getMaxEnergyStored() == 40000,
                 "maxFe=" + (feItem != null ? feItem.getMaxEnergyStored() : -1));
         qa.checkEquals("s9.terminal_fe_sim_128", 128, feItem.receiveEnergy(500, true));
-        qa.checkClose("s9.terminal_fe_sim_eu_0", 0.0, OperationTerminalItem.getStoredEu(termFe), 1e-6);
+        qa.checkClose("s9.terminal_fe_sim_unchanged", 0L, OperationTerminalItem.getStoredFe(termFe), 1e-6);
         qa.checkEquals("s9.terminal_fe_commit_128", 128, feItem.receiveEnergy(500, false));
-        qa.checkClose("s9.terminal_fe_128_equals_32eu", 32.0, OperationTerminalItem.getStoredEu(termFe), 1e-6);
-        qa.checkEquals("s9.terminal_fe_commit_24", 24, feItem.receiveEnergy(24, false));
-        qa.checkClose("s9.terminal_fe_total_38eu", 38.0, OperationTerminalItem.getStoredEu(termFe), 1e-6);
+        qa.checkClose("s9.terminal_fe_128", 128L, OperationTerminalItem.getStoredFe(termFe), 1e-6);
+        qa.checkEquals("s9.terminal_fe_tick_exhausted", 0, feItem.receiveEnergy(24, false));
+        qa.checkClose("s9.terminal_fe_total_128", 128L, OperationTerminalItem.getStoredFe(termFe), 1e-6);
         qa.checkEquals("s9.terminal_fe_extract_0", 0, feItem.extractEnergy(128, false));
-        OperationTerminalItem.setStoredEu(termFe, 9995.0);
+        termFe = new ItemStack(termItem);
+        feItem = termFe.getCapability(ForgeCapabilities.ENERGY).orElseThrow(IllegalStateException::new);
+        OperationTerminalItem.setStoredFe(termFe, 39980L);
         qa.checkEquals("s9.terminal_fe_cap_edge_20", 20, feItem.receiveEnergy(128, false));
         qa.checkEquals("s9.terminal_fe_cap_full_0", 0, feItem.receiveEnergy(128, false));
         qa.checkEquals("s9.terminal_fe_stored_40000", 40000, feItem.getEnergyStored());
-        qa.checkClose("s9.terminal_fe_eu_10000", 10000.0, OperationTerminalItem.getStoredEu(termFe), 1e-6);
+        qa.checkClose("s9.terminal_fe_full", 40000L, OperationTerminalItem.getStoredFe(termFe), 1e-6);
 
         // Binding, duplicate-bind rejection, unbinding & interactWithCommStation (normal=bind, sneak=unbind)
         ItemStack termBind = new ItemStack(termItem);
@@ -2237,10 +2219,10 @@ final class TreraQaRunner {
             qa.check("s9.comm_drain_tick1_4eu_active",
                     stageTicks == 1
                             && commDrain != null
-                            && Math.abs(commDrain.getStoredEu() - 4.0) < 1e-6
+                            && Math.abs(commDrain.getStoredFe() - 16L) < 1e-6
                             && commDrain.isOnline()
                             && st.getValue(CommBaseStationBlock.ACTIVE),
-                    "tick=" + stageTicks + ", eu=" + (commDrain != null ? commDrain.getStoredEu() : -1)
+                    "tick=" + stageTicks + ", fe=" + (commDrain != null ? commDrain.getStoredFe() : -1)
                             + ", active=" + st.getValue(CommBaseStationBlock.ACTIVE));
             s9DrainTick1Checked = true;
         }
@@ -2249,10 +2231,10 @@ final class TreraQaRunner {
             qa.check("s9.comm_drain_tick3_0eu_still_active",
                     stageTicks == 3
                             && commDrain != null
-                            && Math.abs(commDrain.getStoredEu()) < 1e-6
+                            && Math.abs(commDrain.getStoredFe()) < 1e-6
                             && commDrain.isOnline()
                             && st.getValue(CommBaseStationBlock.ACTIVE),
-                    "tick=" + stageTicks + ", eu=" + (commDrain != null ? commDrain.getStoredEu() : -1)
+                    "tick=" + stageTicks + ", fe=" + (commDrain != null ? commDrain.getStoredFe() : -1)
                             + ", active=" + st.getValue(CommBaseStationBlock.ACTIVE));
             s9DrainTick3Checked = true;
         }
@@ -2261,7 +2243,7 @@ final class TreraQaRunner {
             qa.check("s9.comm_drain_tick4_offline_inactive",
                     stageTicks == 4
                             && commDrain != null
-                            && Math.abs(commDrain.getStoredEu()) < 1e-6
+                            && Math.abs(commDrain.getStoredFe()) < 1e-6
                             && !commDrain.isOnline()
                             && !st.getValue(CommBaseStationBlock.ACTIVE),
                     "tick=" + stageTicks + ", online=" + (commDrain != null && commDrain.isOnline())
@@ -2277,12 +2259,12 @@ final class TreraQaRunner {
         BlockState commEuState = level.getBlockState(s9CommEuPos);
         qa.check("s9.comm_received_real_mhera_eu",
                 commEu != null
-                        && commEu.getStoredEu() > 50.0
+                        && commEu.getStoredFe() > 200L
                         && commEu.isOnline()
                         && commEuState.getValue(CommBaseStationBlock.ACTIVE),
-                "commEu=" + (commEu != null ? commEu.getStoredEu() : -1)
+                "commEu=" + (commEu != null ? commEu.getStoredFe() : -1)
                         + ", active=" + commEuState.getValue(CommBaseStationBlock.ACTIVE));
-        qa.metric("s9.comm_eu_after_50t", commEu.getStoredEu());
+        qa.metric("s9.comm_eu_after_50t", commEu.getStoredFe());
 
         runScenario9AdjacencyRemoteAndDispatch(level);
         advance(Stage.S9_WAIT_REMOTE_DRONE_ARRIVAL);
@@ -2326,8 +2308,8 @@ final class TreraQaRunner {
         OperationTerminalItem.bind(terminal, dim, s9CommSecondPos);
         String terminalId = OperationTerminalItem.getOrCreateTerminalId(terminal);
 
-        commMain.setStoredEu(0.0); // UNPOWERED
-        commSecond.setStoredEu(2000.0); // ONLINE
+        FeFixture.set(commMain, 0L); // UNPOWERED
+        FeFixture.set(commSecond, 8000L); // ONLINE
         List<TerminalTargetEntry> resolvedPrefOnline = TerminalSessionService.resolveTargets(player, terminal);
         long portRowsPref = resolvedPrefOnline.stream()
                 .filter(e -> e.hasStation() && e.stationPos().equals(TreraCoords.toCore(s9PortAdjPos)))
@@ -2336,7 +2318,7 @@ final class TreraQaRunner {
                 .filter(e -> e.hasStation() && e.stationPos().equals(TreraCoords.toCore(s9PortAdjPos)))
                 .findFirst().orElse(null);
 
-        commMain.setStoredEu(2000.0); // Both ONLINE -> tie keeps earliest binding (s9CommMainPos)
+        FeFixture.set(commMain, 8000L); // Both ONLINE -> tie keeps earliest binding (s9CommMainPos)
         List<TerminalTargetEntry> resolvedBothOnline = TerminalSessionService.resolveTargets(player, terminal);
         TerminalTargetEntry portTie = resolvedBothOnline.stream()
                 .filter(e -> e.hasStation() && e.stationPos().equals(TreraCoords.toCore(s9PortAdjPos)))
@@ -2401,8 +2383,8 @@ final class TreraQaRunner {
         verifyScenario9ReadOnlyMenu("cargo_station", remoteCargoMenu, CargoStationMenu.MACHINE_SLOTS,
                 cargoOrigin, Items.GOLD_INGOT, 8, Items.LAPIS_LAZULI, 10, player);
 
-        // 4. Remote Config at 0 EU + 100 EU Dispatch Energy Deduction via C2SStationActionPacket.handleDispatch
-        OperationTerminalItem.setStoredEu(player.getInventory().getItem(0), 0.0);
+        // 4. Remote Config at 0 FE + 100 FE Dispatch Energy Deduction via C2SStationActionPacket.handleDispatch
+        OperationTerminalItem.setStoredFe(player.getInventory().getItem(0), 0L);
         cargoOrigin.setStationName("S9-RemoteRenamed");
         cargoOrigin.toggleAutoReturn();
         cargoOrigin.toggleAutoReturn();
@@ -2411,46 +2393,46 @@ final class TreraQaRunner {
         qa.check("s9.remote_config_allowed_at_0eu",
                 remoteCargoMenu.stillValid(player)
                         && "S9-RemoteRenamed".equals(cargoOrigin.getStationName())
-                        && Math.abs(OperationTerminalItem.getStoredEu(player.getInventory().getItem(0))) < 1e-6,
+                        && Math.abs(OperationTerminalItem.getStoredFe(player.getInventory().getItem(0))) < 1e-6,
                 "name=" + cargoOrigin.getStationName());
 
-        cargoOrigin.setStoredEu(5000.0);
+        FeFixture.set(cargoOrigin, 20000L);
         cargoOrigin.setAutoReturn(false);
-        cargoOrigin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        cargoOrigin.setEnergyPriority(EnergyPriority.FE_FIRST);
         cargoOrigin.setTargetPos(s9CargoTargetPos);
 
-        // Case A: 50 EU (< 100 EU) -> rejected with TERMINAL_INSUFFICIENT_ENERGY, 0 deducted, no launch!
-        OperationTerminalItem.setStoredEu(player.getInventory().getItem(0), 50.0);
+        // Case A: 50 FE (< 100 FE) -> rejected with TERMINAL_INSUFFICIENT_ENERGY, 0 deducted, no launch!
+        OperationTerminalItem.setStoredFe(player.getInventory().getItem(0), 200L);
         invokeRemoteDispatch1192(level, player, cargoOrigin, remoteCargoMenu);
         qa.check("s9.remote_dispatch_blocked_under_100eu",
                 findLatestTransitFrom(level, s9CargoOriginAdjPos, VehicleKind.STANDARD_DRONE) == null
                         && cargoOrigin.findReadyDroneBay() >= 0
                         && DispatchFailure.TERMINAL_INSUFFICIENT_ENERGY.translationKey().equals(cargoOrigin.getStatusKey())
-                        && Math.abs(OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)) - 50.0) < 1e-6,
+                        && Math.abs(OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)) - 200L) < 1e-6,
                 "status=" + cargoOrigin.getStatusKey()
-                        + ", termEu=" + OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)));
+                        + ", termEu=" + OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)));
 
-        // Case B: 1,000 EU + failing dispatch (no target) -> 0 EU deducted!
-        OperationTerminalItem.setStoredEu(player.getInventory().getItem(0), 1000.0);
+        // Case B: 1,000 FE + failing dispatch (no target) -> 0 FE deducted!
+        OperationTerminalItem.setStoredFe(player.getInventory().getItem(0), 4000L);
         cargoOrigin.setTargetPos(null);
         invokeRemoteDispatch1192(level, player, cargoOrigin, remoteCargoMenu);
         qa.check("s9.remote_dispatch_failure_deducts_0eu",
                 findLatestTransitFrom(level, s9CargoOriginAdjPos, VehicleKind.STANDARD_DRONE) == null
                         && cargoOrigin.findReadyDroneBay() >= 0
                         && DispatchFailure.NO_TARGET.translationKey().equals(cargoOrigin.getStatusKey())
-                        && Math.abs(OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)) - 1000.0) < 1e-6,
+                        && Math.abs(OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)) - 4000L) < 1e-6,
                 "status=" + cargoOrigin.getStatusKey()
-                        + ", termEu=" + OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)));
+                        + ", termEu=" + OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)));
 
-        // Case C: 1,000 EU + valid dispatch -> SUCCEEDS and drops terminal EU to EXACTLY 900 EU!
+        // Case C: 1,000 FE + valid dispatch -> SUCCEEDS and drops terminal FE to EXACTLY 900 FE!
         cargoOrigin.setTargetPos(s9CargoTargetPos);
         invokeRemoteDispatch1192(level, player, cargoOrigin, remoteCargoMenu);
         TransitRecord launched = findLatestTransitFrom(level, s9CargoOriginAdjPos, VehicleKind.STANDARD_DRONE);
         qa.check("s9.remote_dispatch_success_deducts_100eu",
                 launched != null
                         && cargoOrigin.findReadyDroneBay() < 0
-                        && Math.abs(OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)) - 900.0) < 1e-6,
-                "transit=" + launched + ", termEu=" + OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)));
+                        && Math.abs(OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)) - 3600L) < 1e-6,
+                "transit=" + launched + ", termEu=" + OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)));
         s9RemoteDroneTransitId = launched.id();
 
         // 5. Live Disconnect Protection
@@ -2464,12 +2446,12 @@ final class TreraQaRunner {
         qa.check("s9.disconnect_removing_terminal", validBeforeDrop && invalidAfterDrop,
                 "before=" + validBeforeDrop + ", invalidAfter=" + invalidAfterDrop);
 
-        // 5b: Draining Comm Base Station EU to 0 -> immediately stillValid == false
+        // 5b: Draining Comm Base Station FE to 0 -> immediately stillValid == false
         SmartPortMenu liveMenu2 = new SmartPortMenu(404, player.getInventory(), smartPort, s9CommMainPos, terminalId);
         boolean validBeforeDrain = liveMenu2.stillValid(player);
-        commMain.setStoredEu(0.0);
+        FeFixture.set(commMain, 0L);
         boolean invalidAfterDrain = !liveMenu2.stillValid(player);
-        commMain.setStoredEu(2000.0);
+        FeFixture.set(commMain, 8000L);
         qa.check("s9.disconnect_draining_comm_eu", validBeforeDrain && invalidAfterDrain,
                 "before=" + validBeforeDrain + ", invalidAfter=" + invalidAfterDrain);
 
@@ -2614,7 +2596,7 @@ final class TreraQaRunner {
 
         portA.setTargetPos(s7PortBPos);
         portA.setAutoReturn(false);
-        portA.setStoredEu(10000.0);
+        FeFixture.set(portA, 40000L);
         List<ItemStack> boatCargo = TreraQaHelpers.distinctStacks(10, 32); // 320 items
         for (int i = 0; i < boatCargo.size(); i++) {
             portA.setItem(i, boatCargo.get(i));
@@ -2624,11 +2606,11 @@ final class TreraQaRunner {
         CargoStationBlockEntity stA = TreraQaHelpers.placeCargoStation(level, s7StationAPos, "S7-PersistStA");
         CargoStationBlockEntity stB = TreraQaHelpers.placeCargoStation(level, s7StationBPos, "S7-PersistStB");
         level.setBlock(s7StationBChestPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
-        stB.setStoredEu(5000.0); // enough to pay Heavy Drone return leg (1600 EU) after reload!
+        FeFixture.set(stB, 20000L); // enough to pay Heavy Drone return leg (1600 FE) after reload!
 
         stA.setTargetPos(s7StationBPos);
         stA.setAutoReturn(true);
-        stA.setStoredEu(10000.0);
+        FeFixture.set(stA, 40000L);
         stA.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
         stA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:heavy_transport_drone", 1));
         List<ItemStack> droneCargo = TreraQaHelpers.distinctStacksOffset(12, 8, 32); // 256 items
@@ -2661,13 +2643,13 @@ final class TreraQaRunner {
                 commBlock.defaultBlockState().setValue(CommBaseStationBlock.ACTIVE, true),
                 Block.UPDATE_ALL);
         CommBaseStationBlockEntity persistComm = (CommBaseStationBlockEntity) level.getBlockEntity(s7CommStationPos);
-        persistComm.setStoredEu(S7_EXPECTED_COMM_EU);
+        FeFixture.set(persistComm, S7_EXPECTED_COMM_FE);
 
         level.setBlock(s7TerminalChestPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
         ChestBlockEntity termChest = (ChestBlockEntity) level.getBlockEntity(s7TerminalChestPos);
         String dim = level.dimension().location().toString();
         ItemStack persistTerm = TreraQaHelpers.itemStack(LogisticsConstants.OPERATION_TERMINAL_ID, 1);
-        OperationTerminalItem.setStoredEu(persistTerm, S7_EXPECTED_TERMINAL_EU);
+        OperationTerminalItem.setStoredFe(persistTerm, S7_EXPECTED_TERMINAL_FE);
         OperationTerminalItem.bind(persistTerm, dim, s7CommStationPos);
         OperationTerminalItem.bind(persistTerm, dim, s7PortAPos);
         String savedTermId = OperationTerminalItem.getOrCreateTerminalId(persistTerm);
@@ -2681,9 +2663,9 @@ final class TreraQaRunner {
         extra.put("persist.drone.expectedItems", Integer.toString(s7ExpectedDroneItems));
         extra.put("persist.boat.savedX", Double.toString(boatOpt.get().currentPos().x()));
         extra.put("persist.drone.savedX", Double.toString(droneOpt.get().currentPos().x()));
-        extra.put("persist.comm.eu", Double.toString(S7_EXPECTED_COMM_EU));
+        extra.put("persist.comm.fe", Double.toString(S7_EXPECTED_COMM_FE));
         extra.put("persist.terminal.id", savedTermId);
-        extra.put("persist.terminal.eu", Double.toString(S7_EXPECTED_TERMINAL_EU));
+        extra.put("persist.terminal.fe", Double.toString(S7_EXPECTED_TERMINAL_FE));
 
         // Force flush world + SavedData cleanly before halting!
         data.setDirty();
@@ -2707,9 +2689,9 @@ final class TreraQaRunner {
         s7DroneTransitId = UUID.fromString(prev.getProperty("persist.drone.id"));
         s7ExpectedBoatItems = Integer.parseInt(prev.getProperty("persist.boat.expectedItems"));
         s7ExpectedDroneItems = Integer.parseInt(prev.getProperty("persist.drone.expectedItems"));
-        double savedCommEu = Double.parseDouble(prev.getProperty("persist.comm.eu"));
+        double savedCommEu = Double.parseDouble(prev.getProperty("persist.comm.fe"));
         String savedTermId = prev.getProperty("persist.terminal.id");
-        double savedTermEu = Double.parseDouble(prev.getProperty("persist.terminal.eu"));
+        double savedTermEu = Double.parseDouble(prev.getProperty("persist.terminal.fe"));
 
         LogisticsSavedData data = LogisticsLevelManager.data(level);
         StationRegistry reg = data.stationRegistry();
@@ -2734,15 +2716,15 @@ final class TreraQaRunner {
         qa.checkEquals("s7.read_boat_cargo_intact_after_restart", s7ExpectedBoatItems, boatCargoCount);
         qa.checkEquals("s7.read_drone_cargo_intact_after_restart", s7ExpectedDroneItems, droneCargoCount);
 
-        // Verify Comm Base Station EU + Operation Terminal ID/EU/bindings survived cold restart!
+        // Verify Comm Base Station FE + Operation Terminal ID/FE/bindings survived cold restart!
         CommBaseStationBlockEntity reloadedComm = (CommBaseStationBlockEntity) level.getBlockEntity(s7CommStationPos);
         qa.check("s7.read_comm_base_station_eu_survived_cold_restart",
                 reloadedComm != null
-                        && reloadedComm.getStoredEu() <= savedCommEu + 1e-6
-                        && reloadedComm.getStoredEu() >= savedCommEu - 30.0
+                        && reloadedComm.getStoredFe() <= savedCommEu + 1e-6
+                        && reloadedComm.getStoredFe() >= savedCommEu - 120L
                         && reloadedComm.isOnline()
                         && level.getBlockState(s7CommStationPos).getValue(CommBaseStationBlock.ACTIVE),
-                "reloadedCommEu=" + (reloadedComm != null ? reloadedComm.getStoredEu() : -1)
+                "reloadedCommEu=" + (reloadedComm != null ? reloadedComm.getStoredFe() : -1)
                         + " (saved=" + savedCommEu + ")");
 
         ChestBlockEntity reloadedChest = (ChestBlockEntity) level.getBlockEntity(s7TerminalChestPos);
@@ -2753,12 +2735,12 @@ final class TreraQaRunner {
                 !reloadedTerm.isEmpty()
                         && reloadedTerm.getItem() instanceof OperationTerminalItem
                         && savedTermId.equals(OperationTerminalItem.getTerminalId(reloadedTerm))
-                        && Math.abs(OperationTerminalItem.getStoredEu(reloadedTerm) - savedTermEu) < 1e-6
+                        && Math.abs(OperationTerminalItem.getStoredFe(reloadedTerm) - savedTermEu) < 1e-6
                         && reloadedBindings.size() == 2
                         && OperationTerminalItem.isBoundTo(reloadedTerm, dim, s7CommStationPos)
                         && OperationTerminalItem.isBoundTo(reloadedTerm, dim, s7PortAPos),
                 "termId=" + OperationTerminalItem.getTerminalId(reloadedTerm)
-                        + ", eu=" + OperationTerminalItem.getStoredEu(reloadedTerm)
+                        + ", fe=" + OperationTerminalItem.getStoredFe(reloadedTerm)
                         + ", bindings=" + reloadedBindings.size());
     }
 
@@ -2787,16 +2769,16 @@ final class TreraQaRunner {
         qa.check("s7.read_heavy_drone_auto_returned_to_origin",
                 stA.findReadyDroneBay() >= 0 && stA.getBayDroneKind(stA.findReadyDroneBay()) == VehicleKind.HEAVY_DRONE,
                 "stA dockedMask=" + Integer.toBinaryString(stA.getDockedBayMask()));
-        qa.checkClose("s7.read_target_paid_heavy_return_1600eu", 3400.0, stB.getStoredEu(), 1e-6);
+        qa.checkClose("s7.read_target_paid_heavy_return_1600eu", 13600L, stB.getStoredFe(), 1e-6);
 
         CommBaseStationBlockEntity postComm = (CommBaseStationBlockEntity) level.getBlockEntity(s7CommStationPos);
         qa.check("s7.read_comm_base_station_ticks_after_restart",
                 postComm != null
-                        && postComm.getStoredEu() < S7_EXPECTED_COMM_EU
-                        && postComm.getStoredEu() > 2000.0
+                        && postComm.getStoredFe() < S7_EXPECTED_COMM_FE
+                        && postComm.getStoredFe() > 8000L
                         && postComm.isOnline()
                         && level.getBlockState(s7CommStationPos).getValue(CommBaseStationBlock.ACTIVE),
-                "postCommEu=" + (postComm != null ? postComm.getStoredEu() : -1));
+                "postCommEu=" + (postComm != null ? postComm.getStoredFe() : -1));
 
         qa.writePassedReport(READ_REPORT, Map.of());
         TreraQaMod.LOGGER.info("[trera-qa] Read phase COMPLETE ({} checks PASSED). Halting server...", qa.passedCount());

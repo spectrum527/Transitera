@@ -215,10 +215,10 @@ class TransiteraCatalogAndLayeringTest {
         assertTrue(quantum.canReach("minecraft:overworld", BlockPos3i.ZERO, "minecraft:the_nether", new BlockPos3i(500, 64, 500)));
         assertFalse(tier4.canReach("minecraft:overworld", BlockPos3i.ZERO, "minecraft:the_nether", BlockPos3i.ZERO));
 
-        // Distance 1500 is reachable by Tier IV (2048m): 1 extra band above 1024 -> base 7000 + 3500 = 10500 EU, 8 bats; * 0.80 discount = 8400 EU, 7 bats
+        // Distance 1500 is reachable by Tier IV (2048m): 1 extra band above 1024 -> base 28000 + 14000 = 42000 FE, 8 bats; * 0.80 discount = 33600 FE, 7 bats
         var tier4Calc = EnergyCostCalculator.droneCost(VehicleKind.STANDARD_DRONE, 1500, tier4);
         assertTrue(tier4Calc.isValid());
-        assertEquals(8_400.0, tier4Calc.cost().euCost(), 1e-6);
+        assertEquals(33_600.0, tier4Calc.cost().feCost(), 1e-6);
         assertEquals(7, tier4Calc.cost().batteryCost());
 
         // Out of range for Tier IV (2049m)
@@ -229,8 +229,8 @@ class TransiteraCatalogAndLayeringTest {
         // Unlimited Quantum chip reaches 2049m with 50% energy discount
         var quantumCalc = EnergyCostCalculator.droneCost(VehicleKind.STANDARD_DRONE, 2049, quantum);
         assertTrue(quantumCalc.isValid());
-        // 2049 -> 2 extra bands above 1024 -> base 7000 + 2*3500 = 14000 EU, 5 + 6 = 11 bats; * 0.50 = 7000 EU, 6 bats
-        assertEquals(7_000.0, quantumCalc.cost().euCost(), 1e-6);
+        // 2049 -> 2 extra bands above 1024 -> base 28000 + 2*14000 = 56000 FE, 5 + 6 = 11 bats; * 0.50 = 28000 FE, 6 bats
+        assertEquals(28_000.0, quantumCalc.cost().feCost(), 1e-6);
         assertEquals(6, quantumCalc.cost().batteryCost());
 
         // StationRegistry open RfChipSpec query finds targets beyond 1024m
@@ -249,8 +249,8 @@ class TransiteraCatalogAndLayeringTest {
     @Test
     void customLogisticsUpgradesIntegrateWithUpgradeSummaryAndLosslessEvaluator() {
         LogisticsUpgradeSpec quantumCore = LogisticsUpgradeSpec.builder("addon:quantum_core", "addon:quantum_core")
-                .transformerTiers(2)
-                .energyStorageBonusEu(25_000.0)
+                .ioUpgrades(2)
+                .energyStorageBonusFe(25_000.0)
                 .overclocker(16, 0.20)
                 .advancedEjector(true)
                 .chunkLoader(2, 4.5)
@@ -263,27 +263,27 @@ class TransiteraCatalogAndLayeringTest {
 
         UpgradeSummary summary = UpgradeSummary.fromItemIds(List.of("addon:quantum_core"));
         assertEquals(2, summary.transformerCount());
-        assertEquals(3, summary.inputTier()); // 1 + 2 = HV
-        assertEquals(512, summary.packetLimitEu());
+        assertEquals(2, summary.ioUpgrades());
+        assertEquals(2048, summary.inputFePerTick());
         assertTrue(summary.hasEjector());
         assertTrue(summary.hasAdvancedEjector());
         assertTrue(summary.hasChunkLoader());
 
-        // Lossless evaluator preserves exact 25,000 EU bonus, radius 2, and custom standby drain 4.5 EU/t
+        // Lossless evaluator preserves exact 25,000 FE bonus, radius 2, and custom standby drain 4.5 FE/t
         UpgradeSummary.EvaluatedUpgrades evaluated = UpgradeSummary.evaluate(Map.of("addon:quantum_core", 1));
-        assertEquals(39_400.0, evaluated.maxCapacityEu(), 1e-9);
-        assertEquals(3, evaluated.inputTier());
+        assertEquals(82_600.0, evaluated.maxCapacityFe(), 1e-9);
+        assertEquals(2, evaluated.ioUpgrades());
         assertEquals(20, evaluated.transferRatePerTick()); // 4 + 16
         assertEquals(1.20, evaluated.speedMultiplier(), 1e-9);
         assertEquals(2, evaluated.chunkLoaderRadius());
-        assertEquals(4.5, evaluated.chunkLoaderStandbyDrainEuPerTick(), 1e-9);
+        assertEquals(4.5, evaluated.chunkLoaderStandbyDrainFePerTick(), 1e-9);
         assertFalse(evaluated.shouldChunkLoad(4.0));
         assertTrue(evaluated.shouldChunkLoad(4.5));
 
         // Config override adjusts built-in chunk loader standby drain cleanly
-        TransiteraApi.applyConfig(LogisticsConfig.builder().chunkLoaderStandbyEuPerTick(5.0).build());
+        TransiteraApi.applyConfig(LogisticsConfig.builder().chunkLoaderStandbyFePerTick(5.0).build());
         UpgradeSummary builtinLoader = UpgradeSummary.fromItemIds(List.of(LogisticsConstants.UPGRADE_CHUNK_LOADING));
-        assertEquals(5.0, builtinLoader.chunkLoaderStandbyDrainEuPerTick(), 1e-9);
+        assertEquals(5.0, builtinLoader.chunkLoaderStandbyDrainFePerTick(), 1e-9);
         assertFalse(builtinLoader.shouldChunkLoad(4.9));
         assertTrue(builtinLoader.shouldChunkLoad(5.0));
     }
@@ -298,7 +298,7 @@ class TransiteraCatalogAndLayeringTest {
                 "addon:modpack_battery",
                 (item, tag) -> item.equals("addon:modpack_battery") && tag.equals("trera:single_use_batteries")));
 
-        // Custom dense cell worth 4 battery credits (6000 EU equivalent)
+        // Custom dense cell worth 4 battery credits (6000 FE equivalent)
         TransiteraApi.batteryFuels().register(BatteryFuelSpec.forItem("addon:lithium_cell", 4, 6_000.0));
         assertEquals(4, TransiteraApi.batteryFuels().batteryEquivalentOf("addon:lithium_cell", null));
         assertTrue(TransiteraApi.batteryFuels().isBatteryFuel("addon:lithium_cell", null));
@@ -324,26 +324,26 @@ class TransiteraCatalogAndLayeringTest {
 
         assertEquals(1.0, clamped.energyCostMultiplier(), 1e-9);
         assertEquals(LogisticsConfig.MIN_SPEED_MULTIPLIER, clamped.speedMultiplier(), 1e-9);
-        assertEquals(LogisticsConfig.MAX_STANDBY_EU_PER_TICK, clamped.chunkLoaderStandbyEuPerTick(), 1e-9);
-        assertEquals(LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK, clamped.commBaseStandbyEuPerTick(), 1e-9);
-        assertEquals(0.0, clamped.terminalDispatchCostEu(), 1e-9);
+        assertEquals(LogisticsConfig.MAX_STANDBY_FE_PER_TICK, clamped.chunkLoaderStandbyFePerTick(), 1e-9);
+        assertEquals(LogisticsConstants.COMM_BASE_STANDBY_FE_PER_TICK, clamped.commBaseStandbyFePerTick(), 1e-9);
+        assertEquals(0.0, clamped.terminalDispatchCostFe(), 1e-9);
         assertEquals(LogisticsConfig.MIN_WATER_PATHFIND_MAX_NODES, clamped.waterPathfindMaxNodes());
-        assertEquals(0.0, clamped.defaultBoatOneWayEu(), 1e-9);
+        assertEquals(0.0, clamped.defaultBoatOneWayFe(), 1e-9);
         assertEquals(0, clamped.defaultBoatOneWayBatteries());
-        assertEquals(LogisticsConstants.DRONE_BAND_1_EU, clamped.droneBand1Eu(), 1e-9);
+        assertEquals(LogisticsConstants.DRONE_BAND_1_FE, clamped.droneBand1Fe(), 1e-9);
         assertFalse(clamped.allowCustomFluidWaterways());
         assertFalse(clamped.enableMoneteraBridge());
 
         // Apply live tuned config and verify EnergyCostCalculator + EnergyUnits honor it
         TransiteraApi.applyConfig(LogisticsConfig.builder()
                 .energyCostMultiplier(0.5)
-                .terminalDispatchCostEu(250.0)
-                .defaultBoatOneWayEu(4_000.0)
+                .terminalDispatchCostFe(250.0)
+                .defaultBoatOneWayFe(4_000.0)
                 .defaultBoatOneWayBatteries(4)
                 .build());
 
         EnergyCost boatOneWay = EnergyCostCalculator.boatCost(false);
-        assertEquals(2_000.0, boatOneWay.euCost(), 1e-9); // 4000 * 0.5
+        assertEquals(2_000.0, boatOneWay.feCost(), 1e-9); // 4000 * 0.5
         assertEquals(2, boatOneWay.batteryCost());       // 4 * 0.5
 
         assertFalse(EnergyUnits.canAffordTerminalDispatch(200.0));

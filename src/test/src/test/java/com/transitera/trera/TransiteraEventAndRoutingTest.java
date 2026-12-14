@@ -117,7 +117,7 @@ class TransiteraEventAndRoutingTest {
         var vetoed = engine.dispatchDrone(new VirtualTransitEngine.DroneDispatchRequest(
                 UUID.randomUUID(), VehicleKind.STANDARD_DRONE, origin, 0, target,
                 true, true, RfChipTier.TIER_1, UpgradeSummary.EMPTY,
-                5_000.0, 0, EnergyPriority.EU_FIRST, null), null, true);
+                20000.0, 0, EnergyPriority.FE_FIRST, null), null, true);
 
         assertFalse(vetoed.isSuccess());
         assertEquals(DispatchFailure.EVENT_CANCELLED, vetoed.failure());
@@ -138,7 +138,7 @@ class TransiteraEventAndRoutingTest {
         });
         TransiteraApi.events().subscribe(DispatchEvent.Post.class, post -> {
             lifecycle.add("dispatch.post");
-            assertEquals(250.0, post.payment().euToSpend(), 1e-9);
+            assertEquals(250.0, post.payment().feToSpend(), 1e-9);
             assertEquals(1.60, post.transit().baseSpeed(), 1e-9);
         });
         TransiteraApi.events().subscribe(TransitArrivalEvent.class, e -> lifecycle.add("arrival"));
@@ -157,16 +157,16 @@ class TransiteraEventAndRoutingTest {
         });
         TransiteraApi.events().subscribe(ReturnDepartEvent.Post.class, post -> {
             lifecycle.add("return.post");
-            assertEquals(400.0, post.paidReturnCost().euCost(), 1e-9);
+            assertEquals(400.0, post.paidReturnCost().feCost(), 1e-9);
         });
         TransiteraApi.events().subscribe(TransitCompleteEvent.class, e -> lifecycle.add("complete"));
 
         var ok = engine.dispatchDrone(new VirtualTransitEngine.DroneDispatchRequest(
                 UUID.randomUUID(), VehicleKind.STANDARD_DRONE, origin, 0, target,
                 true, true, RfChipTier.TIER_1, UpgradeSummary.EMPTY,
-                300.0, 0, EnergyPriority.EU_FIRST, null));
+                1200.0, 0, EnergyPriority.FE_FIRST, null));
         assertTrue(ok.isSuccess());
-        assertEquals(250.0, ok.payment().euToSpend(), 1e-9);
+        assertEquals(250.0, ok.payment().feToSpend(), 1e-9);
         assertEquals(1.60, ok.transit().baseSpeed(), 1e-9);
 
         AtomicReference<EnergyCost> paidReturn = new AtomicReference<>();
@@ -231,7 +231,7 @@ class TransiteraEventAndRoutingTest {
 
         var d1 = engine.dispatchDrone(new VirtualTransitEngine.DroneDispatchRequest(
                 UUID.randomUUID(), VehicleKind.STANDARD_DRONE, origin, 0, target,
-                false, true, RfChipTier.TIER_1, UpgradeSummary.EMPTY, 1_000.0, 0, EnergyPriority.EU_FIRST, null));
+                false, true, RfChipTier.TIER_1, UpgradeSummary.EMPTY, 4000.0, 0, EnergyPriority.FE_FIRST, null));
         assertTrue(engine.cancelTransit(d1.transit().id(), TransitCancelEvent.CancelReason.COMMAND, "operator abort"));
         assertEquals(1, cancelled.size());
         assertEquals(TransitCancelEvent.CancelReason.COMMAND, cancelled.get(0).reason());
@@ -255,13 +255,13 @@ class TransiteraEventAndRoutingTest {
 
             @Override
             public EnergyCost modify(FreightCostContext context, EnergyCost currentCost) {
-                return new EnergyCost(Math.max(0.0, currentCost.euCost() - 500.0), currentCost.batteryCost());
+                return new EnergyCost(Math.max(0.0, currentCost.feCost() - 500.0), currentCost.batteryCost());
             }
         });
 
-        // Base boat one-way 3000 EU / 2 bats -> config *1.5 = 4500 EU / 3 bats -> rebate -500 = 4000 EU / 3 bats
+        // Base boat one-way 12000 FE / 2 bats -> config *1.5 = 18000 FE / 3 bats -> rebate -500 = 17500 FE / 3 bats
         EnergyCost cost = EnergyCostCalculator.boatCost(false);
-        assertEquals(4_000.0, cost.euCost(), 1e-9);
+        assertEquals(17_500.0, cost.feCost(), 1e-9);
         assertEquals(3, cost.batteryCost());
     }
 

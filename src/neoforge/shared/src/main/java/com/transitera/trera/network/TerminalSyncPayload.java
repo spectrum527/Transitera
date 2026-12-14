@@ -21,8 +21,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record TerminalSyncPayload(
         String terminalId,
         boolean openScreen,
-        double storedEu,
-        double maxEu,
+        long storedFe,
+        long maxFe,
         int boundCount,
         List<TerminalTargetEntry> entries
 ) implements CustomPacketPayload {
@@ -36,8 +36,8 @@ public record TerminalSyncPayload(
                     (buf, p) -> {
                         buf.writeUtf(p.terminalId == null ? "" : p.terminalId, 64);
                         buf.writeBoolean(p.openScreen);
-                        buf.writeDouble(p.storedEu);
-                        buf.writeDouble(p.maxEu);
+                        buf.writeVarLong(p.storedFe);
+                        buf.writeVarLong(p.maxFe);
                         buf.writeVarInt(Math.max(0, p.boundCount));
                         int count = Math.min(p.entries.size(), MAX_WIRE_ENTRIES);
                         buf.writeVarInt(count);
@@ -58,8 +58,8 @@ public record TerminalSyncPayload(
                     buf -> {
                         String terminalId = buf.readUtf(64);
                         boolean openScreen = buf.readBoolean();
-                        double storedEu = buf.readDouble();
-                        double maxEu = buf.readDouble();
+                        long storedFe = buf.readVarLong();
+                        long maxFe = buf.readVarLong();
                         int boundCount = Math.max(0, buf.readVarInt());
                         int count = Math.min(Math.max(0, buf.readVarInt()), MAX_WIRE_ENTRIES);
                         List<TerminalTargetEntry> entries = new ArrayList<>(count);
@@ -95,8 +95,8 @@ public record TerminalSyncPayload(
                         return new TerminalSyncPayload(
                                 terminalId,
                                 openScreen,
-                                storedEu,
-                                maxEu,
+                                storedFe,
+                                maxFe,
                                 boundCount,
                                 List.copyOf(entries)
                         );

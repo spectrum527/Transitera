@@ -636,12 +636,12 @@ def generate(target: str, destination: Path) -> int:
                     {
                         "upgradeId": "mhera:transformer_upgrade",
                         "itemId": "mhera:transformer_upgrade",
-                        "transformerTiers": 1,
+                        "ioUpgrades": 1,
                     },
                     {
                         "upgradeId": "mhera:energy_storage_upgrade",
                         "itemId": "mhera:energy_storage_upgrade",
-                        "energyStorageBonusEu": 10000.0,
+                        "energyStorageBonusFe": 40000,
                     },
                     {
                         "upgradeId": "mhera:overclocker_upgrade",
@@ -678,7 +678,7 @@ def generate(target: str, destination: Path) -> int:
                         "upgradeId": mod("chunk_loading_upgrade"),
                         "itemId": mod("chunk_loading_upgrade"),
                         "chunkLoaderRadius": 1,
-                        "chunkLoaderStandbyDrainEuPerTick": 2.0,
+                        "chunkLoaderStandbyDrainFePerTick": 8,
                     },
                 ],
             },

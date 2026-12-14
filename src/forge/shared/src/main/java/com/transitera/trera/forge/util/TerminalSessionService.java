@@ -195,14 +195,14 @@ public final class TerminalSessionService {
     /** Sends an authoritative {@link S2CTerminalSyncPacket} for {@code terminalStack} to {@code player}. */
     public static void sendTerminalSync(ServerPlayer player, ItemStack terminalStack, boolean openScreen) {
         String terminalId = OperationTerminalItem.getOrCreateTerminalId(terminalStack);
-        double storedEu = OperationTerminalItem.getStoredEu(terminalStack);
+        long storedFe = OperationTerminalItem.getStoredFe(terminalStack);
         int boundCount = OperationTerminalItem.getBindings(terminalStack).size();
         List<TerminalTargetEntry> entries = resolveTargets(player, terminalStack);
         TreraNetwork.sendToPlayer(player, new S2CTerminalSyncPacket(
                 terminalId,
                 openScreen,
-                storedEu,
-                LogisticsConstants.TERMINAL_CAPACITY_EU,
+                storedFe,
+                LogisticsConstants.TERMINAL_CAPACITY_FE,
                 boundCount,
                 entries
         ));

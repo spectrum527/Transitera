@@ -27,22 +27,22 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /**
  * Shared zero-dependency NBT serialization and localized tooltip builder for Communication Base
  * Station, Smart Port, and Cargo Station HUD probes (The One Probe, Jade, and WTHIT), including
- * open {@link TreraTelemetryProvider} lines and raw-EU deduplication against Machinera's
+ * open {@link TreraTelemetryProvider} lines and raw-FE deduplication against Machinera's
  * {@code EuBuffer} HUD probe.
  */
 public final class CommProbeHelper {
 
     public static final String KEY_PRESENT = "treraCommProbe";
     public static final String KEY_ONLINE = "treraOnline";
-    public static final String KEY_EU = "treraEu";
-    public static final String KEY_MAX_EU = "treraMaxEu";
+    public static final String KEY_FE = "treraFe";
+    public static final String KEY_MAX_FE = "treraMaxFe";
     public static final String KEY_ADJACENT = "treraAdj";
     public static final String KEY_EXTRA_TELEMETRY = "treraExtraTelemetry";
 
     public static final String KEY_STATION_PRESENT = "treraStationProbe";
     public static final String KEY_STATION_IS_PORT = "treraStationIsPort";
-    public static final String KEY_STATION_EU = "treraStationEu";
-    public static final String KEY_STATION_MAX_EU = "treraStationMaxEu";
+    public static final String KEY_STATION_FE = "treraStationFe";
+    public static final String KEY_STATION_MAX_FE = "treraStationMaxFe";
     public static final String KEY_STATION_TIER = "treraStationTier";
     public static final String KEY_STATION_LIMIT = "treraStationLimit";
     public static final String KEY_STATION_STATUS = "treraStationStatus";
@@ -60,8 +60,8 @@ public final class CommProbeHelper {
     public static void writeProbeData(CompoundTag tag, ServerLevel level, CommBaseStationBlockEntity comm) {
         tag.putBoolean(KEY_PRESENT, true);
         tag.putBoolean(KEY_ONLINE, comm.isOnline());
-        tag.putDouble(KEY_EU, comm.getStoredEu());
-        tag.putDouble(KEY_MAX_EU, comm.maxCapacityEu());
+        tag.putDouble(KEY_FE, comm.getStoredFe());
+        tag.putDouble(KEY_MAX_FE, comm.maxCapacityFe());
 
         List<RemoteStationSnapshot> adjacent = comm.findAdjacentOpenStations(level);
         ListTag adjTag = new ListTag();
@@ -88,7 +88,7 @@ public final class CommProbeHelper {
     public static List<Component> buildProbeLines(ServerLevel level, CommBaseStationBlockEntity comm) {
         List<Component> lines = new ArrayList<>(4);
         lines.add(statusLine(comm.isOnline()));
-        lines.add(feLine(comm.getStoredEu(), comm.maxCapacityEu()));
+        lines.add(feLine(comm.getStoredFe(), comm.maxCapacityFe()));
 
         List<RemoteStationSnapshot> adjacent = comm.findAdjacentOpenStations(level);
         if (adjacent.isEmpty()) {
@@ -107,7 +107,7 @@ public final class CommProbeHelper {
     public static List<Component> buildProbeLines(CompoundTag tag) {
         List<Component> lines = new ArrayList<>(4);
         lines.add(statusLine(tag.getBoolean(KEY_ONLINE)));
-        lines.add(feLine(tag.getDouble(KEY_EU), tag.getDouble(KEY_MAX_EU)));
+        lines.add(feLine(tag.getDouble(KEY_FE), tag.getDouble(KEY_MAX_FE)));
 
         ListTag adjTag = tag.getList(KEY_ADJACENT, Tag.TAG_COMPOUND);
         if (adjTag.isEmpty()) {
@@ -156,11 +156,11 @@ public final class CommProbeHelper {
                 .withStyle(online ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
 
-    private static Component feLine(double eu, double maxEu) {
+    private static Component feLine(double fe, double maxFe) {
         return Component.translatable(
                 "probe.trera.comm.fe",
-                EnergyUnits.euToFeFloor(eu),
-                EnergyUnits.euToFeFloor(maxEu)
+                Math.round(fe),
+                Math.round(maxFe)
         ).withStyle(ChatFormatting.YELLOW);
     }
 
@@ -174,10 +174,10 @@ public final class CommProbeHelper {
         boolean isPort = station instanceof SmartPortBlockEntity;
         tag.putBoolean(KEY_STATION_PRESENT, true);
         tag.putBoolean(KEY_STATION_IS_PORT, isPort);
-        tag.putDouble(KEY_STATION_EU, station.getStoredEu());
-        tag.putDouble(KEY_STATION_MAX_EU, station.maxCapacityEu());
-        tag.putInt(KEY_STATION_TIER, upg.inputTier());
-        tag.putInt(KEY_STATION_LIMIT, upg.packetLimitEu());
+        tag.putLong(KEY_STATION_FE, station.getStoredFe());
+        tag.putLong(KEY_STATION_MAX_FE, station.maxCapacityFe());
+        tag.putInt(KEY_STATION_TIER, upg.ioUpgrades());
+        tag.putInt(KEY_STATION_LIMIT, upg.inputFePerTick());
         tag.putString(KEY_STATION_STATUS, station.getStatusKey());
         tag.putBoolean(KEY_STATION_CHUNK_LOADER, station.isChunkLoaderActive());
         tag.putBoolean(KEY_STATION_HAS_CHUNK_UPG, upg.hasChunkLoader());
@@ -229,8 +229,10 @@ public final class CommProbeHelper {
 
         List<Component> lines = buildStationLines(
                 isPort,
-                upg.inputTier(),
-                upg.packetLimitEu(),
+                station.getStoredFe(),
+                station.maxCapacityFe(),
+                upg.ioUpgrades(),
+                upg.inputFePerTick(),
                 upg.hasChunkLoader(),
                 station.isChunkLoaderActive(),
                 boatDocked,
@@ -257,6 +259,8 @@ public final class CommProbeHelper {
     public static List<Component> buildStationProbeLines(CompoundTag tag) {
         List<Component> lines = buildStationLines(
                 tag.getBoolean(KEY_STATION_IS_PORT),
+                tag.getLong(KEY_STATION_FE),
+                tag.getLong(KEY_STATION_MAX_FE),
                 tag.getInt(KEY_STATION_TIER),
                 tag.getInt(KEY_STATION_LIMIT),
                 tag.getBoolean(KEY_STATION_HAS_CHUNK_UPG),
@@ -273,6 +277,8 @@ public final class CommProbeHelper {
 
     private static List<Component> buildStationLines(
             boolean isPort,
+            long storedFe,
+            long maxFe,
             int tier,
             int limit,
             boolean hasChunkUpgrade,
@@ -285,7 +291,9 @@ public final class CommProbeHelper {
     ) {
         List<Component> lines = new ArrayList<>(5);
         lines.add(Component.translatable(
-                "probe.trera.station.tier",
+                "probe.trera.station.energy",
+                storedFe,
+                maxFe,
                 tier,
                 limit
         ).withStyle(ChatFormatting.YELLOW));

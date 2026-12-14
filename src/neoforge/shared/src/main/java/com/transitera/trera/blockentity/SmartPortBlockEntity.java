@@ -38,7 +38,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Smart Port block entity ({@code trera:smart_port}) managing water berth detection,
- * Electric Smart Cargo Boat docking, water connectivity verification, EU/battery dispatch
+ * Electric Smart Cargo Boat docking, water connectivity verification, FE/battery dispatch
  * payment, and autonomous maritime launches.
  * <p>
  * 2-zone slot layout (matches {@code docs/GUI_LAYOUT.md}):
@@ -417,7 +417,7 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
                 true,
                 hasPrelaunchRider,
                 upgrades,
-                storedEu,
+                storedFe,
                 availableSingleUseBatteries(),
                 energyPriority,
                 null,
@@ -592,7 +592,7 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
 
     @Override
     protected boolean shouldDisplayActive(ServerLevel level) {
-        return storedEu > 0.0 || isChunkLoaderActive() || findDockedBoat(level).isPresent();
+        return storedFe > 0.0 || isChunkLoaderActive() || findDockedBoat(level).isPresent();
     }
 
     @Override
@@ -632,10 +632,10 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
         return new StationSyncPayload(
                 worldPosition,
                 stationName,
-                storedEu,
-                evaluatedUpgrades.maxCapacityEu(),
-                evaluatedUpgrades.inputTier(),
-                evaluatedUpgrades.packetLimitEu(),
+                storedFe,
+                getMaxFe(),
+                evaluatedUpgrades.ioUpgrades(),
+                evaluatedUpgrades.inputFePerTick(),
                 autoReturn,
                 energyPriority.ordinal(),
                 targetPos != null,

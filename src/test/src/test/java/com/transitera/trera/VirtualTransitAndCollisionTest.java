@@ -53,21 +53,21 @@ class VirtualTransitAndCollisionTest {
                 UUID.fromString("00000000-0000-0000-0000-000000000101"),
                 originPort,
                 targetPort,
-                true, // round-trip -> 6000 EU prepaid
+                true, // round-trip -> 6000 FE prepaid
                 true,
                 true,
                 false,
                 UpgradeSummary.EMPTY,
-                6_000.0,
+                24000.0,
                 0,
-                EnergyPriority.EU_FIRST,
+                EnergyPriority.FE_FIRST,
                 sea,
                 null
         ));
 
         assertTrue(dispatch.isSuccess());
-        assertTrue(dispatch.payment().isEu());
-        assertEquals(6_000.0, dispatch.payment().euToSpend(), 1e-9);
+        assertTrue(dispatch.payment().isFe());
+        assertEquals(24_000.0, dispatch.payment().feToSpend(), 1e-9);
         assertTrue(dispatch.transit().returnPrepaid());
 
         // Only origin chunk (cx=0) is loaded initially; middle chunks (1..3) and target chunk (cx=4) are unloaded
@@ -152,7 +152,7 @@ class VirtualTransitAndCollisionTest {
     void droneOutboundAndTargetPaidAutoReturnWaitsForEnergyAndFreeOriginBay() {
         StationRegistry registry = new StationRegistry();
         BlockPos3i origin = new BlockPos3i(0, 64, 0);
-        BlockPos3i target = new BlockPos3i(60, 64, 0); // Manhattan distance = 60 -> Band 1 (800 EU / 1 bat)
+        BlockPos3i target = new BlockPos3i(60, 64, 0); // Manhattan distance = 60 -> Band 1 (800 FE / 1 bat)
 
         registry.register(origin, StationType.CARGO_STATION, "Alpha Hub", null);
         registry.register(target, StationType.CARGO_STATION, "Beta Outpost", null);
@@ -171,14 +171,14 @@ class VirtualTransitAndCollisionTest {
                 true,
                 RfChipTier.TIER_1,
                 UpgradeSummary.EMPTY,
-                800.0, // exact 1-leg cost only (autoReturn does NOT double origin cost!)
+                3_200.0, // exact 1-leg cost only (autoReturn does NOT double origin cost!)
                 0,
-                EnergyPriority.EU_FIRST,
+                EnergyPriority.FE_FIRST,
                 null
         ));
 
         assertTrue(dispatch.isSuccess());
-        assertEquals(800.0, dispatch.payment().euToSpend(), 1e-9);
+        assertEquals(3_200.0, dispatch.payment().feToSpend(), 1e-9);
         assertFalse(dispatch.transit().returnPrepaid());
         // Origin bay released on takeoff (caller updates docked count to 0)
         registry.setDockedDrones(origin, 0);
@@ -216,7 +216,7 @@ class VirtualTransitAndCollisionTest {
             }
         }
         assertEquals(TransitPhase.WAITING_RETURN_ENERGY, dispatch.transit().phase());
-        assertEquals(new EnergyCost(800.0, 1), billedReturnCost.get());
+        assertEquals(new EnergyCost(3_200.0, 1), billedReturnCost.get());
         // While waiting at target, target bay remains reserved and origin bay is NOT leaked
         assertEquals(5, registry.freeBays(target));
         assertEquals(6, registry.freeBays(origin));
@@ -241,7 +241,7 @@ class VirtualTransitAndCollisionTest {
         var returnTick = engine.tick(bridge);
         assertEquals(1, returnTick.returnDeparted().size());
         assertEquals(TransitPhase.EN_ROUTE_RETURN, dispatch.transit().phase());
-        assertEquals(new EnergyCost(800.0, 1), billedReturnCost.get());
+        assertEquals(new EnergyCost(3_200.0, 1), billedReturnCost.get());
         assertEquals(6, registry.freeBays(target), "Target bay released on return takeoff");
         assertEquals(0, registry.freeBays(origin), "Origin return bay atomically reserved");
 
@@ -484,13 +484,13 @@ class VirtualTransitAndCollisionTest {
 
         var d1 = engine.dispatchDrone(new VirtualTransitEngine.DroneDispatchRequest(
                 UUID.randomUUID(), VehicleKind.STANDARD_DRONE, origin, 0, target, false, true,
-                RfChipTier.TIER_1, UpgradeSummary.EMPTY, 10_000.0, 0, EnergyPriority.EU_FIRST, null));
+                RfChipTier.TIER_1, UpgradeSummary.EMPTY, 40000.0, 0, EnergyPriority.FE_FIRST, null));
         var d2 = engine.dispatchDrone(new VirtualTransitEngine.DroneDispatchRequest(
                 UUID.randomUUID(), VehicleKind.HEAVY_DRONE, origin, 1, target, false, true,
-                RfChipTier.TIER_1, UpgradeSummary.EMPTY, 10_000.0, 0, EnergyPriority.EU_FIRST, null));
+                RfChipTier.TIER_1, UpgradeSummary.EMPTY, 40000.0, 0, EnergyPriority.FE_FIRST, null));
         var d3 = engine.dispatchDrone(new VirtualTransitEngine.DroneDispatchRequest(
                 UUID.randomUUID(), VehicleKind.STANDARD_DRONE, origin, 2, target, false, true,
-                RfChipTier.TIER_1, UpgradeSummary.EMPTY, 10_000.0, 0, EnergyPriority.EU_FIRST, null));
+                RfChipTier.TIER_1, UpgradeSummary.EMPTY, 40000.0, 0, EnergyPriority.FE_FIRST, null));
 
         assertTrue(d1.isSuccess());
         assertTrue(d2.isSuccess());
@@ -518,7 +518,7 @@ class VirtualTransitAndCollisionTest {
         // Player boards BEFORE launch
         var dispatch = engine.dispatchBoat(new VirtualTransitEngine.BoatDispatchRequest(
                 UUID.randomUUID(), origin, target, false, true, true, true, // hasPrelaunchRider = true!
-                UpgradeSummary.EMPTY, 3_000.0, 0, EnergyPriority.EU_FIRST, sea, null
+                UpgradeSummary.EMPTY, 12000.0, 0, EnergyPriority.FE_FIRST, sea, null
         ));
         assertTrue(dispatch.isSuccess());
         TransitRecord boat = dispatch.transit();
@@ -586,9 +586,9 @@ class VirtualTransitAndCollisionTest {
                 true,
                 RfChipTier.TIER_1,
                 UpgradeSummary.builder().add("mhera:overclocker_upgrade", 2).build(),
-                1_600.0,
+                6400.0,
                 0,
-                EnergyPriority.EU_FIRST,
+                EnergyPriority.FE_FIRST,
                 null
         ));
         assertTrue(dispatch.isSuccess());

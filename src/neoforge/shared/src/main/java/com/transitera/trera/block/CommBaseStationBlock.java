@@ -122,8 +122,6 @@ public final class CommBaseStationBlock extends TreraStationBlockBase
                     : "status.trera.terminal.comm_status_offline";
             MutableComponent statusLine = Component.translatable(
                     statusKey,
-                    Math.round(comm.getStoredEu()),
-                    Math.round(comm.getMaxEu()),
                     comm.getStoredFe(),
                     comm.getMaxFe()
             );

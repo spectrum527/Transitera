@@ -188,11 +188,11 @@ public final class FreightCostPipeline {
         if (multiplier == 0.0) {
             return new EnergyCost(0.0, 0);
         }
-        double scaledEu = Math.max(0.0, cost.euCost() * multiplier);
+        double scaledFe = Math.max(0.0, cost.feCost() * multiplier);
         int scaledBatteries = cost.batteryCost() == 0
                 ? 0
                 : Math.max(1, (int) Math.ceil(cost.batteryCost() * multiplier - 1e-9));
-        return new EnergyCost(scaledEu, scaledBatteries);
+        return new EnergyCost(scaledFe, scaledBatteries);
     }
 
     private static String normalizeId(String raw) {

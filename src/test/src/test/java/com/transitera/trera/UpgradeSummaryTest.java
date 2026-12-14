@@ -68,12 +68,12 @@ class UpgradeSummaryTest {
     @Test
     void emptySummaryMatchesBaseStationRatings() {
         UpgradeSummary empty = UpgradeSummary.EMPTY;
-        assertEquals(14_400.0, empty.maxCapacityEu(), 1e-9);
-        assertEquals(1, empty.inputTier());
-        assertEquals(32, empty.packetLimitEu());
+        assertEquals(57_600.0, empty.maxCapacityFe(), 1e-9);
+        assertEquals(0, empty.ioUpgrades());
+        assertEquals(128, empty.inputFePerTick());
         assertFalse(empty.hasChunkLoader());
-        assertEquals(0.0, empty.chunkLoaderStandbyDrainEuPerTick(), 1e-9);
-        assertFalse(empty.shouldChunkLoad(14_400.0));
+        assertEquals(0.0, empty.chunkLoaderStandbyDrainFePerTick(), 1e-9);
+        assertFalse(empty.shouldChunkLoad(57_600.0));
         assertFalse(empty.invertRedstone());
         assertTrue(empty.isRedstoneTriggered(true));
         assertFalse(empty.isRedstoneTriggered(false));
@@ -84,22 +84,22 @@ class UpgradeSummaryTest {
     }
 
     @Test
-    void voltageTierAndPacketLimitScaleAndClampToTier5() {
-        int[] expectedPackets = {32, 128, 512, 2048, 8192};
+    void ioUpgradeThroughputClampsAtFourUpgrades() {
+        int[] expectedRates = {128, 512, 2048, 8192, 32768};
         for (int transformers = 0; transformers <= 4; transformers++) {
             UpgradeSummary summary = UpgradeSummary.builder()
                     .add(LogisticsConstants.UPGRADE_TRANSFORMER, transformers)
                     .build();
-            assertEquals(transformers + 1, summary.inputTier());
-            assertEquals(expectedPackets[transformers], summary.packetLimitEu());
+            assertEquals(transformers, summary.ioUpgrades());
+            assertEquals(expectedRates[transformers], summary.inputFePerTick());
         }
 
-        // Clamped at tier 5 (8192 EU/t) even with excessive transformer upgrades
+        // Clamped at four upgrades (32768 FE/t) even with excessive transformer upgrades
         UpgradeSummary excess = UpgradeSummary.builder()
                 .add(LogisticsConstants.UPGRADE_TRANSFORMER, 12)
                 .build();
-        assertEquals(5, excess.inputTier());
-        assertEquals(8192, excess.packetLimitEu());
+        assertEquals(4, excess.ioUpgrades());
+        assertEquals(32768, excess.inputFePerTick());
     }
 
     @Test
@@ -107,12 +107,12 @@ class UpgradeSummaryTest {
         UpgradeSummary one = UpgradeSummary.builder()
                 .add(LogisticsConstants.UPGRADE_ENERGY_STORAGE, 1)
                 .build();
-        assertEquals(24_400.0, one.maxCapacityEu(), 1e-9);
+        assertEquals(97_600.0, one.maxCapacityFe(), 1e-9);
 
         UpgradeSummary four = UpgradeSummary.builder()
                 .add(LogisticsConstants.UPGRADE_ENERGY_STORAGE, 4)
                 .build();
-        assertEquals(54_400.0, four.maxCapacityEu(), 1e-9);
+        assertEquals(217_600.0, four.maxCapacityFe(), 1e-9);
     }
 
     @Test
@@ -143,14 +143,14 @@ class UpgradeSummaryTest {
     }
 
     @Test
-    void chunkLoaderDrainsTwoEuPerTickAndRequiresSufficientEu() {
+    void chunkLoaderRequiresEightFePerTick() {
         UpgradeSummary loader = UpgradeSummary.fromItemIds(List.of(LogisticsConstants.UPGRADE_CHUNK_LOADING));
         assertTrue(loader.hasChunkLoader());
-        assertEquals(2.0, loader.chunkLoaderStandbyDrainEuPerTick(), 1e-9);
+        assertEquals(8.0, loader.chunkLoaderStandbyDrainFePerTick(), 1e-9);
         assertFalse(loader.shouldChunkLoad(0.0));
-        assertFalse(loader.shouldChunkLoad(1.99));
-        assertTrue(loader.shouldChunkLoad(2.0));
-        assertTrue(loader.shouldChunkLoad(14_400.0));
+        assertFalse(loader.shouldChunkLoad(7.99));
+        assertTrue(loader.shouldChunkLoad(8.0));
+        assertTrue(loader.shouldChunkLoad(57_600.0));
     }
 
     @Test

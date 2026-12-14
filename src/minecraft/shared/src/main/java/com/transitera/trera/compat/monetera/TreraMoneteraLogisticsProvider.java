@@ -1,6 +1,7 @@
 package com.transitera.trera.compat.monetera;
 
 import com.monetera.mnera.api.logistics.FreightQuote;
+import com.monetera.mnera.api.logistics.FreightTariff;
 import com.monetera.mnera.api.logistics.LogisticsPadBlueprint;
 import com.monetera.mnera.api.logistics.LogisticsProvider;
 import com.monetera.mnera.api.logistics.LogisticsStationInfo;
@@ -22,16 +23,24 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 
 /**
  * Real Transitera ({@code trera}) implementation of Monetera's {@link LogisticsProvider} SPI.
  *
  * <p>Replaces Monetera's built-in block-scan fallback ({@code providerId = "trera:maritime_and_drone"},
- * {@code priority = 50}) with full unloaded-chunk station discovery, real RF-chip / waterway / EU
+ * {@code priority = 50}) with full unloaded-chunk station discovery, real RF-chip / waterway / FE
  * freight quotation, programmatic Smart Port &amp; Cargo Station dispatch via
  * {@link TransiteraApi#network()}, and village Smart Port / Cargo Station pad blueprints.
  */
-public final class TreraMoneteraLogisticsProvider implements LogisticsProvider {
+public class TreraMoneteraLogisticsProvider implements LogisticsProvider {
+
+    private final ToIntFunction<String> stackLimit;
+
+    /** Supplies the loader's actual item registry to validate one trip before payment. */
+    public TreraMoneteraLogisticsProvider(ToIntFunction<String> stackLimit) {
+        this.stackLimit = java.util.Objects.requireNonNull(stackLimit);
+    }
 
     public static final String PROVIDER_ID = "trera:maritime_and_drone";
     public static final int PRIORITY = 50;
@@ -131,8 +140,8 @@ public final class TreraMoneteraLogisticsProvider implements LogisticsProvider {
                 metadata.put("rfChipId", view.rfChipId());
             }
             if (view.chunkLoaded()) {
-                metadata.put("storedEu", Math.round(view.storedEu()));
-                metadata.put("maxEu", Math.round(view.maxEu()));
+                metadata.put("storedFe", view.storedFe());
+                metadata.put("maxFe", view.maxFe());
             }
 
             out.add(new LogisticsStationInfo(
@@ -176,7 +185,7 @@ public final class TreraMoneteraLogisticsProvider implements LogisticsProvider {
         if (!quote.deliverable()) {
             return ShipmentResult.rejected(quote.reasonKey());
         }
-        if (quote.freightCostUc() > request.maxFreightBudgetUc()) {
+        if (!request.withinBudget(quote.freightCostUc())) {
             return ShipmentResult.rejected("status.mnera.logistics.over_budget");
         }
 
@@ -197,7 +206,7 @@ public final class TreraMoneteraLogisticsProvider implements LogisticsProvider {
             long eta = outcome.transit().estimatedTicksRemaining() > 0
                     ? outcome.transit().estimatedTicksRemaining()
                     : quote.estimatedTransitTicks();
-            return ShipmentResult.accepted(outcome.transitId().toString(), quote.freightCostUc(), eta);
+            return ShipmentResult.accepted(outcome.transitId().toString(), quote.freightCostUc(), quote.estimatedEnergyFe(), eta);
         }
 
         String reasonKey = outcome.failureKey().isBlank()
@@ -235,11 +244,29 @@ public final class TreraMoneteraLogisticsProvider implements LogisticsProvider {
             return null;
         }
 
-        long stacks = Math.max(1L, (request.totalItemCount() + 63L) / 64L);
+        // A request is dispatched atomically. Never multiply a trip price by the number of stacks.
         ResolvedRoute best = null;
         for (StationStatusView origin : origins) {
+            if (!origin.chunkLoaded()) {
+                continue;
+            }
+            String vehicleId = origin.metadata().get("trera:ready_vehicle");
+            if (vehicleId == null || vehicleId.isBlank()) {
+                continue;
+            }
+            var vehicle = TransiteraApi.vehicles().get(vehicleId).orElse(null);
+            if (vehicle == null || !request.fitsSingleTrip(vehicle.cargoSlots(), stackLimit)) {
+                continue;
+            }
+            if (vehicle.airborne() && origin.rfChipId().isBlank()) {
+                continue;
+            }
             for (StationStatusView dest : dests) {
                 if (origin.pos().equals(dest.pos())) {
+                    continue;
+                }
+                if (vehicle.airborne() ? dest.freeBays() <= 0
+                        : (origin.waterBerthPos() == null || dest.waterBerthPos() == null)) {
                     continue;
                 }
                 if (origin.legacyType() != dest.legacyType()) {
@@ -249,7 +276,7 @@ public final class TreraMoneteraLogisticsProvider implements LogisticsProvider {
                         dim,
                         origin.pos(),
                         dest.pos(),
-                        null,
+                        vehicleId,
                         false
                 );
                 if (!treraQuote.deliverable() || treraQuote.energyCost() == null) {
@@ -258,14 +285,19 @@ public final class TreraMoneteraLogisticsProvider implements LogisticsProvider {
                 TransportMode mode = origin.legacyType() == StationType.SMART_PORT
                         ? TransportMode.MARITIME
                         : TransportMode.AIR;
-                long energyEu = Math.max(1L, Math.round(treraQuote.energyCost().euCost()));
-                long costUc = Math.max(1L, Math.round((energyEu / 100.0) * stacks));
+                long energyFe = treraQuote.energyCost().feCost();
+                if (origin.storedFe() < energyFe &&
+                        Integer.parseInt(origin.metadata().getOrDefault("trera:batteries", "0"))
+                                < treraQuote.energyCost().batteryCost()) {
+                    continue;
+                }
+                long costUc = FreightTariff.oneWayUc(energyFe);
                 long etaTicks = Math.max(1L, treraQuote.estimatedOneWayTicks());
                 FreightQuote moneteraQuote = FreightQuote.deliverable(
                         PROVIDER_ID,
                         mode,
                         costUc,
-                        energyEu,
+                        energyFe,
                         etaTicks
                 );
                 if (best == null

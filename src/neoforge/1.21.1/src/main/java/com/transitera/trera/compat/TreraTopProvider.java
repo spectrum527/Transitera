@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * NeoForge 1.21.1 The One Probe provider displaying live Communication Base Station
- * online/offline status, EU/FE energy reading, and adjacent logistics stations.
+ * online/offline status, FE/FE energy reading, and adjacent logistics stations.
  */
 public final class TreraTopProvider implements IProbeInfoProvider {
 
@@ -55,8 +55,8 @@ public final class TreraTopProvider implements IProbeInfoProvider {
         if (serverLevel.getBlockEntity(data.getPos()) instanceof CommBaseStationBlockEntity comm) {
             for (Component line : TreraProbeHelper.buildCommStationLines(
                     comm.isOnline(),
-                    comm.getStoredEu(),
-                    comm.getMaxEu(),
+                    comm.getStoredFe(),
+                    comm.getMaxFe(),
                     comm.formatAdjacentComponent(serverLevel)
             )) {
                 info.mcText(line);

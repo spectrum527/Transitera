@@ -61,10 +61,10 @@ public final class LogisticsConstants {
 
     // --- Supported Upgrade Item IDs ---
 
-    /** Machinera Transformer Upgrade (+1 voltage tier). */
+    /** Machinera I/O Upgrade (4x throughput). */
     public static final String UPGRADE_TRANSFORMER = "mhera:transformer_upgrade";
 
-    /** Machinera Energy Storage Upgrade (+10,000 EU capacity). */
+    /** Machinera Energy Storage Upgrade (+40,000 FE capacity). */
     public static final String UPGRADE_ENERGY_STORAGE = "mhera:energy_storage_upgrade";
 
     /** Machinera Overclocker Upgrade (throughput and cruise speed boost). */
@@ -85,28 +85,25 @@ public final class LogisticsConstants {
     /** Machinera Redstone Inverter Upgrade. */
     public static final String UPGRADE_REDSTONE_INVERTER = "mhera:redstone_inverter_upgrade";
 
-    /** Transitera Chunk Loading Upgrade (3x3 chunks, 2 EU/t standby). */
+    /** Transitera Chunk Loading Upgrade (3x3 chunks, 8 FE/t standby). */
     public static final String UPGRADE_CHUNK_LOADING = CHUNK_LOADING_UPGRADE_ID;
 
     // --- Electrical & Upgrade Parameters ---
 
-    /** Base internal EU buffer capacity of Smart Port and Cargo Station. */
-    public static final double BASE_ENERGY_CAPACITY_EU = 14_400.0;
+    /** Base internal FE buffer capacity of Smart Port and Cargo Station. */
+    public static final int BASE_ENERGY_CAPACITY_FE = 57_600;
 
-    /** Additional EU buffer capacity per {@code mhera:energy_storage_upgrade}. */
-    public static final double ENERGY_STORAGE_BONUS_EU = 10_000.0;
+    /** Additional FE buffer capacity per {@code mhera:energy_storage_upgrade}. */
+    public static final int ENERGY_STORAGE_BONUS_FE = 40_000;
 
-    /** Base electrical input tier (1 = LV, 32 EU/t). */
-    public static final int BASE_INPUT_TIER = 1;
+    /** Effective I/O upgrade count is capped at four. */
+    public static final int MAX_IO_UPGRADES = 4;
 
-    /** Maximum electrical input tier (5 = IV, 8192 EU/t). */
-    public static final int MAX_INPUT_TIER = 5;
+    /** Total input across all faces of a station before upgrades. */
+    public static final int BASE_INPUT_FE_PER_TICK = 128;
 
-    /** Base LV packet limit in EU/t. */
-    public static final int LV_PACKET_LIMIT_EU = 32;
-
-    /** Standby EU/t consumed while a chunk loading upgrade actively force-loads chunks. */
-    public static final double CHUNK_LOADER_STANDBY_DRAIN_EU_PER_TICK = 2.0;
+    /** Standby FE/t consumed while a chunk loading upgrade actively force-loads chunks. */
+    public static final int CHUNK_LOADER_STANDBY_DRAIN_FE_PER_TICK = 8;
 
     /** Chunk radius for the chunk loading upgrade (radius 1 = 3x3 chunk area). */
     public static final int CHUNK_LOADER_RADIUS = 1;
@@ -191,14 +188,14 @@ public final class LogisticsConstants {
 
     // --- Energy Cost Constants ---
 
-    /** One-way boat dispatch EU cost. */
-    public static final double BOAT_ONE_WAY_EU = 3_000.0;
+    /** One-way boat dispatch FE cost. */
+    public static final int BOAT_ONE_WAY_FE = 12_000;
 
     /** One-way boat dispatch single-use battery cost. */
     public static final int BOAT_ONE_WAY_BATTERIES = 2;
 
-    /** Round-trip (auto-return prepaid) boat dispatch EU cost. */
-    public static final double BOAT_ROUND_TRIP_EU = 6_000.0;
+    /** Round-trip (auto-return prepaid) boat dispatch FE cost. */
+    public static final int BOAT_ROUND_TRIP_FE = 24_000;
 
     /** Round-trip (auto-return prepaid) boat dispatch single-use battery cost. */
     public static final int BOAT_ROUND_TRIP_BATTERIES = 4;
@@ -212,20 +209,20 @@ public final class LogisticsConstants {
     /** RF Chip III / Distance Band 3 upper Manhattan distance bound (inclusive). */
     public static final int DRONE_RANGE_BAND_3 = 1024;
 
-    /** Standard drone EU cost for distance <= 256. */
-    public static final double DRONE_BAND_1_EU = 800.0;
+    /** Standard drone FE cost for distance <= 256. */
+    public static final int DRONE_BAND_1_FE = 3200;
 
     /** Standard drone battery cost for distance <= 256. */
     public static final int DRONE_BAND_1_BATTERIES = 1;
 
-    /** Standard drone EU cost for 256 < distance <= 512. */
-    public static final double DRONE_BAND_2_EU = 2_000.0;
+    /** Standard drone FE cost for 256 < distance <= 512. */
+    public static final int DRONE_BAND_2_FE = 8_000;
 
     /** Standard drone battery cost for 256 < distance <= 512. */
     public static final int DRONE_BAND_2_BATTERIES = 2;
 
-    /** Standard drone EU cost for 512 < distance <= 1024. */
-    public static final double DRONE_BAND_3_EU = 7_000.0;
+    /** Standard drone FE cost for 512 < distance <= 1024. */
+    public static final int DRONE_BAND_3_FE = 28_000;
 
     /** Standard drone battery cost for 512 < distance <= 1024. */
     public static final int DRONE_BAND_3_BATTERIES = 5;
@@ -270,32 +267,23 @@ public final class LogisticsConstants {
 
     // --- Remote Communications & Operation Terminal Parameters ---
 
-    /** Universal energy conversion ratio: 1 EU equals 4 FE. */
-    public static final int FE_PER_EU = 4;
+    /** Internal FE buffer capacity of a Communication Base Station (16,000 FE). */
+    public static final int COMM_BASE_CAPACITY_FE = 16_000;
 
-    /** Internal EU buffer capacity of a Communication Base Station (16,000 FE). */
-    public static final double COMM_BASE_CAPACITY_EU = 4_000.0;
+    /** Maximum FE/t input limit of a Communication Base Station. */
+    public static final int COMM_BASE_INPUT_FE_PER_TICK = 128;
 
-    /** Electrical input tier of a Communication Base Station (1 = LV, 32 EU/t = 128 FE/t). */
-    public static final int COMM_BASE_INPUT_TIER = 1;
+    /** Standby FE/t consumed by a Communication Base Station to remain online. */
+    public static final int COMM_BASE_STANDBY_FE_PER_TICK = 8;
 
-    /** Maximum EU/t input packet limit of a Communication Base Station. */
-    public static final int COMM_BASE_PACKET_LIMIT_EU = 32;
+    /** Internal FE storage capacity of an Operation Terminal (40,000 FE). */
+    public static final int TERMINAL_CAPACITY_FE = 40_000;
 
-    /** Standby EU/t consumed by a Communication Base Station to remain online. */
-    public static final double COMM_BASE_STANDBY_EU_PER_TICK = 2.0;
+    /** Maximum FE/t charging transfer limit of an Operation Terminal. */
+    public static final int TERMINAL_INPUT_FE_PER_TICK = 128;
 
-    /** Internal EU storage capacity of an Operation Terminal (40,000 FE). */
-    public static final double TERMINAL_CAPACITY_EU = 10_000.0;
-
-    /** Electrical charging tier of an Operation Terminal (1 = LV, 32 EU/t = 128 FE/t). */
-    public static final int TERMINAL_INPUT_TIER = 1;
-
-    /** Maximum EU/t charging transfer limit of an Operation Terminal. */
-    public static final int TERMINAL_PACKET_LIMIT_EU = 32;
-
-    /** EU deducted from the Operation Terminal ONLY upon a successful remote dispatch (400 FE). */
-    public static final double TERMINAL_DISPATCH_COST_EU = 100.0;
+    /** FE deducted from the Operation Terminal ONLY upon a successful remote dispatch (400 FE). */
+    public static final int TERMINAL_DISPATCH_COST_FE = 400;
 
     /** Defensive cap on the number of Communication Base Station bindings stored on one terminal. */
     public static final int TERMINAL_MAX_BINDINGS = 256;

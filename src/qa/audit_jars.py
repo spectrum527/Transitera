@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static production JAR & bytecode auditor for all 5 Transitera (trera) 3.0.0 targets.
+"""Static production JAR & bytecode auditor for all 5 Transitera (trera) 4.0.0 targets.
 
 Enforces:
   - Zero Mixin JSON / zero refmap / zero MixinConfigs / zero [[mixins]] / zero /mixin/ classes
@@ -8,7 +8,7 @@ Enforces:
   - Strict /compat/ bytecode isolation for ALL optional mods (mnera, wikiera, jei, jade, emi, wthit, top, curios)
   - Clean resource/data namespace isolation (allowing data/mhera/tags/* ONLY for #mhera:cable_connectable)
   - Cross-version tag/recipe/loot schema compliance (Forge 1.19.2/1.20.1 plural vs NeoForge 1.21+/26.x singular)
-  - Bilingual lang symmetry, placeholder parity, 3.0.0 keys, and era_wiki zh_cn/en_us symmetry
+  - Bilingual lang symmetry, placeholder parity, 4.0.0 keys, and era_wiki zh_cn/en_us symmetry
   - Forge 1.19.2 & 1.20.1 SRG reobfuscation check and Forge 1.20.1 pack_format=15 + Curios 5.x JSONs
 """
 
@@ -191,8 +191,8 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
                 b for b in toml_text.split("[[dependencies")
                 if re.search(r'modId\s*=\s*"mhera"', b)
             ]
-            if not mhera_blocks or not any(re.search(r"\[3\.\d+\.\d+,", b) for b in mhera_blocks):
-                issues.append(f"[{name}] Required 'mhera' dependency must specify versionRange [3.x.y,) in {mods_toml_path}")
+            if not mhera_blocks or not any(re.search(r"\[4\.0\.0,5\.0\.0\)", b) for b in mhera_blocks):
+                issues.append(f"[{name}] Required 'mhera' dependency must specify versionRange [4.0.0,5.0.0) in {mods_toml_path}")
             mnera_blocks = [
                 b for b in toml_text.split("[[dependencies")
                 if re.search(r'modId\s*=\s*"mnera"', b)
@@ -203,16 +203,16 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
         # 4. ZERO Mixin / ZERO Refmap / ZERO MixinConfigs / ZERO /mixin/ classes hard gate
         mixin_jsons = [e for e in entries if e.endswith(".mixins.json") or e.endswith("refmap.json")]
         if mixin_jsons:
-            issues.append(f"[{name}] Forbidden Mixin/Refmap files found in 3.0.0 JAR: {mixin_jsons}")
+            issues.append(f"[{name}] Forbidden Mixin/Refmap files found in 4.0.0 JAR: {mixin_jsons}")
         mixin_classes = [e for e in class_entries if "/mixin/" in e]
         if mixin_classes:
-            issues.append(f"[{name}] Forbidden /mixin/ classes found in 3.0.0 JAR: {mixin_classes}")
+            issues.append(f"[{name}] Forbidden /mixin/ classes found in 4.0.0 JAR: {mixin_classes}")
         if "META-INF/MANIFEST.MF" in entries:
             manifest = zf.read("META-INF/MANIFEST.MF").decode("utf-8")
             if "MixinConfigs" in manifest:
                 issues.append(f"[{name}] Forbidden 'MixinConfigs' entry found in META-INF/MANIFEST.MF")
 
-        # 5. Bilingual lang symmetry, placeholder parity, and 3.0.0 keys
+        # 5. Bilingual lang symmetry, placeholder parity, and 4.0.0 keys
         for lang in ("assets/trera/lang/en_us.json", "assets/trera/lang/zh_cn.json"):
             if lang not in entries:
                 issues.append(f"[{name}] Missing {lang}")
@@ -245,7 +245,7 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
                 "probe.trera.comm.fe",
             ):
                 if req_key not in en:
-                    issues.append(f"[{name}] Missing 3.0.0 lang key: {req_key}")
+                    issues.append(f"[{name}] Missing 4.0.0 lang key: {req_key}")
 
         # 6. Era Wiki symmetry
         zh_wiki = {
@@ -438,7 +438,7 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Static production JAR auditor for Transitera (trera) 3.0.0.")
+    parser = argparse.ArgumentParser(description="Static production JAR auditor for Transitera (trera) 4.0.0.")
     parser.add_argument(
         "--target",
         action="append",

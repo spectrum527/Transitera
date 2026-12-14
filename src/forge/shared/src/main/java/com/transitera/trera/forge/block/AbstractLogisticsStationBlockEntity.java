@@ -1,10 +1,5 @@
 package com.transitera.trera.forge.block;
 
-import com.machinera.mhera.energy.graph.EnergyGraph;
-import com.machinera.mhera.platform.CapabilityFacade;
-import com.machinera.mhera.power.EuBuffer;
-import com.machinera.mhera.power.WorldEnergy;
-import com.machinera.mhera.power.WorldPowerPort;
 import com.transitera.trera.api.network.NetworkDispatchOutcome;
 import com.transitera.trera.api.network.NetworkDispatchRequest;
 import com.transitera.trera.api.remote.RemoteStationAction;
@@ -15,6 +10,9 @@ import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
 import com.transitera.trera.core.EnergyPriority;
 import com.transitera.trera.core.LogisticsConstants;
+import com.transitera.trera.core.FeInput;
+import net.minecraftforge.energy.IEnergyStorage;
+import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.PaymentPlan;
 import com.transitera.trera.core.StationEntry;
 import com.transitera.trera.core.StationType;
@@ -59,13 +57,13 @@ import net.minecraftforge.items.wrapper.SidedInvWrapper;
 
 /**
  * Shared base {@link BlockEntity} for {@link SmartPortBlockEntity} and {@link CargoStationBlockEntity}.
- * Integrates Machinera EU power ({@link WorldPowerPort} + {@link EuBuffer}), all 9 supported Machinera/Transitera machine
- * upgrades, 3x3 chunk-loading tickets (2 EU/t), strict 2-zone Outbound ({@code 0..26}) / Storage
- * ({@code 27..53}) cargo separation with atomic swap and legacy NBT migration, non-hybrid EU/battery
+ * Integrates native FE, all 9 supported Machinera/Transitera machine
+ * upgrades, 3x3 chunk-loading tickets (2 FE/t), strict 2-zone Outbound ({@code 0..26}) / Storage
+ * ({@code 27..53}) cargo separation with atomic swap and legacy NBT migration, non-hybrid FE/battery
  * payment, station naming/targeting, and GUI sync packet construction.
  */
 public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
-        implements WorldPowerPort, EuBuffer, MenuProvider, WorldlyContainer, RemoteStationTarget {
+        implements MenuProvider, WorldlyContainer, RemoteStationTarget {
 
     public static final int OUTBOUND_START = LogisticsConstants.STATION_OUTBOUND_START; // 0
     public static final int OUTBOUND_COUNT = LogisticsConstants.STATION_OUTBOUND_SLOTS; // 27
@@ -78,18 +76,19 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     /** Current inventory NBT layout version (v2 = 2-zone 27 Outbound + 27 Storage). */
     public static final int LAYOUT_VERSION = 2;
 
-    private static final EnergyGraph.Ports ALL_FACE_SINK =
-            new EnergyGraph.Ports(EnumSet.allOf(CapabilityFacade.Face.class), Set.of(), false);
 
     protected final NonNullList<ItemStack> items;
     private final int[] automatedSlots;
 
-    protected double storedEu = 0.0;
+    protected long storedFe;
+    private final FeInput input = new FeInput(() -> storedFe, amount -> storedFe = amount,
+            () -> maxCapacityFe(), () -> this.evaluatedUpgrades.inputFePerTick());
+    private LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(this::createEnergyStorage);
     protected String stationName = "";
     @Nullable
     protected BlockPos targetPos = null;
     protected boolean autoReturn = false;
-    protected EnergyPriority energyPriority = EnergyPriority.EU_FIRST;
+    protected EnergyPriority energyPriority = EnergyPriority.FE_FIRST;
     protected String statusKey = "status.trera.ready";
 
     protected UpgradeSummary upgrades = UpgradeSummary.EMPTY;
@@ -97,10 +96,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     private boolean upgradesDirty = true;
     private long evaluatedCatalogGeneration = -1L;
 
-    private boolean powerAttached = false;
     private boolean chunkTicketsHeld = false;
     private int heldChunkRadius = 0;
-    private long lastTickTime = Long.MIN_VALUE;
     protected boolean wasRedstoneTriggered = false;
     protected int dispatchCooldown = 0;
 
@@ -182,8 +179,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     public void onLoad() {
         super.onLoad();
         if (this.level instanceof ServerLevel serverLevel) {
-            WorldEnergy.connect(this);
-            this.powerAttached = true;
             refreshUpgradesIfNeeded();
             syncRegistry(serverLevel);
         }
@@ -204,6 +199,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     @Override
     public void invalidateCaps() {
         super.invalidateCaps();
+        energyCap.invalidate();
         for (LazyOptional<? extends IItemHandler> handler : sidedHandlers) {
             handler.invalidate();
         }
@@ -212,6 +208,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     @Override
     public void reviveCaps() {
         super.reviveCaps();
+        energyCap = LazyOptional.of(this::createEnergyStorage);
         this.sidedHandlers = SidedInvWrapper.create(this, Direction.values());
     }
 
@@ -219,11 +216,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         if (this.level instanceof ServerLevel serverLevel) {
             releaseChunkTickets(serverLevel);
         }
-        if (this.powerAttached) {
-            WorldEnergy.disconnect(this);
-            this.powerAttached = false;
-        }
-        this.lastTickTime = Long.MIN_VALUE;
     }
 
     /**
@@ -231,24 +223,12 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
      */
     public final void serverTick(ServerLevel level) {
         long gameTime = level.getGameTime();
-        this.lastTickTime = gameTime;
 
-        if (!this.powerAttached) {
-            WorldEnergy.connect(this);
-            this.powerAttached = true;
-        }
 
         refreshUpgradesIfNeeded();
 
-        double maxCap = maxCapacityEu();
-        if (this.storedEu > maxCap) {
-            this.storedEu = maxCap;
-            setChanged();
-        }
-
-        // Chunk Loading Upgrade: standby drain to keep forced chunk area loaded
-        if (this.evaluatedUpgrades.shouldChunkLoad(this.storedEu)) {
-            this.storedEu = Math.max(0.0, this.storedEu - this.evaluatedUpgrades.chunkLoaderStandbyDrainEuPerTick());
+        if (this.evaluatedUpgrades.shouldChunkLoad(this.storedFe)) {
+            this.storedFe = Math.max(0L, this.storedFe - EnergyUnits.wholeFe(this.evaluatedUpgrades.chunkLoaderStandbyDrainFePerTick()));
             int desiredRadius = Math.max(1, this.evaluatedUpgrades.chunkLoaderRadius());
             if (!this.chunkTicketsHeld || this.heldChunkRadius != desiredRadius) {
                 if (this.chunkTicketsHeld) {
@@ -331,66 +311,15 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         }
     }
 
-    // --- Machinera WorldPowerPort & EuBuffer ---
+    /** Real station balance in FE. */
+    public long getStoredFe() { return storedFe; }
 
-    @Override
-    public boolean ranThisTick(ServerLevel level) {
-        return !isRemoved() && this.lastTickTime == level.getGameTime();
-    }
-
-    @Override
-    public EnergyGraph.Ports energyPorts() {
-        return ALL_FACE_SINK;
-    }
-
-    @Override
-    public double packetLimit() {
+    /** The old balance remains usable after storage upgrades are removed. */
+    public long maxCapacityFe() {
         refreshUpgradesIfNeeded();
-        return this.evaluatedUpgrades.packetLimitEu();
+        return Math.max(storedFe, EnergyUnits.wholeFe(evaluatedUpgrades.maxCapacityFe()));
     }
 
-    @Override
-    public double receive(double offered) {
-        if (!Double.isFinite(offered) || offered <= 0.0) {
-            return 0.0;
-        }
-        refreshUpgradesIfNeeded();
-        double space = Math.max(0.0, maxCapacityEu() - this.storedEu);
-        double accepted = Math.min(offered, space);
-        if (accepted > 0.0) {
-            this.storedEu += accepted;
-            setChanged();
-        }
-        return accepted;
-    }
-
-    @Override
-    public EuBuffer.Reading bufferedEu() {
-        refreshUpgradesIfNeeded();
-        return new EuBuffer.Reading(this.storedEu, maxCapacityEu());
-    }
-
-    // --- Energy, Upgrades & Payment ---
-
-    /** Returns current stored EU. */
-    public double getStoredEu() {
-        return this.storedEu;
-    }
-
-    /** Directly sets stored EU clamped to {@code [0, maxCapacityEu()]} (for testing/admin hooks). */
-    public void setStoredEu(double eu) {
-        refreshUpgradesIfNeeded();
-        this.storedEu = Math.max(0.0, Math.min(maxCapacityEu(), eu));
-        setChanged();
-    }
-
-    /** Returns current maximum EU capacity accounting for Energy Storage upgrades. */
-    public double maxCapacityEu() {
-        refreshUpgradesIfNeeded();
-        return this.evaluatedUpgrades.maxCapacityEu();
-    }
-
-    /** Returns the cached immutable {@link UpgradeSummary}. */
     public UpgradeSummary getUpgrades() {
         refreshUpgradesIfNeeded();
         return this.upgrades;
@@ -417,13 +346,13 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         return Math.multiplyExact(stack.getCount(), creditPerItem);
     }
 
-    /** Debits an approved non-hybrid {@link PaymentPlan} from EU or single-use battery fuel items. */
+    /** Debits an approved non-hybrid {@link PaymentPlan} from FE or single-use battery fuel items. */
     public void debitPayment(PaymentPlan plan) {
         if (plan == null || !plan.isPayable()) {
             return;
         }
-        if (plan.isEu()) {
-            this.storedEu = Math.max(0.0, this.storedEu - plan.euToSpend());
+        if (plan.isFe()) {
+            this.storedFe = Math.max(0L, this.storedFe - plan.feToSpend());
             setChanged();
         } else if (plan.isBattery()) {
             ItemStack stack = this.items.get(batterySlotIndex());
@@ -483,8 +412,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
                 this.stationName,
                 !isRemoved(),
                 this.statusKey,
-                this.storedEu,
-                maxCapacityEu(),
+                this.storedFe,
+                maxCapacityFe(),
                 Map.of()
         );
     }
@@ -846,7 +775,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     }
 
     public void setEnergyPriority(EnergyPriority priority) {
-        this.energyPriority = priority == null ? EnergyPriority.EU_FIRST : priority;
+        this.energyPriority = priority == null ? EnergyPriority.FE_FIRST : priority;
         setChanged();
     }
 
@@ -1038,6 +967,9 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+        if (!this.remove && side != null && cap == ForgeCapabilities.ENERGY) {
+            return energyCap.cast();
+        }
         if (!this.remove && cap == ForgeCapabilities.ITEM_HANDLER) {
             Direction resolved = side == null ? Direction.UP : side;
             return this.sidedHandlers[resolved.ordinal()].cast();
@@ -1047,12 +979,34 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
 
     // --- NBT Persistence & Legacy Migration ---
 
+    private IEnergyStorage createEnergyStorage() {
+        return new IEnergyStorage() {
+            @Override
+            public int receiveEnergy(int offered, boolean simulate) {
+                if (isRemoved() || !(level instanceof ServerLevel server)) {
+                    return 0;
+                }
+                int accepted = input.receive(server.getGameTime(), offered, simulate);
+                if (!simulate && accepted > 0) {
+                    setChanged();
+                }
+                return accepted;
+            }
+
+            @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
+            @Override public int getEnergyStored() { return EnergyUnits.display(input.stored()); }
+            @Override public int getMaxEnergyStored() { return EnergyUnits.display(input.capacity()); }
+            @Override public boolean canExtract() { return false; }
+            @Override public boolean canReceive() { return !isRemoved(); }
+        };
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("LayoutVersion", LAYOUT_VERSION);
         ContainerHelper.saveAllItems(tag, this.items);
-        tag.putDouble("StoredEu", this.storedEu);
+        tag.putLong("fe", storedFe);
         tag.putString("StationName", this.stationName);
         tag.putBoolean("AutoReturn", this.autoReturn);
         tag.putInt("EnergyPriority", this.energyPriority.ordinal());
@@ -1076,8 +1030,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         } else {
             migrateLegacyInventory(tag);
         }
-        double rawEu = tag.getDouble("StoredEu");
-        this.storedEu = (!Double.isFinite(rawEu) || rawEu <= 0.0) ? 0.0 : rawEu;
+        this.storedFe = Math.max(0L, tag.getLong("fe"));
         this.stationName = tag.getString("StationName");
         this.autoReturn = tag.getBoolean("AutoReturn");
         this.energyPriority = EnergyPriority.fromOrdinal(tag.getInt("EnergyPriority"));

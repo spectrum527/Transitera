@@ -57,8 +57,8 @@ class DomainTypesAndStationRegistryTest {
         assertEquals(512, RfChipTier.TIER_2.maxRange());
         assertEquals(1024, RfChipTier.TIER_3.maxRange());
 
-        assertEquals(EnergyPriority.BATTERY_FIRST, EnergyPriority.EU_FIRST.toggle());
-        assertEquals(EnergyPriority.EU_FIRST, EnergyPriority.BATTERY_FIRST.toggle());
+        assertEquals(EnergyPriority.BATTERY_FIRST, EnergyPriority.FE_FIRST.toggle());
+        assertEquals(EnergyPriority.FE_FIRST, EnergyPriority.BATTERY_FIRST.toggle());
     }
 
     @Test

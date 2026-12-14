@@ -1,10 +1,16 @@
-# Transitera (`trera`) 3.0.0 Addon & Datapack Integration Guide
+# Transitera (`trera`) 4.x Addon & Datapack Integration Guide
 
-> **Target audience**: Modpack authors, datapack creators, and third-party Minecraft mod developers integrating with **Transitera (`trera` >= 3.0.0)** across Forge 1.19.2 / 1.20.1 and NeoForge 1.21.1 / 26.1.2 / 26.2.
+## 4.x energy and freight
 
-Transitera 3.0.0 is built on a **zero-Mixin, zero-reflection, four-layer autonomous logistics architecture**:
+All energy fields use FE. Recompile against the 4.x API. `FreightQuote.estimatedEnergyFe()` and `ShipmentResult.estimatedEnergyFe()` report electrical demand. `freightCostUc` and `chargedFreightUc` remain UC. `FreightTariff.oneWayUc` rounds the FE cost of one actual trip divided by 800, with a 1 UC minimum. Two 12,000 FE legs quote 30 UC. Cargo volume affects whether a trip fits. The carrier rejects an overloaded request and does not invent a tracking number. A successful dispatch pays station energy or battery credits once. These API calls do not withdraw bank funds.
 
-- **Layer 0 — Zero-Mixin Platform Contracts**: Cable connectivity via `#mhera:cable_connectable`, handheld terminal EU charging via Machinera's `EuItems.registerAdapter(...)`, and direct `MachineAutomation.matchesFilter(...)` calls — zero Mixins, zero refmaps, zero reflective hooks.
+Station and terminal metadata expose `storedFe` and `maxFe`. The 57,600 FE base buffer covers one 56,000 FE heavy flight. Four I/O upgrades raise the six-face input limit from 128 to 32,768 FE/t. A storage upgrade adds 40,000 FE. Terminal dispatch costs 400 FE separately. Battery credits for boats and drones are independent of FE rates.
+
+> **Target audience**: Modpack authors, datapack creators, and third-party Minecraft mod developers integrating with **Transitera (`trera` 4.x)** across Forge 1.19.2 / 1.20.1 and NeoForge 1.21.1 / 26.1.2 / 26.2.
+
+Transitera 4.x is built on a **zero-Mixin, zero-reflection, four-layer autonomous logistics architecture**:
+
+- The two station types and the relay expose native FE inputs. The handheld terminal accepts FE from item chargers.
 - **Layer 1 — Open Catalogs & Runtime Config (`com.transitera.trera.api.catalog`)**: `VehicleSpecRegistry`, `StationTypeRegistry`, `RfChipRegistry`, `LogisticsUpgradeRegistry`, `BatteryFuelRegistry`, and `LogisticsConfig`.
 - **Layer 2 — Lifecycle Event Bus & Routing / Cost / Traffic Pipelines (`api.event`, `api.routing`)**: Two-phase `LogisticsEventBus`, composable `FreightCostPipeline`, `NavigableFluidRegistry`, `RoutePlannerRegistry` (including `AirspaceNoFlyZone`), and `TrafficPolicyRegistry`.
 - **Layer 3 — Open Remote Communications, Network API & Cross-Ecosystem Bridges (`api.remote`, `api.network`, `compat/`)**: `RemoteStationTarget` / `RemoteStationRegistry`, `LogisticsNetworkApi` (for Computera peripherals, Monetera `LogisticsProvider`, and addon automation), `TreraTelemetryProvider` (HUD probes), and `TreraCommandRegistry` (`/trera`).
@@ -18,6 +24,17 @@ built-in  <  Java SPI / API  <  Datapack (data/<ns>/trera/...)  <  Config (confi
 Running `/reload` or `/trera reload` resets reloadable datapack/config overlays, cleanly re-applies all discovered `TransiteraExtensionProvider` SPI implementations without duplicating event subscriptions, loads active datapacks, and re-applies `config/trera/general.json`.
 
 ---
+
+### Offline migration from Legacy 3.9.9
+
+Migrate a copy on the same Minecraft version and loader with the game closed. Keep the source world and old config. Convert each energy balance only once at four FE per old unit.
+
+| Object | Forge source | NeoForge source | 4.x target |
+| --- | --- | --- | --- |
+| Smart Port, Cargo Station and Communication Base Station | `StoredEu` | `eu` | `fe`, long |
+| Operation Terminal | `treraTerminalEu` | `treraTerminalEu` in custom data | `trera_fe` NBT on Forge or `trera:fe` component on NeoForge, long |
+
+Preserve station identity, energy source priority, terminal bindings, battery counts and in-flight cargo. Leave each existing route, paid status, arrival time and UC quote intact. Do not submit existing shipments again. `StationStatusView` uses `-1L` when energy data is unavailable. `RemoteStationSnapshot` exposes nonnegative long values.
 
 ## 1. Zero-Code Datapack Integration (`data/<namespace>/trera/`)
 
@@ -34,11 +51,10 @@ Place JSON files under any mod or datapack namespace `data/<your_ns>/trera/<cate
 | --- | --- | --- |
 | `data/<ns>/trera/vehicles/*.json` | `VehicleSpecRegistry` | Tune built-in boat/drone slots, speeds, energy multipliers, or declare custom vehicles |
 | `data/<ns>/trera/rf_chips/*.json` | `RfChipRegistry` | Add Tier IV+ / unlimited / energy-discounted RF or quantum chips |
-| `data/<ns>/trera/upgrades/*.json` | `LogisticsUpgradeRegistry` | Register custom multi-role machine upgrades (voltage, EU buffer, speed, chunk loading) |
+| `data/<ns>/trera/upgrades/*.json` | `LogisticsUpgradeRegistry` | Register custom multi-role machine upgrades (I/O, FE buffer, speed, chunk loading) |
 | `data/<ns>/trera/battery_fuels/*.json` | `BatteryFuelRegistry` | Add custom disposable battery fuels with custom battery credit equivalents |
 | `data/<ns>/trera/navigable_fluids/*.json` | `NavigableFluidRegistry` | Register additional navigable fluid IDs or `#fluid_tags` for waterway boats |
 | `data/trera/tags/{items,item}/single_use_batteries.json` | Station battery slot | Tag any item to be accepted as a 1-credit single-use battery |
-| `data/mhera/tags/{blocks,block}/cable_connectable.json` | Machinera EU cables | Declare custom logistics blocks as EU cable connectable without Mixins |
 
 ### 1.2 Example Datapack Templates
 
@@ -68,12 +84,12 @@ Place JSON files under any mod or datapack namespace `data/<your_ns>/trera/<cate
     {
       "upgradeId": "myaddon:logistics_core_upgrade",
       "itemId": "myaddon:logistics_core_upgrade",
-      "transformerTiers": 2,
-      "energyStorageBonusEu": 40000.0,
+      "ioUpgrades": 2,
+      "energyStorageBonusFe": 160000,
       "transferRateBonusPerTick": 16,
       "speedBonus": 0.15,
       "chunkLoaderRadius": 2,
-      "chunkLoaderStandbyDrainEuPerTick": 4.0,
+      "chunkLoaderStandbyDrainFePerTick": 16,
       "maxStack": 4
     }
   ]
@@ -110,15 +126,15 @@ Generated automatically on first launch and reloaded live via `/reload` or `/tre
 | --- | ---: | --- | --- |
 | `energyCostMultiplier` | `1.0` | `0.0 .. 100.0` | Global dispatch energy multiplier |
 | `speedMultiplier` | `1.0` | `0.1 .. 10.0` | Global vehicle cruise speed multiplier |
-| `chunkLoaderStandbyEuPerTick` | `2.0` | `0.0 .. 10000.0` | Standby EU/t drain for `trera:chunk_loading_upgrade` |
-| `commBaseStandbyEuPerTick` | `2.0` | `0.0 .. 10000.0` | Standby EU/t drain for Communication Base Stations |
-| `terminalDispatchCostEu` | `100.0` | `0.0 .. 100000.0` | Operation Terminal EU cost per successful remote launch |
+| `chunkLoaderStandbyFePerTick` | `8.0` | `0.0 .. 40000.0` | Standby FE/t drain for `trera:chunk_loading_upgrade` |
+| `commBaseStandbyFePerTick` | `8.0` | `0.0 .. 40000.0` | Standby FE/t drain for Communication Base Stations |
+| `terminalDispatchCostFe` | `400.0` | `0.0 .. 400000.0` | Operation Terminal FE cost per successful remote launch |
 | `waterPathfindMaxNodes` | `64000` | `256 .. 1000000` | Maximum A* node expansions during water pathfinding |
-| `defaultBoatOneWayEu` | `3000.0` | `0.0 .. 10000000.0` | Base one-way EU cost for Electric Smart Cargo Boats |
+| `defaultBoatOneWayFe` | `12000.0` | `0.0 .. 40000000.0` | Base one-way FE cost for Electric Smart Cargo Boats |
 | `defaultBoatOneWayBatteries` | `2` | `0 .. 10000` | Base one-way single-use battery cost for boats |
-| `droneBand1Eu` | `800.0` | `0.0 .. 10000000.0` | Standard drone base EU cost (`<= 256` Manhattan blocks) |
-| `droneBand2Eu` | `2000.0` | `0.0 .. 10000000.0` | Standard drone base EU cost (`257 .. 512` blocks) |
-| `droneBand3Eu` | `7000.0` | `0.0 .. 10000000.0` | Standard drone base EU cost (`513 .. 1024` blocks) |
+| `droneBand1Fe` | `3200.0` | `0.0 .. 40000000.0` | Standard drone base FE cost (`<= 256` Manhattan blocks) |
+| `droneBand2Fe` | `8000.0` | `0.0 .. 40000000.0` | Standard drone base FE cost (`257 .. 512` blocks) |
+| `droneBand3Fe` | `28000.0` | `0.0 .. 40000000.0` | Standard drone base FE cost (`513 .. 1024` blocks) |
 | `allowCustomFluidWaterways` | `true` | `boolean` | Enables custom fluids registered in `NavigableFluidRegistry` |
 | `enableMoneteraBridge` | `true` | `boolean` | Enables automatic `trera:maritime_and_drone` registration with Monetera |
 
@@ -180,7 +196,7 @@ public final class ExampleLogisticsExtension implements TransiteraExtensionProvi
         ctx.costPipeline().register(
                 "example:night_discount",
                 100,
-                (cost, costCtx) -> new EnergyCost(cost.euCost() * 0.9, cost.batteryCost())
+                (cost, costCtx) -> new EnergyCost(cost.feCost() * 0.9, cost.batteryCost())
         );
 
         // Layer 2: Subscribe to two-phase dispatch events (automatically cleaned up on /reload)
@@ -269,7 +285,7 @@ Append extra tooltip lines to Transitera stations or Communication Base Stations
 - On NeoForge: `com.transitera.trera.compat.TreraTelemetryProvider.Registry.registerBlockContributor(...)`
 - On Forge (1.19.2 & 1.20.1): `com.transitera.trera.forge.compat.TreraTelemetryProvider.Registry.registerBlockContributor(...)`
 
-Raw EU buffer lines are deduplicated against Machinera 3.0.0's built-in `EuBuffer` probe, displaying `probe.trera.station.tier` and `probe.trera.comm.fe` cleanly alongside Machinera's EU readout.
+The station probe reports its FE balance, number of effective I/O upgrades and shared input limit.
 
 ### 5.4 Administrative Commands & `TreraCommandRegistry`
 
@@ -285,6 +301,6 @@ Addons can mount custom subcommands via `TreraCommandRegistry.registerSubcommand
 
 ### 5.5 Cross-Ecosystem Soft Integrations (Strictly Isolated in `compat/`)
 
-- **Monetera (`mnera >= 3.0.0`)**: Automatically registers `TreraMoneteraLogisticsProvider` (`providerId = "trera:maritime_and_drone"`, `priority = 50`) into `MoneteraApi.logistics()`, contributing unloaded-chunk station discovery, real EU→UC freight quotes, autonomous shipment dispatch, and village logistics pad blueprints (`trera:smart_port_dock` and `trera:cargo_drone_pad`). Toggleable via `enableMoneteraBridge` in `config/trera/general.json`.
+- **Monetera (`mnera 4.x`)**: Automatically registers `TreraMoneteraLogisticsProvider` (`providerId = "trera:maritime_and_drone"`, `priority = 50`) into `MoneteraApi.logistics()`, contributing unloaded-chunk station discovery, per-trip UC quotations based on FE, autonomous shipment dispatch, and village logistics pad blueprints (`trera:smart_port_dock` and `trera:cargo_drone_pad`). Toggleable via `enableMoneteraBridge` in `config/trera/general.json`.
 - **Wikiera (`wikiera`)**: Ships built-in bilingual manuals under `assets/trera/era_wiki/` and registers `TreraRecipeProvider` via `META-INF/services/com.wikiera.core.api.EraRecipeProvider` exposing all 11 canonical recipes.
 - **Computera (`cpera`)**: Accesses `TransiteraApi.network()` for read-only telemetry dashboards, ETA monitors, target routing, and automated dispatch scripts.

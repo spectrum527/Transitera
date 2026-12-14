@@ -234,11 +234,11 @@ public final class TreraDataLoader {
         }
         LogisticsUpgradeSpec existing = TransiteraApi.upgrades().get(id).orElse(null);
         String itemId = readString(obj, existing != null ? existing.itemId() : id, "itemId", "item_id");
-        int transformerTiers = readInt(
-                obj, existing != null ? existing.transformerTiers() : 0, "transformerTiers", "transformer_tiers");
+        int ioUpgrades = readInt(
+                obj, existing != null ? existing.ioUpgrades() : 0, "ioUpgrades", "io_upgrades");
         double energyBonus = readDouble(
-                obj, existing != null ? existing.energyStorageBonusEu() : 0.0,
-                "energyStorageBonusEu", "energy_storage_bonus_eu");
+                obj, existing != null ? existing.energyStorageBonusFe() : 0.0,
+                "energyStorageBonusFe", "energy_storage_bonus_fe");
         int transferBonus = readInt(
                 obj, existing != null ? existing.transferRateBonusPerTick() : 0,
                 "transferRateBonusPerTick", "transfer_rate_bonus_per_tick");
@@ -256,13 +256,13 @@ public final class TreraDataLoader {
                 obj, existing != null ? existing.chunkLoaderRadius() : 0,
                 "chunkLoaderRadius", "chunk_loader_radius");
         double chunkDrain = readDouble(
-                obj, existing != null ? existing.chunkLoaderStandbyDrainEuPerTick() : 0.0,
-                "chunkLoaderStandbyDrainEuPerTick", "chunk_loader_standby_drain_eu_per_tick");
+                obj, existing != null ? existing.chunkLoaderStandbyDrainFePerTick() : 0.0,
+                "chunkLoaderStandbyDrainFePerTick", "chunk_loader_standby_drain_fe_per_tick");
         int maxStack = readInt(obj, existing != null ? existing.maxStack() : 64, "maxStack", "max_stack");
 
         LogisticsUpgradeSpec spec = LogisticsUpgradeSpec.builder(id, itemId)
-                .transformerTiers(transformerTiers)
-                .energyStorageBonusEu(energyBonus)
+                .ioUpgrades(ioUpgrades)
+                .energyStorageBonusFe(energyBonus)
                 .transferRateBonusPerTick(transferBonus)
                 .speedBonus(speedBonus)
                 .ejector(ejector)
@@ -291,9 +291,9 @@ public final class TreraDataLoader {
         String itemOrTag = readString(obj, id, "itemOrTagId", "item_or_tag_id", "itemId", "item_id");
         boolean isTag = readBool(obj, itemOrTag.startsWith("#"), "isTag", "is_tag");
         int batEq = readInt(obj, 1, "batteryEquivalent", "battery_equivalent");
-        double euEq = readDouble(
-                obj, batEq * BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_EU_EQUIVALENT, "euEquivalent", "eu_equivalent");
-        BatteryFuelSpec spec = new BatteryFuelSpec(id, itemOrTag, isTag, batEq, euEq, Map.of());
+        double feEq = readDouble(
+                obj, batEq * BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_FE_EQUIVALENT, "feEquivalent", "fe_equivalent");
+        BatteryFuelSpec spec = new BatteryFuelSpec(id, itemOrTag, isTag, batEq, feEq, Map.of());
         TransiteraApi.batteryFuels().register(layer, spec);
     }
 

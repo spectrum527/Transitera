@@ -151,8 +151,8 @@ public final class Suite4UnloadedTransit {
         }
         originPort.setTargetPos(DISTANT_PORT);
         originPort.setAutoReturn(false);
-        originPort.setEnergyPriority(EnergyPriority.EU_FIRST);
-        originPort.addEnergy(5000.0);
+        originPort.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(originPort, 20000L);
 
         // Load 6 stacks + rf_chip_2 (dist = 356 <= 512) + Standard Drone at Origin Station
         expectedDroneCargo.clear();
@@ -167,8 +167,8 @@ public final class Suite4UnloadedTransit {
                 new ItemStack(QaChecks.item(LogisticsConstants.TRANSPORT_DRONE_ID), 1));
         originStation.setTargetPos(DISTANT_STATION);
         originStation.setAutoReturn(false);
-        originStation.setEnergyPriority(EnergyPriority.EU_FIRST);
-        originStation.addEnergy(5000.0);
+        originStation.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(originStation, 20000L);
 
         // Let onLoad() register distant endpoints for 2 ticks, then unforce and wait for chunks to unload
         stage = Stage.WAIT_ONLOAD_THEN_UNFORCE;

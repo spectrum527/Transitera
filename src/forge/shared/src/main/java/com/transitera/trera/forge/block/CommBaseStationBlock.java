@@ -86,20 +86,16 @@ public class CommBaseStationBlock extends Block implements EntityBlock, WrenchTa
 
         if (level instanceof ServerLevel serverLevel
                 && level.getBlockEntity(pos) instanceof CommBaseStationBlockEntity comm) {
-            double eu = comm.getStoredEu();
-            double maxEu = LogisticsConstants.COMM_BASE_CAPACITY_EU;
-            long euDisplay = (long) Math.floor(eu);
-            long maxEuDisplay = (long) Math.floor(maxEu);
-            int feDisplay = EnergyUnits.euToFeFloor(eu);
-            int maxFeDisplay = EnergyUnits.euToFeFloor(maxEu);
+            double fe = comm.getStoredFe();
+            double maxFe = LogisticsConstants.COMM_BASE_CAPACITY_FE;
+            long storedFeDisplay = (long) Math.floor(fe);
+            long maxFeDisplay = (long) Math.floor(maxFe);
 
             Component statusPart = Component.translatable(
                     comm.isOnline()
                             ? "status.trera.terminal.comm_status_online"
                             : "status.trera.terminal.comm_status_offline",
-                    euDisplay,
-                    maxEuDisplay,
-                    feDisplay,
+                    storedFeDisplay,
                     maxFeDisplay
             );
 

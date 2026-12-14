@@ -64,22 +64,22 @@ public final class FieldLiveServer {
         // Lock sunny bright noon weather for crisp screenshots
         lockDaytimeAndWeather(server);
 
-        // Pre-populate realistic EU on all 4 stations (while real Machinera generators also keep charging them!)
+        // Pre-populate realistic FE on all 4 stations (while real Machinera generators also keep charging them!)
         SmartPortBlockEntity portA = (SmartPortBlockEntity) level.getBlockEntity(factory.portA());
         SmartPortBlockEntity portB = (SmartPortBlockEntity) level.getBlockEntity(factory.portB());
         CargoStationBlockEntity hill = (CargoStationBlockEntity) level.getBlockEntity(factory.hillCargoPos());
         CargoStationBlockEntity baseCargo = (CargoStationBlockEntity) level.getBlockEntity(factory.baseCargoPos());
         if (portA != null) {
-            portA.addEnergy(11_200.0);
+            FeFixture.add(portA, 44800L);
         }
         if (portB != null) {
-            portB.addEnergy(12_000.0);
+            FeFixture.add(portB, 48000L);
         }
         if (hill != null) {
-            hill.addEnergy(10_500.0);
+            FeFixture.add(hill, 42000L);
         }
         if (baseCargo != null) {
-            baseCargo.addEnergy(12_000.0);
+            FeFixture.add(baseCargo, 48000L);
         }
 
         // Write site coordinates JSON for the external Python client-server orchestrator
@@ -168,8 +168,8 @@ public final class FieldLiveServer {
             portA.setStationName("Outpost Harbor");
             portA.setTargetPos(factory.portB());
             portA.setAutoReturn(true);
-            portA.setEnergyPriority(EnergyPriority.EU_FIRST);
-            portA.addEnergy(12_000.0);
+            portA.setEnergyPriority(EnergyPriority.FE_FIRST);
+            FeFixture.add(portA, 48000L);
         }
 
         if (player != null) {
@@ -194,8 +194,8 @@ public final class FieldLiveServer {
             portA.setStationName("Outpost Harbor");
             portA.setTargetPos(factory.portB());
             portA.setAutoReturn(true);
-            portA.setEnergyPriority(EnergyPriority.EU_FIRST);
-            portA.addEnergy(12_000.0);
+            portA.setEnergyPriority(EnergyPriority.FE_FIRST);
+            FeFixture.add(portA, 48000L);
             for (int i = 0; i < SmartPortBlockEntity.TOTAL_CARGO_SLOTS; i++) {
                 portA.setItem(i, ItemStack.EMPTY);
             }
@@ -229,8 +229,8 @@ public final class FieldLiveServer {
             hill.setStationName("Ridge Airfield");
             hill.setTargetPos(factory.baseCargoPos());
             hill.setAutoReturn(true);
-            hill.setEnergyPriority(EnergyPriority.EU_FIRST);
-            hill.addEnergy(11_500.0);
+            hill.setEnergyPriority(EnergyPriority.FE_FIRST);
+            FeFixture.add(hill, 46000L);
             hill.setItem(CargoStationBlockEntity.DRONE_BAY_START + 0,
                     new ItemStack(QaChecks.item(LogisticsConstants.TRANSPORT_DRONE_ID), 1));
             hill.setItem(CargoStationBlockEntity.DRONE_BAY_START + 1,
@@ -274,8 +274,8 @@ public final class FieldLiveServer {
         }
         portA.setTargetPos(factory.portB());
         portA.setAutoReturn(true);
-        portA.setEnergyPriority(EnergyPriority.EU_FIRST);
-        portA.addEnergy(12_000.0);
+        portA.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(portA, 48000L);
         var res = portA.tryDispatch(level, true);
         if (!res.isSuccess()) {
             throw new IllegalStateException("Failed launching unmanned boat: " + res.failure());
@@ -302,8 +302,8 @@ public final class FieldLiveServer {
         }
         portA.setTargetPos(factory.portB());
         portA.setAutoReturn(false);
-        portA.setEnergyPriority(EnergyPriority.EU_FIRST);
-        portA.addEnergy(12_000.0);
+        portA.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(portA, 48000L);
         portA.setItem(0, new ItemStack(Items.RAW_COPPER, 20));
         portA.setItem(1, new ItemStack(Items.RAW_IRON, 16));
 
@@ -336,9 +336,9 @@ public final class FieldLiveServer {
         }
         hill.setTargetPos(factory.baseCargoPos());
         hill.setAutoReturn(true);
-        hill.setEnergyPriority(EnergyPriority.EU_FIRST);
-        hill.addEnergy(14_000.0);
-        baseCargo.addEnergy(14_000.0);
+        hill.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(hill, 56000L);
+        FeFixture.add(baseCargo, 56000L);
 
         // Ensure bays 0..3 stay parked on the roof (2 Standard + 2 Heavy), then launch 1 Standard + 1 Heavy!
         hill.setItem(CargoStationBlockEntity.DRONE_BAY_START + 0,
@@ -401,7 +401,7 @@ public final class FieldLiveServer {
             }
         }
         if (level.getBlockEntity(factory.baseCargoPos()) instanceof CargoStationBlockEntity baseCargo) {
-            baseCargo.addEnergy(14_000.0);
+            FeFixture.add(baseCargo, 56000L);
             if (baseCargo.countReadyDrones() == 0) {
                 baseCargo.setItem(CargoStationBlockEntity.DRONE_BAY_START + 0,
                         new ItemStack(QaChecks.item(LogisticsConstants.TRANSPORT_DRONE_ID), 1));
@@ -551,7 +551,7 @@ public final class FieldLiveServer {
             pa.addProperty("name", portA.getStationName());
             pa.addProperty("autoReturn", portA.isAutoReturn());
             pa.addProperty("priority", portA.getEnergyPriority().name());
-            pa.addProperty("storedEu", portA.getStoredEu());
+            pa.addProperty("storedFe", portA.getStoredFe());
             pa.addProperty("targetPos", portA.getTargetPos() == null ? "" : posString(portA.getTargetPos()));
             pa.addProperty("boatDocked", portA.findDockedBoat(level).isPresent());
             pa.addProperty("outboundSlot0", slotDesc(portA.getItem(SmartPortBlockEntity.OUTBOUND_START)));
@@ -564,7 +564,7 @@ public final class FieldLiveServer {
             hc.addProperty("name", hill.getStationName());
             hc.addProperty("autoReturn", hill.isAutoReturn());
             hc.addProperty("priority", hill.getEnergyPriority().name());
-            hc.addProperty("storedEu", hill.getStoredEu());
+            hc.addProperty("storedFe", hill.getStoredFe());
             hc.addProperty("rfRange", hill.installedRfChip().maxRange());
             hc.addProperty("readyDrones", hill.countReadyDrones());
             hc.addProperty("targetPos", hill.getTargetPos() == null ? "" : posString(hill.getTargetPos()));

@@ -69,8 +69,8 @@ public class OperationTerminalScreen extends Screen {
     private int topPos;
 
     private String terminalId;
-    private double storedEu;
-    private double maxEu;
+    private double storedFe;
+    private double maxFe;
     private int boundCount;
     private List<TerminalTargetEntry> allEntries = List.of();
     private final List<TerminalTargetEntry> filteredEntries = new ArrayList<>();
@@ -84,8 +84,8 @@ public class OperationTerminalScreen extends Screen {
     public OperationTerminalScreen(S2CTerminalSyncPacket initialSync) {
         super(Component.translatable("gui.trera.terminal.title"));
         this.terminalId = initialSync.terminalId();
-        this.storedEu = initialSync.storedEu();
-        this.maxEu = initialSync.maxEu();
+        this.storedFe = initialSync.storedFe();
+        this.maxFe = initialSync.maxFe();
         this.boundCount = initialSync.boundCount();
         this.allEntries = initialSync.entries();
         rebuildFilteredEntries(true);
@@ -94,8 +94,8 @@ public class OperationTerminalScreen extends Screen {
     /** Applies a live {@link S2CTerminalSyncPacket} refresh from the server. */
     public void applySync(S2CTerminalSyncPacket packet) {
         this.terminalId = packet.terminalId();
-        this.storedEu = packet.storedEu();
-        this.maxEu = packet.maxEu();
+        this.storedFe = packet.storedFe();
+        this.maxFe = packet.maxFe();
         this.boundCount = packet.boundCount();
         this.allEntries = packet.entries();
         rebuildFilteredEntries(false);
@@ -302,15 +302,15 @@ public class OperationTerminalScreen extends Screen {
         // Header title at (8, 5), maxWidth = 174
         drawFittedText(guiGraphics, this.title.getString(), this.leftPos + 8, this.topPos + 5, 174, TITLE_COLOR, false);
 
-        // Header EU/FE LCD mini-bar fill at (187, 5, 124, 9) <- UV (328, 30, fillW, 9)
-        if (this.maxEu > 0.0 && this.storedEu > 0.0) {
-            int fillW = Mth.clamp((int) Math.round(124.0 * this.storedEu / this.maxEu), 1, 124);
+        // Header FE/FE LCD mini-bar fill at (187, 5, 124, 9) <- UV (328, 30, fillW, 9)
+        if (this.maxFe > 0.0 && this.storedFe > 0.0) {
+            int fillW = Mth.clamp((int) Math.round(124.0 * this.storedFe / this.maxFe), 1, 124);
             blitAtlas(guiGraphics, this.leftPos + 187, this.topPos + 5, 328, 30, fillW, 9);
         }
         String energyShort = Component.translatable(
                 "gui.trera.terminal.energy_short",
-                (long) Math.floor(this.storedEu),
-                (long) Math.floor(this.maxEu)
+                (long) Math.floor(this.storedFe),
+                (long) Math.floor(this.maxFe)
         ).getString();
         drawCenteredFittedText(guiGraphics, energyShort, this.leftPos + 187, this.topPos + 6, 124, 0xFFFFFFFF, true);
 
@@ -441,16 +441,14 @@ public class OperationTerminalScreen extends Screen {
     }
 
     private void renderCustomTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        // Header EU/FE mini-bar frame at (186, 4, 126, 11)
+        // Header FE/FE mini-bar frame at (186, 4, 126, 11)
         if (inRect(mouseX, mouseY, this.leftPos + 186, this.topPos + 4, 126, 11)) {
             guiGraphics.renderTooltip(
                     this.font,
                     Component.translatable(
                             "gui.trera.terminal.energy",
-                            (long) Math.floor(this.storedEu),
-                            (long) Math.floor(this.maxEu),
-                            EnergyUnits.euToFeFloor(this.storedEu),
-                            EnergyUnits.euToFeFloor(this.maxEu)
+                            (long) Math.floor(this.storedFe),
+                            (long) Math.floor(this.maxFe)
                     ),
                     mouseX,
                     mouseY

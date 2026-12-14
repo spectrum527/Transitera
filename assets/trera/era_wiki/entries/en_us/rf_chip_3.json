@@ -34,18 +34,18 @@
           "rows": [
             [
               "0 to 256 blocks",
-              "800 EU or 1 Single-Use Battery",
-              "1,600 EU or 2 Single-Use Batteries"
+              "3,200 FE or 1 Single-Use Battery",
+              "6,400 FE or 2 Single-Use Batteries"
             ],
             [
               "257 to 512 blocks",
-              "2,000 EU or 2 Single-Use Batteries",
-              "4,000 EU or 4 Single-Use Batteries"
+              "8,000 FE or 2 Single-Use Batteries",
+              "16,000 FE or 4 Single-Use Batteries"
             ],
             [
               "513 to 1,024 blocks",
-              "7,000 EU or 5 Single-Use Batteries",
-              "14,000 EU or 10 Single-Use Batteries"
+              "28,000 FE or 5 Single-Use Batteries",
+              "56,000 FE or 10 Single-Use Batteries"
             ]
           ]
         },

@@ -59,8 +59,8 @@ public final class Suite7Persistence {
 
     private static final BlockPos PERSIST_COMM_STATION = new BlockPos(10, 64, -44);
     private static final BlockPos PERSIST_TERMINAL_CHEST = new BlockPos(12, 64, -44);
-    private static final double EXPECTED_COMM_EU = 3_200.0;
-    private static final double EXPECTED_TERMINAL_EU = 4_321.5;
+    private static final long EXPECTED_COMM_FE = 12800L;
+    private static final long EXPECTED_TERMINAL_FE = 17286L;
 
     private boolean writeForced = false;
     private int writeForceTick = 0;
@@ -126,8 +126,8 @@ public final class Suite7Persistence {
                     portA.spawnAndDockBoat(level, player, new ItemStack(TreraRegistries.ELECTRIC_CARGO_BOAT_ITEM.get())));
             portA.setTargetPos(PERSIST_PORT_B);
             portA.setAutoReturn(false);
-            portA.setEnergyPriority(EnergyPriority.EU_FIRST);
-            portA.addEnergy(5000.0);
+            portA.setEnergyPriority(EnergyPriority.FE_FIRST);
+            FeFixture.add(portA, 20000L);
             for (int i = 0; i < 4; i++) {
                 portA.setItem(i, new ItemStack(Items.DIAMOND_BLOCK, 5)); // 20 total in Outbound
             }
@@ -144,8 +144,8 @@ public final class Suite7Persistence {
                     new ItemStack(QaChecks.item(LogisticsConstants.TRANSPORT_DRONE_ID), 1));
             airA.setTargetPos(PERSIST_AIR_B);
             airA.setAutoReturn(false);
-            airA.setEnergyPriority(EnergyPriority.EU_FIRST);
-            airA.addEnergy(5000.0);
+            airA.setEnergyPriority(EnergyPriority.FE_FIRST);
+            FeFixture.add(airA, 20000L);
             for (int i = 0; i < 4; i++) {
                 airA.setItem(i, new ItemStack(Items.EMERALD_BLOCK, 7)); // 28 total
             }
@@ -200,13 +200,13 @@ public final class Suite7Persistence {
                 QaChecks.block(LogisticsConstants.COMM_BASE_STATION_ID).defaultBlockState()
                         .setValue(CommBaseStationBlock.ACTIVE, true));
         CommBaseStationBlockEntity persistComm = (CommBaseStationBlockEntity) level.getBlockEntity(PERSIST_COMM_STATION);
-        persistComm.setStoredEu(EXPECTED_COMM_EU);
+        FeFixture.set(persistComm, EXPECTED_COMM_FE);
 
         level.setBlockAndUpdate(PERSIST_TERMINAL_CHEST, Blocks.CHEST.defaultBlockState());
         ChestBlockEntity termChest = (ChestBlockEntity) level.getBlockEntity(PERSIST_TERMINAL_CHEST);
         String dim = TreraNative.dimensionId(level);
         ItemStack persistTerm = new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get());
-        OperationTerminalItem.setStoredEu(persistTerm, EXPECTED_TERMINAL_EU);
+        OperationTerminalItem.setStoredFe(persistTerm, EXPECTED_TERMINAL_FE);
         OperationTerminalItem.bindCommStation(persistTerm, dim, PERSIST_COMM_STATION);
         OperationTerminalItem.bindCommStation(persistTerm, dim, PERSIST_PORT_A);
         String savedTermId = OperationTerminalItem.ensureTerminalId(persistTerm);
@@ -219,9 +219,9 @@ public final class Suite7Persistence {
         state.setProperty("droneId", droneId.toString());
         state.setProperty("boatX", Double.toString(boat.currentPos().x()));
         state.setProperty("droneY", Double.toString(drone.currentPos().y()));
-        state.setProperty("commEu", Double.toString(EXPECTED_COMM_EU));
+        state.setProperty("commEu", Double.toString(EXPECTED_COMM_FE));
         state.setProperty("terminalId", savedTermId);
-        state.setProperty("terminalEu", Double.toString(EXPECTED_TERMINAL_EU));
+        state.setProperty("terminalFe", Double.toString(EXPECTED_TERMINAL_FE));
         try (var w = Files.newBufferedWriter(STATE_FILE)) {
             state.store(w, "Transitera cold restart persistence baseline");
         } catch (IOException e) {
@@ -243,7 +243,7 @@ public final class Suite7Persistence {
         double savedDroneY = Double.parseDouble(state.getProperty("droneY"));
         double savedCommEu = Double.parseDouble(state.getProperty("commEu"));
         String savedTermId = state.getProperty("terminalId");
-        double savedTermEu = Double.parseDouble(state.getProperty("terminalEu"));
+        double savedTermEu = Double.parseDouble(state.getProperty("terminalFe"));
 
         LogisticsSavedData data = LogisticsLevelManager.getData(level);
         TransitRecord boat = data.engine().getTransit(boatId).orElse(null);
@@ -270,15 +270,15 @@ public final class Suite7Persistence {
                         drone != null ? drone.currentPos().y() : -1, savedDroneY,
                         boatDiamonds, droneEmeralds));
 
-        // Verify Comm Base Station EU + Operation Terminal bindings & EU survived cold restart intact!
+        // Verify Comm Base Station FE + Operation Terminal bindings & FE survived cold restart intact!
         CommBaseStationBlockEntity reloadedComm =
                 (CommBaseStationBlockEntity) level.getBlockEntity(PERSIST_COMM_STATION);
         checks.check("s7.cold.comm_base_station_eu_and_online_restored",
                 reloadedComm != null
-                        && Math.abs(reloadedComm.getStoredEu() - savedCommEu) < 1e-6
+                        && Math.abs(reloadedComm.getStoredFe() - savedCommEu) < 1e-6
                         && reloadedComm.isOnline()
                         && level.getBlockState(PERSIST_COMM_STATION).getValue(CommBaseStationBlock.ACTIVE),
-                "reloadedCommEu=" + (reloadedComm != null ? reloadedComm.getStoredEu() : -1));
+                "reloadedCommEu=" + (reloadedComm != null ? reloadedComm.getStoredFe() : -1));
 
         ChestBlockEntity reloadedChest = (ChestBlockEntity) level.getBlockEntity(PERSIST_TERMINAL_CHEST);
         ItemStack reloadedTerm = reloadedChest != null ? reloadedChest.getItem(0) : ItemStack.EMPTY;
@@ -288,12 +288,12 @@ public final class Suite7Persistence {
                 !reloadedTerm.isEmpty()
                         && reloadedTerm.getItem() instanceof OperationTerminalItem
                         && savedTermId.equals(OperationTerminalItem.getTerminalId(reloadedTerm))
-                        && Math.abs(OperationTerminalItem.getStoredEu(reloadedTerm) - savedTermEu) < 1e-6
+                        && Math.abs(OperationTerminalItem.getStoredFe(reloadedTerm) - savedTermEu) < 1e-6
                         && reloadedBindings.size() == 2
                         && OperationTerminalItem.isBoundTo(reloadedTerm, dim, PERSIST_COMM_STATION)
                         && OperationTerminalItem.isBoundTo(reloadedTerm, dim, PERSIST_PORT_A),
                 "termId=" + OperationTerminalItem.getTerminalId(reloadedTerm)
-                        + ", eu=" + OperationTerminalItem.getStoredEu(reloadedTerm)
+                        + ", fe=" + OperationTerminalItem.getStoredFe(reloadedTerm)
                         + ", bindings=" + reloadedBindings.size());
     }
 
@@ -336,11 +336,11 @@ public final class Suite7Persistence {
                 (CommBaseStationBlockEntity) level.getBlockEntity(PERSIST_COMM_STATION);
         checks.check("s7.cold.restarted_comm_base_station_ticks_standby_drain",
                 reloadedComm != null
-                        && reloadedComm.getStoredEu() < EXPECTED_COMM_EU
-                        && reloadedComm.getStoredEu() > 2_000.0
+                        && reloadedComm.getStoredFe() < EXPECTED_COMM_FE
+                        && reloadedComm.getStoredFe() > 8000L
                         && reloadedComm.isOnline()
                         && level.getBlockState(PERSIST_COMM_STATION).getValue(CommBaseStationBlock.ACTIVE),
-                "postTickCommEu=" + (reloadedComm != null ? reloadedComm.getStoredEu() : -1));
+                "postTickCommEu=" + (reloadedComm != null ? reloadedComm.getStoredFe() : -1));
 
         readDone = true;
         return true;

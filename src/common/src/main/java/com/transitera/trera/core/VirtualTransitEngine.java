@@ -102,7 +102,7 @@ public final class VirtualTransitEngine {
 
         /**
          * Attempts to debit target-side return flight energy ({@code returnCost}) from the target
-         * station's EU buffer or single-use battery slot using the target station's priority setting.
+         * station's FE buffer or single-use battery slot using the target station's priority setting.
          * Only invoked for auto-return vehicles with {@code returnPrepaid == false} when the target chunk is loaded.
          *
          * @param transit    waiting transit record
@@ -188,7 +188,7 @@ public final class VirtualTransitEngine {
      * @param hasDockedBoat      whether an idle Electric Smart Cargo Boat is docked at origin
      * @param hasPrelaunchRider  whether a player seated themselves in the boat before launch
      * @param upgrades           installed machine upgrades at origin Smart Port
-     * @param availableEu        current stored EU at origin Smart Port
+     * @param availableFe        current stored FE at origin Smart Port
      * @param availableBatteries current single-use battery count at origin Smart Port
      * @param energyPriority     origin Smart Port's energy priority toggle
      * @param waterGrid          water grid for connectivity search (may be {@code null} if {@code cachedWaypoints} supplied)
@@ -203,7 +203,7 @@ public final class VirtualTransitEngine {
             boolean hasDockedBoat,
             boolean hasPrelaunchRider,
             UpgradeSummary upgrades,
-            double availableEu,
+            double availableFe,
             int availableBatteries,
             EnergyPriority energyPriority,
             WaterGrid waterGrid,
@@ -223,7 +223,7 @@ public final class VirtualTransitEngine {
      * @param redstoneTriggered  whether the dispatch trigger (redstone or manual button) is active
      * @param rfChip             installed RF chip tier at origin Cargo Station
      * @param upgrades           installed machine upgrades at origin Cargo Station
-     * @param availableEu        current stored EU at origin Cargo Station
+     * @param availableFe        current stored FE at origin Cargo Station
      * @param availableBatteries current single-use battery count at origin Cargo Station
      * @param energyPriority     origin Cargo Station's energy priority toggle
      * @param heightSampler      optional terrain height sampler for obstacle clearance
@@ -238,7 +238,7 @@ public final class VirtualTransitEngine {
             boolean redstoneTriggered,
             RfChipTier rfChip,
             UpgradeSummary upgrades,
-            double availableEu,
+            double availableFe,
             int availableBatteries,
             EnergyPriority energyPriority,
             AirspaceRouter.HeightSampler heightSampler
@@ -482,10 +482,10 @@ public final class VirtualTransitEngine {
                     pre.failureOverride() != null ? pre.failureOverride() : DispatchFailure.EVENT_CANCELLED);
         }
 
-        EnergyPriority priority = req.energyPriority() == null ? EnergyPriority.EU_FIRST : req.energyPriority();
+        EnergyPriority priority = req.energyPriority() == null ? EnergyPriority.FE_FIRST : req.energyPriority();
         PaymentPlan payment = EnergyCostCalculator.resolvePayment(
                 pre.cost(),
-                req.availableEu(),
+                req.availableFe(),
                 req.availableBatteries(),
                 priority
         );
@@ -613,10 +613,10 @@ public final class VirtualTransitEngine {
                     pre.failureOverride() != null ? pre.failureOverride() : DispatchFailure.EVENT_CANCELLED);
         }
 
-        EnergyPriority priority = req.energyPriority() == null ? EnergyPriority.EU_FIRST : req.energyPriority();
+        EnergyPriority priority = req.energyPriority() == null ? EnergyPriority.FE_FIRST : req.energyPriority();
         PaymentPlan payment = EnergyCostCalculator.resolvePayment(
                 pre.cost(),
-                req.availableEu(),
+                req.availableFe(),
                 req.availableBatteries(),
                 priority
         );

@@ -61,9 +61,9 @@ class TreraAuditRegressionTest {
                 true,
                 false,
                 UpgradeSummary.EMPTY,
-                3_000.0,
+                12000.0,
                 0,
-                EnergyPriority.EU_FIRST,
+                EnergyPriority.FE_FIRST,
                 water,
                 null
         ));
@@ -114,9 +114,9 @@ class TreraAuditRegressionTest {
                 true,
                 RfChipTier.TIER_1,
                 UpgradeSummary.EMPTY,
-                2_000.0,
+                8000.0,
                 0,
-                EnergyPriority.EU_FIRST,
+                EnergyPriority.FE_FIRST,
                 (x, z) -> 64
         ));
         assertTrue(dispatch.isSuccess());
@@ -186,9 +186,9 @@ class TreraAuditRegressionTest {
                 true,
                 RfChipTier.TIER_1,
                 UpgradeSummary.EMPTY,
-                2_000.0,
+                8000.0,
                 0,
-                EnergyPriority.EU_FIRST,
+                EnergyPriority.FE_FIRST,
                 (x, z) -> 64
         ));
         assertTrue(dispatch.isSuccess());
@@ -252,9 +252,9 @@ class TreraAuditRegressionTest {
                 true,
                 RfChipTier.TIER_1,
                 UpgradeSummary.EMPTY,
-                2_000.0,
+                8000.0,
                 0,
-                EnergyPriority.EU_FIRST,
+                EnergyPriority.FE_FIRST,
                 (x, z) -> 64
         ));
         assertTrue(dispatch.isSuccess());

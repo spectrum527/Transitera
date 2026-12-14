@@ -11,30 +11,30 @@ import com.transitera.trera.core.LogisticsConstants;
  *
  * @param energyCostMultiplier          global dispatch energy multiplier ({@code [0.0, 100.0]}, default {@code 1.0})
  * @param speedMultiplier               global vehicle cruise speed multiplier ({@code [0.1, 10.0]}, default {@code 1.0})
- * @param chunkLoaderStandbyEuPerTick   chunk loading upgrade standby drain in EU/t ({@code [0.0, 10000.0]}, default {@code 2.0})
- * @param commBaseStandbyEuPerTick      Communication Base Station standby drain in EU/t ({@code [0.0, 10000.0]}, default {@code 2.0})
- * @param terminalDispatchCostEu        Operation Terminal remote dispatch cost in EU ({@code [0.0, 100000.0]}, default {@code 100.0})
+ * @param chunkLoaderStandbyFePerTick chunk loading upgrade standby drain in FE/t
+ * @param commBaseStandbyFePerTick Communication Base Station standby drain in FE/t
+ * @param terminalDispatchCostFe Operation Terminal remote dispatch cost in FE
  * @param waterPathfindMaxNodes         maximum A* node expansions for water pathfinding ({@code [256, 1000000]}, default {@code 64000})
- * @param defaultBoatOneWayEu           base one-way boat EU cost ({@code [0.0, 10000000.0]}, default {@code 3000.0})
+ * @param defaultBoatOneWayFe base one-way boat FE cost
  * @param defaultBoatOneWayBatteries    base one-way boat single-use battery cost ({@code [0, 10000]}, default {@code 2})
- * @param droneBand1Eu                  base standard drone EU cost for distance {@code <= 256} (default {@code 800.0})
- * @param droneBand2Eu                  base standard drone EU cost for {@code 256 < distance <= 512} (default {@code 2000.0})
- * @param droneBand3Eu                  base standard drone EU cost for {@code 512 < distance <= 1024} (default {@code 7000.0})
+ * @param droneBand1Fe base standard drone FE cost for distance {@code <= 256}
+ * @param droneBand2Fe base standard drone FE cost for {@code 256 < distance <= 512}
+ * @param droneBand3Fe base standard drone FE cost for {@code 512 < distance <= 1024}
  * @param allowCustomFluidWaterways     whether custom navigable fluids registered beyond water are enabled (default {@code true})
  * @param enableMoneteraBridge          whether optional Monetera ({@code mnera}) logistics provider bridge is enabled (default {@code true})
  */
 public record LogisticsConfig(
         double energyCostMultiplier,
         double speedMultiplier,
-        double chunkLoaderStandbyEuPerTick,
-        double commBaseStandbyEuPerTick,
-        double terminalDispatchCostEu,
+        double chunkLoaderStandbyFePerTick,
+        double commBaseStandbyFePerTick,
+        double terminalDispatchCostFe,
         int waterPathfindMaxNodes,
-        double defaultBoatOneWayEu,
+        double defaultBoatOneWayFe,
         int defaultBoatOneWayBatteries,
-        double droneBand1Eu,
-        double droneBand2Eu,
-        double droneBand3Eu,
+        double droneBand1Fe,
+        double droneBand2Fe,
+        double droneBand3Fe,
         boolean allowCustomFluidWaterways,
         boolean enableMoneteraBridge
 ) {
@@ -43,26 +43,26 @@ public record LogisticsConfig(
     public static final double MAX_ENERGY_COST_MULTIPLIER = 100.0;
     public static final double MIN_SPEED_MULTIPLIER = 0.1;
     public static final double MAX_SPEED_MULTIPLIER = 10.0;
-    public static final double MAX_STANDBY_EU_PER_TICK = 10_000.0;
-    public static final double MAX_TERMINAL_DISPATCH_COST_EU = 100_000.0;
+    public static final double MAX_STANDBY_FE_PER_TICK = 40_000.0;
+    public static final double MAX_TERMINAL_DISPATCH_COST_FE = 400_000.0;
     public static final int MIN_WATER_PATHFIND_MAX_NODES = 256;
     public static final int MAX_WATER_PATHFIND_MAX_NODES = 1_000_000;
-    public static final double MAX_BASE_DISPATCH_EU = 10_000_000.0;
+    public static final double MAX_BASE_DISPATCH_FE = 40_000_000.0;
     public static final int MAX_BASE_DISPATCH_BATTERIES = 10_000;
 
     /** Default configuration matching Transitera's canonical specification constants. */
     public static final LogisticsConfig DEFAULT = new LogisticsConfig(
             1.0,
             1.0,
-            LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_EU_PER_TICK,
-            LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK,
-            LogisticsConstants.TERMINAL_DISPATCH_COST_EU,
+            LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_FE_PER_TICK,
+            LogisticsConstants.COMM_BASE_STANDBY_FE_PER_TICK,
+            LogisticsConstants.TERMINAL_DISPATCH_COST_FE,
             LogisticsConstants.DEFAULT_WATER_PATHFIND_MAX_NODES,
-            LogisticsConstants.BOAT_ONE_WAY_EU,
+            LogisticsConstants.BOAT_ONE_WAY_FE,
             LogisticsConstants.BOAT_ONE_WAY_BATTERIES,
-            LogisticsConstants.DRONE_BAND_1_EU,
-            LogisticsConstants.DRONE_BAND_2_EU,
-            LogisticsConstants.DRONE_BAND_3_EU,
+            LogisticsConstants.DRONE_BAND_1_FE,
+            LogisticsConstants.DRONE_BAND_2_FE,
+            LogisticsConstants.DRONE_BAND_3_FE,
             true,
             true
     );
@@ -75,27 +75,27 @@ public record LogisticsConfig(
                 energyCostMultiplier, MIN_ENERGY_COST_MULTIPLIER, MAX_ENERGY_COST_MULTIPLIER, 1.0);
         speedMultiplier = clampDouble(
                 speedMultiplier, MIN_SPEED_MULTIPLIER, MAX_SPEED_MULTIPLIER, 1.0);
-        chunkLoaderStandbyEuPerTick = clampDouble(
-                chunkLoaderStandbyEuPerTick, 0.0, MAX_STANDBY_EU_PER_TICK,
-                LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_EU_PER_TICK);
-        commBaseStandbyEuPerTick = clampDouble(
-                commBaseStandbyEuPerTick, 0.0, MAX_STANDBY_EU_PER_TICK,
-                LogisticsConstants.COMM_BASE_STANDBY_EU_PER_TICK);
-        terminalDispatchCostEu = clampDouble(
-                terminalDispatchCostEu, 0.0, MAX_TERMINAL_DISPATCH_COST_EU,
-                LogisticsConstants.TERMINAL_DISPATCH_COST_EU);
+        chunkLoaderStandbyFePerTick = clampDouble(
+                chunkLoaderStandbyFePerTick, 0.0, MAX_STANDBY_FE_PER_TICK,
+                LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_FE_PER_TICK);
+        commBaseStandbyFePerTick = clampDouble(
+                commBaseStandbyFePerTick, 0.0, MAX_STANDBY_FE_PER_TICK,
+                LogisticsConstants.COMM_BASE_STANDBY_FE_PER_TICK);
+        terminalDispatchCostFe = clampDouble(
+                terminalDispatchCostFe, 0.0, MAX_TERMINAL_DISPATCH_COST_FE,
+                LogisticsConstants.TERMINAL_DISPATCH_COST_FE);
         waterPathfindMaxNodes = clampInt(
                 waterPathfindMaxNodes, MIN_WATER_PATHFIND_MAX_NODES, MAX_WATER_PATHFIND_MAX_NODES);
-        defaultBoatOneWayEu = clampDouble(
-                defaultBoatOneWayEu, 0.0, MAX_BASE_DISPATCH_EU, LogisticsConstants.BOAT_ONE_WAY_EU);
+        defaultBoatOneWayFe = clampDouble(
+                defaultBoatOneWayFe, 0.0, MAX_BASE_DISPATCH_FE, LogisticsConstants.BOAT_ONE_WAY_FE);
         defaultBoatOneWayBatteries = clampInt(
                 defaultBoatOneWayBatteries, 0, MAX_BASE_DISPATCH_BATTERIES);
-        droneBand1Eu = clampDouble(
-                droneBand1Eu, 0.0, MAX_BASE_DISPATCH_EU, LogisticsConstants.DRONE_BAND_1_EU);
-        droneBand2Eu = clampDouble(
-                droneBand2Eu, 0.0, MAX_BASE_DISPATCH_EU, LogisticsConstants.DRONE_BAND_2_EU);
-        droneBand3Eu = clampDouble(
-                droneBand3Eu, 0.0, MAX_BASE_DISPATCH_EU, LogisticsConstants.DRONE_BAND_3_EU);
+        droneBand1Fe = clampDouble(
+                droneBand1Fe, 0.0, MAX_BASE_DISPATCH_FE, LogisticsConstants.DRONE_BAND_1_FE);
+        droneBand2Fe = clampDouble(
+                droneBand2Fe, 0.0, MAX_BASE_DISPATCH_FE, LogisticsConstants.DRONE_BAND_2_FE);
+        droneBand3Fe = clampDouble(
+                droneBand3Fe, 0.0, MAX_BASE_DISPATCH_FE, LogisticsConstants.DRONE_BAND_3_FE);
     }
 
     /** Creates a new {@link Builder} initialized with {@link #DEFAULT} values. */
@@ -123,30 +123,30 @@ public record LogisticsConfig(
     public static final class Builder {
         private double energyCostMultiplier;
         private double speedMultiplier;
-        private double chunkLoaderStandbyEuPerTick;
-        private double commBaseStandbyEuPerTick;
-        private double terminalDispatchCostEu;
+        private double chunkLoaderStandbyFePerTick;
+        private double commBaseStandbyFePerTick;
+        private double terminalDispatchCostFe;
         private int waterPathfindMaxNodes;
-        private double defaultBoatOneWayEu;
+        private double defaultBoatOneWayFe;
         private int defaultBoatOneWayBatteries;
-        private double droneBand1Eu;
-        private double droneBand2Eu;
-        private double droneBand3Eu;
+        private double droneBand1Fe;
+        private double droneBand2Fe;
+        private double droneBand3Fe;
         private boolean allowCustomFluidWaterways;
         private boolean enableMoneteraBridge;
 
         private Builder(LogisticsConfig source) {
             this.energyCostMultiplier = source.energyCostMultiplier;
             this.speedMultiplier = source.speedMultiplier;
-            this.chunkLoaderStandbyEuPerTick = source.chunkLoaderStandbyEuPerTick;
-            this.commBaseStandbyEuPerTick = source.commBaseStandbyEuPerTick;
-            this.terminalDispatchCostEu = source.terminalDispatchCostEu;
+            this.chunkLoaderStandbyFePerTick = source.chunkLoaderStandbyFePerTick;
+            this.commBaseStandbyFePerTick = source.commBaseStandbyFePerTick;
+            this.terminalDispatchCostFe = source.terminalDispatchCostFe;
             this.waterPathfindMaxNodes = source.waterPathfindMaxNodes;
-            this.defaultBoatOneWayEu = source.defaultBoatOneWayEu;
+            this.defaultBoatOneWayFe = source.defaultBoatOneWayFe;
             this.defaultBoatOneWayBatteries = source.defaultBoatOneWayBatteries;
-            this.droneBand1Eu = source.droneBand1Eu;
-            this.droneBand2Eu = source.droneBand2Eu;
-            this.droneBand3Eu = source.droneBand3Eu;
+            this.droneBand1Fe = source.droneBand1Fe;
+            this.droneBand2Fe = source.droneBand2Fe;
+            this.droneBand3Fe = source.droneBand3Fe;
             this.allowCustomFluidWaterways = source.allowCustomFluidWaterways;
             this.enableMoneteraBridge = source.enableMoneteraBridge;
         }
@@ -161,18 +161,18 @@ public record LogisticsConfig(
             return this;
         }
 
-        public Builder chunkLoaderStandbyEuPerTick(double value) {
-            this.chunkLoaderStandbyEuPerTick = value;
+        public Builder chunkLoaderStandbyFePerTick(double value) {
+            this.chunkLoaderStandbyFePerTick = value;
             return this;
         }
 
-        public Builder commBaseStandbyEuPerTick(double value) {
-            this.commBaseStandbyEuPerTick = value;
+        public Builder commBaseStandbyFePerTick(double value) {
+            this.commBaseStandbyFePerTick = value;
             return this;
         }
 
-        public Builder terminalDispatchCostEu(double value) {
-            this.terminalDispatchCostEu = value;
+        public Builder terminalDispatchCostFe(double value) {
+            this.terminalDispatchCostFe = value;
             return this;
         }
 
@@ -181,8 +181,8 @@ public record LogisticsConfig(
             return this;
         }
 
-        public Builder defaultBoatOneWayEu(double value) {
-            this.defaultBoatOneWayEu = value;
+        public Builder defaultBoatOneWayFe(double value) {
+            this.defaultBoatOneWayFe = value;
             return this;
         }
 
@@ -191,18 +191,18 @@ public record LogisticsConfig(
             return this;
         }
 
-        public Builder droneBand1Eu(double value) {
-            this.droneBand1Eu = value;
+        public Builder droneBand1Fe(double value) {
+            this.droneBand1Fe = value;
             return this;
         }
 
-        public Builder droneBand2Eu(double value) {
-            this.droneBand2Eu = value;
+        public Builder droneBand2Fe(double value) {
+            this.droneBand2Fe = value;
             return this;
         }
 
-        public Builder droneBand3Eu(double value) {
-            this.droneBand3Eu = value;
+        public Builder droneBand3Fe(double value) {
+            this.droneBand3Fe = value;
             return this;
         }
 
@@ -220,15 +220,15 @@ public record LogisticsConfig(
             return new LogisticsConfig(
                     energyCostMultiplier,
                     speedMultiplier,
-                    chunkLoaderStandbyEuPerTick,
-                    commBaseStandbyEuPerTick,
-                    terminalDispatchCostEu,
+                    chunkLoaderStandbyFePerTick,
+                    commBaseStandbyFePerTick,
+                    terminalDispatchCostFe,
                     waterPathfindMaxNodes,
-                    defaultBoatOneWayEu,
+                    defaultBoatOneWayFe,
                     defaultBoatOneWayBatteries,
-                    droneBand1Eu,
-                    droneBand2Eu,
-                    droneBand3Eu,
+                    droneBand1Fe,
+                    droneBand2Fe,
+                    droneBand3Fe,
                     allowCustomFluidWaterways,
                     enableMoneteraBridge
             );

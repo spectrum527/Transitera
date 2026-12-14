@@ -1,6 +1,5 @@
 package com.transitera.trera.forge;
 
-import com.machinera.mhera.power.EuItems;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.forge.client.TreraClient;
@@ -51,10 +50,6 @@ public final class TransiteraForgeMod {
     private void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             TreraNetwork.register();
-            EuItems.registerAdapter(
-                    TreraRegistries.OPERATION_TERMINAL_ITEM.get(),
-                    OperationTerminalItem.createEuAdapter()
-            );
             int discovered = TransiteraApi.discoverExtensions((id, err) ->
                     LOGGER.warn("Transitera extension '{}' failed during startup discovery", id, err));
             TreraConfigLoader.reload();

@@ -1,5 +1,7 @@
 package com.transitera.trera.platform;
 
+import com.transitera.trera.core.FeInput;
+
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
@@ -475,8 +477,18 @@ public final class TreraNative {
             );
             event.registerBlockEntity(
                     Capabilities.Energy.BLOCK,
+                    smartPortType.get(),
+                    (be, side) -> side == null ? null : be.fePort
+            );
+            event.registerBlockEntity(
+                    Capabilities.Energy.BLOCK,
+                    cargoStationType.get(),
+                    (be, side) -> side == null ? null : be.fePort
+            );
+            event.registerBlockEntity(
+                    Capabilities.Energy.BLOCK,
                     commBaseStationType.get(),
-                    (be, side) -> be.getOrCreatePlatformEnergyHandler(() -> new CommBaseEnergyHandler(be))
+                    (be, side) -> side == null ? null : be.fePort
             );
             OperationTerminalItem terminal = operationTerminalItem.get();
             event.registerItem(
@@ -597,65 +609,6 @@ public final class TreraNative {
         }
     }
 
-    private static final class CommBaseEnergyHandler extends SnapshotJournal<Double> implements EnergyHandler {
-        private final CommBaseStationBlockEntity blockEntity;
-
-        private CommBaseEnergyHandler(CommBaseStationBlockEntity blockEntity) {
-            this.blockEntity = blockEntity;
-        }
-
-        @Override
-        public long getAmountAsLong() {
-            return EnergyUnits.euToFeFloor(blockEntity.getStoredEu());
-        }
-
-        @Override
-        public long getCapacityAsLong() {
-            return EnergyUnits.euToFeFloor(LogisticsConstants.COMM_BASE_CAPACITY_EU);
-        }
-
-        @Override
-        public int insert(int amount, TransactionContext transaction) {
-            TransferPreconditions.checkNonNegative(amount);
-            if (amount == 0 || blockEntity.isRemoved()) {
-                return 0;
-            }
-            EnergyUnits.FeTransferResult result = EnergyUnits.receiveFeIntoEuBuffer(
-                    blockEntity.getStoredEu(),
-                    LogisticsConstants.COMM_BASE_CAPACITY_EU,
-                    LogisticsConstants.COMM_BASE_PACKET_LIMIT_EU,
-                    amount,
-                    false
-            );
-            if (result.acceptedFe() <= 0) {
-                return 0;
-            }
-            updateSnapshots(transaction);
-            blockEntity.setStoredEuFromTransaction(result.newStoredEu());
-            return result.acceptedFe();
-        }
-
-        @Override
-        public int extract(int amount, TransactionContext transaction) {
-            TransferPreconditions.checkNonNegative(amount);
-            return 0;
-        }
-
-        @Override
-        protected Double createSnapshot() {
-            return blockEntity.getStoredEu();
-        }
-
-        @Override
-        protected void revertToSnapshot(Double snapshot) {
-            blockEntity.setStoredEuFromTransaction(snapshot);
-        }
-
-        @Override
-        protected void onRootCommit(Double originalState) {
-            blockEntity.markEnergyChanged();
-        }
-    }
 
     private static final class TerminalEnergyHandler implements EnergyHandler {
         private final ItemAccess itemAccess;
@@ -671,29 +624,18 @@ public final class TreraNative {
             return res.is(terminalItem) && itemAccess.getAmount() == 1;
         }
 
-        private static double readEu(ItemResource res) {
-            CustomData data = res.getComponents().get(DataComponents.CUSTOM_DATA);
-            if (data == null || data.isEmpty()) {
-                return 0.0;
-            }
-            double eu = TreraNbt.getDouble(data.copyTag(), OperationTerminalItem.KEY_EU, 0.0);
-            return Double.isFinite(eu)
-                    ? Math.clamp(eu, 0.0, LogisticsConstants.TERMINAL_CAPACITY_EU)
-                    : 0.0;
-        }
-
         @Override
         public long getAmountAsLong() {
             ItemResource res = itemAccess.getResource();
             if (!res.is(terminalItem) || itemAccess.getAmount() != 1) {
                 return 0L;
             }
-            return EnergyUnits.euToFeFloor(readEu(res));
+            return OperationTerminalItem.getStoredFe(res.toStack(1));
         }
 
         @Override
         public long getCapacityAsLong() {
-            return isValid() ? EnergyUnits.euToFeFloor(LogisticsConstants.TERMINAL_CAPACITY_EU) : 0L;
+            return isValid() ? OperationTerminalItem.getMaxFe() : 0L;
         }
 
         @Override
@@ -706,23 +648,12 @@ public final class TreraNative {
             if (!res.is(terminalItem) || itemAccess.getAmount() != 1) {
                 return 0;
             }
-            double currentEu = readEu(res);
-            EnergyUnits.FeTransferResult result = EnergyUnits.receiveFeIntoEuBuffer(
-                    currentEu,
-                    LogisticsConstants.TERMINAL_CAPACITY_EU,
-                    LogisticsConstants.TERMINAL_PACKET_LIMIT_EU,
-                    amount,
-                    false
-            );
-            if (result.acceptedFe() <= 0) {
+            ItemStack copy = res.toStack(1);
+            int accepted = OperationTerminalItem.receiveFe(copy, amount, false);
+            if (accepted == 0) {
                 return 0;
             }
-            CustomData existing = res.getComponents().get(DataComponents.CUSTOM_DATA);
-            CompoundTag tag = existing == null ? new CompoundTag() : existing.copyTag();
-            tag.putDouble(OperationTerminalItem.KEY_EU, result.newStoredEu());
-            ItemResource updated = res.with(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-            int exchanged = itemAccess.exchange(updated, 1, transaction);
-            return exchanged == 1 ? result.acceptedFe() : 0;
+            return itemAccess.exchange(ItemResource.of(copy), 1, transaction) == 1 ? accepted : 0;
         }
 
         @Override
@@ -765,4 +696,36 @@ public final class TreraNative {
             ClientPacketDistributor.sendToServer(payload);
         }
     }
+    /** A single port and journal shared across all faces of a machine. */
+    public static final class FePort extends SnapshotJournal<FeInput.State> implements EnergyHandler {
+        private final FeInput ledger;
+        private final net.minecraft.world.level.block.entity.BlockEntity owner;
+
+        /** Binds this adapter to the machine and its private ledger. */
+        public FePort(FeInput ledger, net.minecraft.world.level.block.entity.BlockEntity owner) {
+            this.ledger = ledger;
+            this.owner = owner;
+        }
+
+        @Override protected FeInput.State createSnapshot() { return ledger.snapshot(); }
+        @Override protected void revertToSnapshot(FeInput.State state) { ledger.restore(state); }
+        @Override protected void onRootCommit(FeInput.State before) { owner.setChanged(); }
+        @Override public long getAmountAsLong() { return ledger.stored(); }
+        @Override public long getCapacityAsLong() { return ledger.capacity(); }
+        @Override public int extract(int amount, TransactionContext transaction) { return 0; }
+
+        @Override
+        public int insert(int amount, TransactionContext transaction) {
+            if (owner.isRemoved() || !(owner.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
+                return 0;
+            }
+            long now = level.getGameTime();
+            if (ledger.receive(now, amount, true) == 0) {
+                return 0;
+            }
+            updateSnapshots(transaction);
+            return ledger.receive(now, amount, false);
+        }
+    }
+
 }

@@ -52,8 +52,8 @@ public final class TreraScreenProbe {
         if (sync != null) {
             out.addProperty("syncPresent", true);
             out.addProperty("syncStationName", sync.stationName());
-            out.addProperty("syncStoredEu", sync.storedEu());
-            out.addProperty("syncMaxEu", sync.maxEu());
+            out.addProperty("syncStoredEu", sync.storedFe());
+            out.addProperty("syncMaxEu", sync.maxFe());
             out.addProperty("syncAutoReturn", sync.autoReturn());
             out.addProperty("syncPriority", sync.energyPriority().name());
             out.addProperty("syncHasTarget", sync.hasTarget());

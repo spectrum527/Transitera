@@ -14,7 +14,7 @@ import java.util.Objects;
  * @param itemOrTagId       qualified item ID (e.g. {@code "mhera:single_use_battery"}) or {@code #tag} spec
  * @param isTag             {@code true} when matching by item tag
  * @param batteryEquivalent number of standard single-use battery credits provided per item ({@code >= 1})
- * @param euEquivalent      reference EU equivalent per item ({@code >= 0}, e.g. {@code 1500.0} for 1 standard battery)
+ * @param feEquivalent      reference FE equivalent per item ({@code >= 0}, e.g. {@code 4800.0} for 1 standard battery)
  * @param metadata          immutable custom extension metadata map
  */
 public record BatteryFuelSpec(
@@ -22,12 +22,12 @@ public record BatteryFuelSpec(
         String itemOrTagId,
         boolean isTag,
         int batteryEquivalent,
-        double euEquivalent,
+        double feEquivalent,
         Map<String, String> metadata
 ) {
 
-    /** Reference EU equivalent of one standard {@code mhera:single_use_battery} credit. */
-    public static final double DEFAULT_SINGLE_BATTERY_EU_EQUIVALENT = 1_500.0;
+    /** Reference FE equivalent of one standard {@code mhera:single_use_battery} credit. */
+    public static final double DEFAULT_SINGLE_BATTERY_FE_EQUIVALENT = 4_800.0;
 
     /**
      * Compact constructor validating invariants and normalizing IDs.
@@ -43,8 +43,8 @@ public record BatteryFuelSpec(
         if (batteryEquivalent < 1) {
             throw new IllegalArgumentException("batteryEquivalent must be >= 1, got " + batteryEquivalent);
         }
-        if (!Double.isFinite(euEquivalent) || euEquivalent < 0.0) {
-            throw new IllegalArgumentException("euEquivalent must be finite and >= 0, got " + euEquivalent);
+        if (!Double.isFinite(feEquivalent) || feEquivalent < 0.0) {
+            throw new IllegalArgumentException("feEquivalent must be finite and >= 0, got " + feEquivalent);
         }
         metadata = metadata == null || metadata.isEmpty()
                 ? Map.of()
@@ -52,24 +52,24 @@ public record BatteryFuelSpec(
     }
 
     /** Convenience constructor for an exact item fuel with default metadata. */
-    public static BatteryFuelSpec forItem(String itemId, int batteryEquivalent, double euEquivalent) {
+    public static BatteryFuelSpec forItem(String itemId, int batteryEquivalent, double feEquivalent) {
         String norm = normalizeRequired(itemId, "itemId");
         if (norm.startsWith("#")) {
             throw new IllegalArgumentException("Use forTag for tag specs, got " + itemId);
         }
-        return new BatteryFuelSpec(norm, norm, false, batteryEquivalent, euEquivalent, Map.of());
+        return new BatteryFuelSpec(norm, norm, false, batteryEquivalent, feEquivalent, Map.of());
     }
 
-    /** Convenience constructor for an exact item fuel scaling EU equivalent proportionally. */
+    /** Convenience constructor for an exact item fuel scaling FE equivalent proportionally. */
     public static BatteryFuelSpec forItem(String itemId, int batteryEquivalent) {
-        return forItem(itemId, batteryEquivalent, batteryEquivalent * DEFAULT_SINGLE_BATTERY_EU_EQUIVALENT);
+        return forItem(itemId, batteryEquivalent, batteryEquivalent * DEFAULT_SINGLE_BATTERY_FE_EQUIVALENT);
     }
 
     /** Convenience constructor for an item tag fuel (e.g. {@code "#trera:single_use_batteries"}). */
-    public static BatteryFuelSpec forTag(String tagId, int batteryEquivalent, double euEquivalent) {
+    public static BatteryFuelSpec forTag(String tagId, int batteryEquivalent, double feEquivalent) {
         String norm = normalizeRequired(tagId, "tagId");
         String withHash = norm.startsWith("#") ? norm : "#" + norm;
-        return new BatteryFuelSpec(withHash, withHash, true, batteryEquivalent, euEquivalent, Map.of());
+        return new BatteryFuelSpec(withHash, withHash, true, batteryEquivalent, feEquivalent, Map.of());
     }
 
     /** Returns the tag identifier without a leading {@code '#'} prefix when {@link #isTag()} is {@code true}. */

@@ -22,8 +22,8 @@ import net.minecraftforge.network.NetworkEvent;
 public record S2CTerminalSyncPacket(
         String terminalId,
         boolean openScreen,
-        double storedEu,
-        double maxEu,
+        long storedFe,
+        long maxFe,
         int boundCount,
         List<TerminalTargetEntry> entries
 ) {
@@ -38,8 +38,8 @@ public record S2CTerminalSyncPacket(
     public void encode(FriendlyByteBuf buf) {
         buf.writeUtf(terminalId, 64);
         buf.writeBoolean(openScreen);
-        buf.writeDouble(storedEu);
-        buf.writeDouble(maxEu);
+        buf.writeVarLong(storedFe);
+        buf.writeVarLong(maxFe);
         buf.writeVarInt(boundCount);
 
         int count = Math.min(entries.size(), MAX_WIRE_ENTRIES);
@@ -62,8 +62,8 @@ public record S2CTerminalSyncPacket(
     public static S2CTerminalSyncPacket decode(FriendlyByteBuf buf) {
         String terminalId = buf.readUtf(64);
         boolean openScreen = buf.readBoolean();
-        double storedEu = buf.readDouble();
-        double maxEu = buf.readDouble();
+        long storedFe = buf.readVarLong();
+        long maxFe = buf.readVarLong();
         int boundCount = buf.readVarInt();
 
         int count = Math.min(Math.max(0, buf.readVarInt()), MAX_WIRE_ENTRIES);
@@ -96,7 +96,7 @@ public record S2CTerminalSyncPacket(
                     distance
             ));
         }
-        return new S2CTerminalSyncPacket(terminalId, openScreen, storedEu, maxEu, boundCount, entries);
+        return new S2CTerminalSyncPacket(terminalId, openScreen, storedFe, maxFe, boundCount, entries);
     }
 
     public static void handle(S2CTerminalSyncPacket packet, Supplier<NetworkEvent.Context> ctxSupplier) {

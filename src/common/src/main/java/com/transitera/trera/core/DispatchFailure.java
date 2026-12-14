@@ -33,7 +33,7 @@ public enum DispatchFailure {
     /** Target Cargo Station has zero free drone bays (all 6 occupied or reserved). */
     TARGET_BAY_FULL("status.trera.failure.target_bay_full"),
 
-    /** Neither internal EU nor single-use batteries are sufficient for the full dispatch cost. */
+    /** Neither internal FE nor single-use batteries are sufficient for the full dispatch cost. */
     INSUFFICIENT_ENERGY("status.trera.failure.insufficient_energy"),
 
     /** Redstone dispatch trigger condition (accounting for redstone inverter upgrade) is inactive. */
@@ -48,7 +48,7 @@ public enum DispatchFailure {
     /** Player attempted to board an autonomous Electric Smart Cargo Boat while in motion. */
     BOARDING_BLOCKED_IN_TRANSIT("status.trera.failure.boarding_blocked_in_transit"),
 
-    /** Operation Terminal lacks the 100 EU (400 FE) required to execute a remote dispatch. */
+    /** Operation Terminal lacks the 100 FE (400 FE) required to execute a remote dispatch. */
     TERMINAL_INSUFFICIENT_ENERGY("status.trera.failure.terminal_insufficient_energy"),
 
     /** Dispatch was vetoed by a {@link com.transitera.trera.api.event.DispatchEvent.Pre} listener. */

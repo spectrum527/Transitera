@@ -23,12 +23,12 @@ import net.minecraft.world.level.block.Blocks;
  * Covers:
  * - Missing RF chip -> NO_RF_CHIP
  * - rf_chip_1 (256m) rejects distance 300 (OUT_OF_RANGE)
- * - rf_chip_2 (512m) accepts 300 and charges 2000/4000 EU and 2/4 batteries (rejects 600)
- * - rf_chip_3 (1024m) accepts 600 and charges 7000/14000 EU and 5/10 batteries
+ * - rf_chip_2 (512m) accepts 300 and charges 2000/4000 FE and 2/4 batteries (rejects 600)
+ * - rf_chip_3 (1024m) accepts 600 and charges 7000/14000 FE and 5/10 batteries
  * - Standard Drone carries max 12 stacks (faster) vs Heavy Drone carries 36 stacks (slower)
  * - 6-bay limit (TARGET_BAY_FULL) + atomic simultaneous launch onto last free bay (1 ok, 1 rejected)
  * - Auto-return target-side payment: arrives at unpowered target -> unloads -> WAITING_RETURN_ENERGY
- *   -> supply EU at target -> automatically pays at target and flies back to origin
+ *   -> supply FE at target -> automatically pays at target and flies back to origin
  */
 public final class Suite3Airway {
 
@@ -131,7 +131,7 @@ public final class Suite3Airway {
         // 1. Missing RF chip -> NO_RF_CHIP
         origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(false));
         origin.setTargetPos(ST_NEAR);
-        origin.addEnergy(5000.0);
+        FeFixture.add(origin, 20000L);
         VirtualTransitEngine.DispatchResult noChip = origin.tryDispatch(level, true);
         checks.check("s3.rf.missing_chip_blocked",
                 !noChip.isSuccess() && noChip.failure() == DispatchFailure.NO_RF_CHIP,
@@ -145,7 +145,7 @@ public final class Suite3Airway {
                 !chip1Range.isSuccess() && chip1Range.failure() == DispatchFailure.OUT_OF_RF_RANGE,
                 "failure=" + chip1Range.failure());
 
-        // 3. rf_chip_2 (512m) accepts 300m -> exact 2000/4000 EU & 2/4 batteries, rejects 600m!
+        // 3. rf_chip_2 (512m) accepts 300m -> exact 2000/4000 FE & 2/4 batteries, rejects 600m!
         origin.setItem(CargoStationBlockEntity.RF_CHIP_SLOT, new ItemStack(QaChecks.item(LogisticsConstants.RF_CHIP_2_ID)));
         origin.setTargetPos(ST_FAR);
         VirtualTransitEngine.DispatchResult chip2Range = origin.tryDispatch(level, true);
@@ -156,35 +156,35 @@ public final class Suite3Airway {
         origin.setTargetPos(ST_MID);
         origin.setAutoReturn(false);
 
-        // Band 2 Standard EU (2000 EU)
+        // Band 2 Standard FE (2000 FE)
         drainAllEuAndBatteries(origin);
-        origin.addEnergy(3000.0);
-        origin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        FeFixture.add(origin, 12000L);
+        origin.setEnergyPriority(EnergyPriority.FE_FIRST);
         origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(false));
         var r2StdEu = origin.tryDispatch(level, true);
         checks.check("s3.cost.band2_standard_eu_2000",
-                r2StdEu.isSuccess() && Math.abs(origin.getStoredEu() - 1000.0) < 1e-6,
-                "leftEu=" + origin.getStoredEu());
+                r2StdEu.isSuccess() && Math.abs(origin.getStoredFe() - 4000L) < 1e-6,
+                "leftEu=" + origin.getStoredFe());
 
-        // Band 2 Standard Batteries (2 batteries, EU untouched)
+        // Band 2 Standard Batteries (2 batteries, FE untouched)
         origin.setEnergyPriority(EnergyPriority.BATTERY_FIRST);
         origin.setItem(CargoStationBlockEntity.BATTERY_SLOT, batteryStack(5));
         origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(false));
         var r2StdBat = origin.tryDispatch(level, true);
         checks.check("s3.cost.band2_standard_bat_2",
                 r2StdBat.isSuccess() && origin.availableSingleUseBatteries() == 3
-                        && Math.abs(origin.getStoredEu() - 1000.0) < 1e-6,
-                "leftBat=" + origin.availableSingleUseBatteries() + ", leftEu=" + origin.getStoredEu());
+                        && Math.abs(origin.getStoredFe() - 4000L) < 1e-6,
+                "leftBat=" + origin.availableSingleUseBatteries() + ", leftEu=" + origin.getStoredFe());
 
-        // Band 2 Heavy EU (4000 EU)
+        // Band 2 Heavy FE (4000 FE)
         drainAllEuAndBatteries(origin);
-        origin.addEnergy(5000.0);
-        origin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        FeFixture.add(origin, 20000L);
+        origin.setEnergyPriority(EnergyPriority.FE_FIRST);
         origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(true));
         var r2HeavyEu = origin.tryDispatch(level, true);
         checks.check("s3.cost.band2_heavy_eu_4000",
-                r2HeavyEu.isSuccess() && Math.abs(origin.getStoredEu() - 1000.0) < 1e-6,
-                "leftEu=" + origin.getStoredEu());
+                r2HeavyEu.isSuccess() && Math.abs(origin.getStoredFe() - 4000L) < 1e-6,
+                "leftEu=" + origin.getStoredFe());
 
         // Band 2 Heavy Batteries (4 batteries)
         origin.setEnergyPriority(EnergyPriority.BATTERY_FIRST);
@@ -200,19 +200,19 @@ public final class Suite3Airway {
             LogisticsLevelManager.cancelAndTakeCargo(level, r.transit().id());
         }
 
-        // 4. rf_chip_3 (1024m) accepts 600m -> exact 7000/14000 EU & 5/10 batteries!
+        // 4. rf_chip_3 (1024m) accepts 600m -> exact 7000/14000 FE & 5/10 batteries!
         origin.setItem(CargoStationBlockEntity.RF_CHIP_SLOT, new ItemStack(QaChecks.item(LogisticsConstants.RF_CHIP_3_ID)));
         origin.setTargetPos(ST_FAR);
 
-        // Band 3 Standard EU (7000 EU)
+        // Band 3 Standard FE (7000 FE)
         drainAllEuAndBatteries(origin);
-        origin.addEnergy(8000.0);
-        origin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        FeFixture.add(origin, 32000L);
+        origin.setEnergyPriority(EnergyPriority.FE_FIRST);
         origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(false));
         var r3StdEu = origin.tryDispatch(level, true);
         checks.check("s3.cost.band3_standard_eu_7000",
-                r3StdEu.isSuccess() && Math.abs(origin.getStoredEu() - 1000.0) < 1e-6,
-                "leftEu=" + origin.getStoredEu());
+                r3StdEu.isSuccess() && Math.abs(origin.getStoredFe() - 4000L) < 1e-6,
+                "leftEu=" + origin.getStoredFe());
 
         // Band 3 Standard Batteries (5 batteries)
         origin.setEnergyPriority(EnergyPriority.BATTERY_FIRST);
@@ -223,15 +223,15 @@ public final class Suite3Airway {
                 r3StdBat.isSuccess() && origin.availableSingleUseBatteries() == 2,
                 "leftBat=" + origin.availableSingleUseBatteries());
 
-        // Band 3 Heavy EU (14000 EU)
+        // Band 3 Heavy FE (14000 FE)
         drainAllEuAndBatteries(origin);
-        origin.addEnergy(14_400.0);
-        origin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        FeFixture.add(origin, 57600L);
+        origin.setEnergyPriority(EnergyPriority.FE_FIRST);
         origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(true));
         var r3HeavyEu = origin.tryDispatch(level, true);
         checks.check("s3.cost.band3_heavy_eu_14000",
-                r3HeavyEu.isSuccess() && Math.abs(origin.getStoredEu() - 400.0) < 1e-6,
-                "leftEu=" + origin.getStoredEu());
+                r3HeavyEu.isSuccess() && Math.abs(origin.getStoredFe() - 1600L) < 1e-6,
+                "leftEu=" + origin.getStoredFe());
 
         // Band 3 Heavy Batteries (10 batteries)
         origin.setEnergyPriority(EnergyPriority.BATTERY_FIRST);
@@ -256,8 +256,8 @@ public final class Suite3Airway {
         origin.setItem(CargoStationBlockEntity.RF_CHIP_SLOT, new ItemStack(QaChecks.item(LogisticsConstants.RF_CHIP_1_ID)));
         origin.setTargetPos(ST_NEAR);
         drainAllEuAndBatteries(origin);
-        origin.addEnergy(10_000.0);
-        origin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        FeFixture.add(origin, 40000L);
+        origin.setEnergyPriority(EnergyPriority.FE_FIRST);
 
         for (int b = 0; b < 6; b++) {
             near.setItem(CargoStationBlockEntity.DRONE_BAY_START + b, droneStack(false));
@@ -382,23 +382,23 @@ public final class Suite3Airway {
             level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
         }
         drainAllEuAndBatteries(near);
-        near.setEnergyPriority(EnergyPriority.EU_FIRST);
+        near.setEnergyPriority(EnergyPriority.FE_FIRST);
 
         // Put 2 specific stacks directly in origin buffer
         origin.setItem(0, new ItemStack(Items.NETHERITE_INGOT, 3));
         origin.setItem(1, new ItemStack(Items.DIAMOND_BLOCK, 5));
 
         drainAllEuAndBatteries(origin);
-        origin.addEnergy(1000.0); // Only enough for outbound 800 EU!
+        FeFixture.add(origin, 4000L); // Only enough for outbound 800 FE!
         origin.setAutoReturn(true);
-        origin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        origin.setEnergyPriority(EnergyPriority.FE_FIRST);
         origin.setTargetPos(ST_NEAR);
         origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(false));
 
         var retLaunch = origin.tryDispatch(level, true);
         checks.check("s3.autoreturn.outbound_pays_only_800_eu",
-                retLaunch.isSuccess() && Math.abs(origin.getStoredEu() - 200.0) < 1e-6,
-                "originEuLeft=" + origin.getStoredEu());
+                retLaunch.isSuccess() && Math.abs(origin.getStoredFe() - 800L) < 1e-6,
+                "originEuLeft=" + origin.getStoredFe());
         autoReturnTransitId = retLaunch.transit().id();
         waitingObservedTick = -1;
         stage = Stage.WAIT_AUTORETURN_WAITING;
@@ -433,22 +433,22 @@ public final class Suite3Airway {
                             + ", chests=" + nearChests + ", bayKind=" + near.getClientBayKind(rec.targetBay()));
             return;
         }
-        // Hold for 10 ticks with 0 EU to prove it genuinely waits until Target has energy
+        // Hold for 10 ticks with 0 FE to prove it genuinely waits until Target has energy
         if (tick - waitingObservedTick < 10) {
             return;
         }
         checks.check("s3.autoreturn.stays_waiting_without_target_energy",
                 rec.phase() == TransitPhase.WAITING_RETURN_ENERGY);
 
-        // Supply Target Station with 1000 EU (return cost = 800 EU -> 200 EU left!)
-        near.addEnergy(1000.0);
+        // Supply Target Station with 1000 FE (return cost = 800 FE -> 200 FE left!)
+        FeFixture.add(near, 4000L);
         stage = Stage.WAIT_AUTORETURN_HOME;
         stageStartTick = tick;
     }
 
     private void tickWaitAutoReturnHome(ServerLevel level, int tick, QaChecks checks) {
         if (tick - stageStartTick > 250) {
-            throw new AssertionError("Timeout waiting for drone to return home after Target received return EU");
+            throw new AssertionError("Timeout waiting for drone to return home after Target received return FE");
         }
         var engine = LogisticsLevelManager.getData(level).engine();
         if (engine.getTransit(autoReturnTransitId).isPresent()) {
@@ -457,8 +457,8 @@ public final class Suite3Airway {
         CargoStationBlockEntity origin = (CargoStationBlockEntity) level.getBlockEntity(ST_ORIGIN);
         CargoStationBlockEntity near = (CargoStationBlockEntity) level.getBlockEntity(ST_NEAR);
         checks.check("s3.autoreturn.target_paid_800_eu_and_drone_returned_home",
-                Math.abs(near.getStoredEu() - 200.0) < 1e-6 && origin.countReadyDrones() == 1,
-                "targetEuLeft=" + near.getStoredEu() + ", originReadyDrones=" + origin.countReadyDrones());
+                Math.abs(near.getStoredFe() - 800L) < 1e-6 && origin.countReadyDrones() == 1,
+                "targetEuLeft=" + near.getStoredFe() + ", originReadyDrones=" + origin.countReadyDrones());
         stage = Stage.DONE;
     }
 
@@ -473,8 +473,8 @@ public final class Suite3Airway {
 
     private static void drainAllEuAndBatteries(CargoStationBlockEntity station) {
         station.setItem(CargoStationBlockEntity.BATTERY_SLOT, ItemStack.EMPTY);
-        if (station.getStoredEu() > 0.0) {
-            station.applyPayment(com.transitera.trera.core.PaymentPlan.eu(station.getStoredEu()));
+        if (station.getStoredFe() > 0L) {
+            station.applyPayment(com.transitera.trera.core.PaymentPlan.fe(station.getStoredFe()));
         }
     }
 }

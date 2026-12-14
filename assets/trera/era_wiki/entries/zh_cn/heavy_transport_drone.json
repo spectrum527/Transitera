@@ -42,15 +42,15 @@
             ],
             [
               "近程档（0 至 256 格，射频芯片 I+）",
-              "1,600 EU 或 2 节一次性电池"
+              "6,400 FE 或 2 节一次性电池"
             ],
             [
               "中程档（257 至 512 格，射频芯片 II+）",
-              "4,000 EU 或 4 节一次性电池"
+              "16,000 FE 或 4 节一次性电池"
             ],
             [
               "远程档（513 至 1,024 格，射频芯片 III）",
-              "14,000 EU 或 10 节一次性电池"
+              "56,000 FE 或 10 节一次性电池"
             ]
           ]
         },
@@ -69,7 +69,7 @@
           "type": "bullets",
           "items": [
             "重型无人机货舱（36 格）大于货运基站单侧待发货区或存储区（27 格）：在起点站加装 §<link;mhera:pulling_upgrade#overview;抽入升级> 可在发车时从相邻箱体补足其余 9 格舱位，在终点站加装 §<link;mhera:ejector_upgrade#overview;弹出升级> 可在卸货瞬间将超出 27 格的货物直接推入相邻容器。",
-            "远程档（513 至 1,024 格）单程耗电 14,000 EU，接近货运基站默认 14,400 EU 缓存上限；若站点同时装有持续耗电 2 EU/t 的 §<link;trera:chunk_loading_upgrade#overview;区块加载升级>，建议至少加装 1 张机电纪元 §<link;mhera:energy_storage_upgrade#overview;储能升级>（缓存提升至 24,400 EU），确保缓存随时够付单程电费。"
+            "远程档（513 至 1,024 格）单程耗电 56,000 FE，接近货运基站默认 57,600 FE 缓存上限；若站点同时装有持续耗电 8 FE/t 的 §<link;trera:chunk_loading_upgrade#overview;区块加载升级>，建议至少加装 1 张机电纪元 §<link;mhera:energy_storage_upgrade#overview;储能升级>（缓存提升至 97,600 FE），确保缓存随时够付单程电费。"
           ]
         }
       ]

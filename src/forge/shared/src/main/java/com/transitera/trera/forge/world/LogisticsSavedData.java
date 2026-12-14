@@ -44,6 +44,30 @@ public final class LogisticsSavedData extends SavedData {
     public record WaterRouteKey(BlockPos3i originBerth, BlockPos3i targetBerth) {
     }
 
+    private final Set<String> dispatchedOrders = new LinkedHashSet<>();
+
+    /** Reserve the key before invoking dispatch so callbacks cannot re-enter the same order. */
+    synchronized com.transitera.trera.api.network.NetworkDispatchOutcome dispatchOnce(
+            String orderId, java.util.function.Supplier<com.transitera.trera.api.network.NetworkDispatchOutcome> dispatch) {
+        if (!dispatchedOrders.add(orderId)) {
+            return com.transitera.trera.api.network.NetworkDispatchOutcome.fail(
+                    com.transitera.trera.core.DispatchFailure.NO_VEHICLE,
+                    "status.trera.failure.duplicate_order", "Shipment already dispatched");
+        }
+        boolean accepted = false;
+        try {
+            var result = dispatch.get();
+            accepted = result.success();
+            return result;
+        } finally {
+            if (accepted) {
+                setDirty();
+            } else {
+                dispatchedOrders.remove(orderId);
+            }
+        }
+    }
+
     private final StationRegistry stationRegistry;
     private final VirtualTransitEngine transitEngine;
     private final Map<UUID, List<ItemStack>> transitCargo = new HashMap<>();
@@ -206,6 +230,13 @@ public final class LogisticsSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag root) {
+        ListTag orders = new ListTag();
+        for (String id : dispatchedOrders) {
+            CompoundTag record = new CompoundTag();
+            record.putString("id", id);
+            orders.add(record);
+        }
+        root.put("dispatched_orders", orders);
         // 1. Stations
         ListTag stationList = new ListTag();
         for (StationEntry entry : stationRegistry.snapshot()) {
@@ -293,6 +324,13 @@ public final class LogisticsSavedData extends SavedData {
 
     private static LogisticsSavedData load(String dimensionId, CompoundTag root) {
         LogisticsSavedData data = new LogisticsSavedData(dimensionId);
+        ListTag orders = root.getList("dispatched_orders", Tag.TAG_COMPOUND);
+        for (int i = 0; i < orders.size(); i++) {
+            String id = orders.getCompound(i).getString("id");
+            if (!id.isBlank()) {
+                data.dispatchedOrders.add(id);
+            }
+        }
 
         // 1. Stations
         List<StationEntry> stations = new ArrayList<>();

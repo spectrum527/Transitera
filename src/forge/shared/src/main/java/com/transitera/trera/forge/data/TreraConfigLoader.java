@@ -72,15 +72,15 @@ public final class TreraConfigLoader {
             JsonObject obj = new JsonObject();
             obj.addProperty("energyCostMultiplier", d.energyCostMultiplier());
             obj.addProperty("speedMultiplier", d.speedMultiplier());
-            obj.addProperty("chunkLoaderStandbyEuPerTick", d.chunkLoaderStandbyEuPerTick());
-            obj.addProperty("commBaseStandbyEuPerTick", d.commBaseStandbyEuPerTick());
-            obj.addProperty("terminalDispatchCostEu", d.terminalDispatchCostEu());
+            obj.addProperty("chunkLoaderStandbyFePerTick", d.chunkLoaderStandbyFePerTick());
+            obj.addProperty("commBaseStandbyFePerTick", d.commBaseStandbyFePerTick());
+            obj.addProperty("terminalDispatchCostFe", d.terminalDispatchCostFe());
             obj.addProperty("waterPathfindMaxNodes", d.waterPathfindMaxNodes());
-            obj.addProperty("defaultBoatOneWayEu", d.defaultBoatOneWayEu());
+            obj.addProperty("defaultBoatOneWayFe", d.defaultBoatOneWayFe());
             obj.addProperty("defaultBoatOneWayBatteries", d.defaultBoatOneWayBatteries());
-            obj.addProperty("droneBand1Eu", d.droneBand1Eu());
-            obj.addProperty("droneBand2Eu", d.droneBand2Eu());
-            obj.addProperty("droneBand3Eu", d.droneBand3Eu());
+            obj.addProperty("droneBand1Fe", d.droneBand1Fe());
+            obj.addProperty("droneBand2Fe", d.droneBand2Fe());
+            obj.addProperty("droneBand3Fe", d.droneBand3Fe());
             obj.addProperty("allowCustomFluidWaterways", d.allowCustomFluidWaterways());
             obj.addProperty("enableMoneteraBridge", d.enableMoneteraBridge());
             Files.writeString(path, GSON.toJson(obj) + "\n", StandardCharsets.UTF_8);
@@ -94,15 +94,15 @@ public final class TreraConfigLoader {
         return LogisticsConfig.builder()
                 .energyCostMultiplier(getDouble(obj, "energyCostMultiplier", "energy_cost_multiplier", d.energyCostMultiplier()))
                 .speedMultiplier(getDouble(obj, "speedMultiplier", "speed_multiplier", d.speedMultiplier()))
-                .chunkLoaderStandbyEuPerTick(getDouble(obj, "chunkLoaderStandbyEuPerTick", "chunk_loader_standby_eu_per_tick", d.chunkLoaderStandbyEuPerTick()))
-                .commBaseStandbyEuPerTick(getDouble(obj, "commBaseStandbyEuPerTick", "comm_base_standby_eu_per_tick", d.commBaseStandbyEuPerTick()))
-                .terminalDispatchCostEu(getDouble(obj, "terminalDispatchCostEu", "terminal_dispatch_cost_eu", d.terminalDispatchCostEu()))
+                .chunkLoaderStandbyFePerTick(getDouble(obj, "chunkLoaderStandbyFePerTick", "chunk_loader_standby_fe_per_tick", d.chunkLoaderStandbyFePerTick()))
+                .commBaseStandbyFePerTick(getDouble(obj, "commBaseStandbyFePerTick", "comm_base_standby_fe_per_tick", d.commBaseStandbyFePerTick()))
+                .terminalDispatchCostFe(getDouble(obj, "terminalDispatchCostFe", "terminal_dispatch_cost_fe", d.terminalDispatchCostFe()))
                 .waterPathfindMaxNodes(getInt(obj, "waterPathfindMaxNodes", "water_pathfind_max_nodes", d.waterPathfindMaxNodes()))
-                .defaultBoatOneWayEu(getDouble(obj, "defaultBoatOneWayEu", "default_boat_one_way_eu", d.defaultBoatOneWayEu()))
+                .defaultBoatOneWayFe(getDouble(obj, "defaultBoatOneWayFe", "default_boat_one_way_fe", d.defaultBoatOneWayFe()))
                 .defaultBoatOneWayBatteries(getInt(obj, "defaultBoatOneWayBatteries", "default_boat_one_way_batteries", d.defaultBoatOneWayBatteries()))
-                .droneBand1Eu(getDouble(obj, "droneBand1Eu", "drone_band_1_eu", d.droneBand1Eu()))
-                .droneBand2Eu(getDouble(obj, "droneBand2Eu", "drone_band_2_eu", d.droneBand2Eu()))
-                .droneBand3Eu(getDouble(obj, "droneBand3Eu", "drone_band_3_eu", d.droneBand3Eu()))
+                .droneBand1Fe(getDouble(obj, "droneBand1Fe", "drone_band_1_fe", d.droneBand1Fe()))
+                .droneBand2Fe(getDouble(obj, "droneBand2Fe", "drone_band_2_fe", d.droneBand2Fe()))
+                .droneBand3Fe(getDouble(obj, "droneBand3Fe", "drone_band_3_fe", d.droneBand3Fe()))
                 .allowCustomFluidWaterways(getBoolean(obj, "allowCustomFluidWaterways", "allow_custom_fluid_waterways", d.allowCustomFluidWaterways()))
                 .enableMoneteraBridge(getBoolean(obj, "enableMoneteraBridge", "enable_monetera_bridge", d.enableMoneteraBridge()))
                 .build();

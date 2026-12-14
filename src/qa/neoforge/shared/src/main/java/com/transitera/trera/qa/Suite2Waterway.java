@@ -31,10 +31,10 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * Covers:
  * - Chest + Shulker Box + Machinera iron_storage_box adjacent containers (>27 stacks = 42 stacks!)
  * - Stone dam -> WATER_DISCONNECTED
- * - BATTERY_FIRST (consumes 2 single_use_battery, EU untouched)
+ * - BATTERY_FIRST (consumes 2 single_use_battery, FE untouched)
  * - Active transit riding block (isAutonomousTransit==true, canAddPassenger==false, interact==FAIL)
  * - Full 42-stack unload at Port B with 0 lost items
- * - EU_FIRST + autoReturn=true (3000 EU fails, 6000 EU succeeds)
+ * - FE_FIRST + autoReturn=true (3000 FE fails, 6000 FE succeeds)
  * - Real redstone trigger + mhera:redstone_inverter_upgrade
  * - Pre-launch seated passenger remains seated throughout autonomous transit
  * - Auto-return back to origin port
@@ -188,9 +188,9 @@ public final class Suite2Waterway {
                 damGuiSync.selectedTargetInfo() != null && !damGuiSync.selectedTargetInfo().reachableFlag(),
                 "damInfo=" + damGuiSync.selectedTargetInfo());
 
-        portA.addEnergy(3000.0);
+        FeFixture.add(portA, 12000L);
         portA.setAutoReturn(false);
-        portA.setEnergyPriority(EnergyPriority.EU_FIRST);
+        portA.setEnergyPriority(EnergyPriority.FE_FIRST);
         VirtualTransitEngine.DispatchResult damRes = portA.tryDispatch(level, true);
         checks.check("s2.canal.dam_blocks_dispatch",
                 !damRes.isSuccess() && damRes.failure() == DispatchFailure.WATER_DISCONNECTED,
@@ -209,26 +209,26 @@ public final class Suite2Waterway {
                         && "status.trera.ready".equals(reopenedGuiSync.statusKey()),
                 "reopenedInfo=" + reopenedGuiSync.selectedTargetInfo() + ", status=" + reopenedGuiSync.statusKey());
 
-        // 2. EU_FIRST with autoReturn=true at 3000 EU -> MUST fail (requires 6000 EU round-trip!)
+        // 2. FE_FIRST with autoReturn=true at 3000 FE -> MUST fail (requires 6000 FE round-trip!)
         portA.setAutoReturn(true);
-        portA.setEnergyPriority(EnergyPriority.EU_FIRST);
+        portA.setEnergyPriority(EnergyPriority.FE_FIRST);
         VirtualTransitEngine.DispatchResult lowEuRes = portA.tryDispatch(level, true);
         checks.check("s2.energy.roundtrip_3000_eu_fails",
                 !lowEuRes.isSuccess() && lowEuRes.failure() == DispatchFailure.INSUFFICIENT_ENERGY,
-                "failure=" + lowEuRes.failure() + ", eu=" + portA.getStoredEu());
+                "failure=" + lowEuRes.failure() + ", fe=" + portA.getStoredFe());
 
-        // 3. BATTERY_FIRST one-way dispatch (consumes 2 mhera:single_use_battery, leaves 3000 EU untouched!)
+        // 3. BATTERY_FIRST one-way dispatch (consumes 2 mhera:single_use_battery, leaves 3000 FE untouched!)
         portA.setAutoReturn(false);
         portA.setEnergyPriority(EnergyPriority.BATTERY_FIRST);
         portA.setItem(SmartPortBlockEntity.BATTERY_SLOT,
                 new ItemStack(QaChecks.item(LogisticsConstants.SINGLE_USE_BATTERY_ID), 4));
-        double euBefore = portA.getStoredEu();
+        double euBefore = portA.getStoredFe();
         VirtualTransitEngine.DispatchResult leg1 = portA.tryDispatch(level, true);
         checks.check("s2.energy.battery_first_dispatch",
                 leg1.isSuccess(), "failure=" + leg1.failure());
         checks.check("s2.energy.battery_first_exact_cost",
-                portA.availableSingleUseBatteries() == 2 && Math.abs(portA.getStoredEu() - euBefore) < 1e-6,
-                "batteriesLeft=" + portA.availableSingleUseBatteries() + ", eu=" + portA.getStoredEu());
+                portA.availableSingleUseBatteries() == 2 && Math.abs(portA.getStoredFe() - euBefore) < 1e-6,
+                "batteriesLeft=" + portA.availableSingleUseBatteries() + ", fe=" + portA.getStoredFe());
 
         leg1TransitId = leg1.transit().id();
         Entity liveBoat = LogisticsLevelManager.findLiveEntity(level, leg1TransitId);
@@ -276,16 +276,16 @@ public final class Suite2Waterway {
         checks.check("s2.leg1.boat_docked_at_port_b",
                 dockedAtB.isPresent() && !dockedAtB.get().isAutonomousTransit());
 
-        // Set up Leg 2 from Port B -> Port A with EU_FIRST, autoReturn=true (6000 EU),
+        // Set up Leg 2 from Port B -> Port A with FE_FIRST, autoReturn=true (6000 FE),
         // real redstone + mhera:redstone_inverter_upgrade, AND pre-launch seated passenger!
         portB.setTargetPos(PORT_A);
         portB.setAutoReturn(true);
-        portB.setEnergyPriority(EnergyPriority.EU_FIRST);
-        portB.addEnergy(3000.0);
+        portB.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(portB, 12000L);
         VirtualTransitEngine.DispatchResult bLowEu = portB.tryDispatch(level, true);
         checks.check("s2.leg2.3000_eu_insufficient_for_autoreturn",
                 !bLowEu.isSuccess() && bLowEu.failure() == DispatchFailure.INSUFFICIENT_ENERGY);
-        portB.addEnergy(3500.0); // Total 6500 EU
+        FeFixture.add(portB, 14000L); // Total 6500 FE
 
         // Verify normal redstone inactive blocks non-manual dispatch
         VirtualTransitEngine.DispatchResult noRedstone = portB.tryDispatch(level, false);
@@ -339,8 +339,8 @@ public final class Suite2Waterway {
         leg2TransitId = active.get().id();
         SmartPortBlockEntity portB = (SmartPortBlockEntity) level.getBlockEntity(PORT_B);
         checks.check("s2.energy.roundtrip_6000_eu_charged",
-                Math.abs(portB.getStoredEu() - 500.0) < 1e-6,
-                "remainingEu=" + portB.getStoredEu());
+                Math.abs(portB.getStoredFe() - 2000L) < 1e-6,
+                "remainingFe=" + portB.getStoredFe());
 
         // Remove inverter upgrade so Port B doesn't immediately re-dispatch after boat returns
         portB.setItem(SmartPortBlockEntity.UPGRADE_START, ItemStack.EMPTY);

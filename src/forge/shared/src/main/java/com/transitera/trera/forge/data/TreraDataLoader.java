@@ -225,8 +225,8 @@ public final class TreraDataLoader implements ResourceManagerReloadListener {
         }
         String itemId = getString(obj, "itemId", "item_id", upgradeId);
         LogisticsUpgradeSpec.Builder builder = LogisticsUpgradeSpec.builder(upgradeId, itemId)
-                .transformerTiers(getInt(obj, "transformerTiers", "transformer_tiers", 0))
-                .energyStorageBonusEu(getDouble(obj, "energyStorageBonusEu", "energy_storage_bonus_eu", 0.0))
+                .ioUpgrades(getInt(obj, "ioUpgrades", "io_upgrades", 0))
+                .energyStorageBonusFe(getDouble(obj, "energyStorageBonusFe", "energy_storage_bonus_fe", 0.0))
                 .transferRateBonusPerTick(getInt(obj, "transferRateBonusPerTick", "transfer_rate_bonus_per_tick", 0))
                 .speedBonus(getDouble(obj, "speedBonus", "speed_bonus", 0.0))
                 .ejector(getBoolean(obj, "ejector", "ejector", false))
@@ -236,7 +236,7 @@ public final class TreraDataLoader implements ResourceManagerReloadListener {
                 .redstoneInverter(getBoolean(obj, "redstoneInverter", "redstone_inverter", false))
                 .chunkLoader(
                         getInt(obj, "chunkLoaderRadius", "chunk_loader_radius", 0),
-                        getDouble(obj, "chunkLoaderStandbyDrainEuPerTick", "chunk_loader_standby_drain_eu_per_tick", 0.0)
+                        getDouble(obj, "chunkLoaderStandbyDrainFePerTick", "chunk_loader_standby_drain_fe_per_tick", 0.0)
                 )
                 .maxStack(getInt(obj, "maxStack", "max_stack", 64))
                 .metadata(extractMetadata(obj));
@@ -273,9 +273,9 @@ public final class TreraDataLoader implements ResourceManagerReloadListener {
             return;
         }
         int credit = getInt(obj, "batteryEquivalent", "battery_equivalent", 1);
-        double euEq = getDouble(obj, "euEquivalent", "eu_equivalent", BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_EU_EQUIVALENT);
+        double feEq = getDouble(obj, "feEquivalent", "fe_equivalent", BatteryFuelSpec.DEFAULT_SINGLE_BATTERY_FE_EQUIVALENT);
         boolean isTag = getBoolean(obj, "isTag", "is_tag", itemOrTag.trim().startsWith("#"));
-        BatteryFuelSpec spec = new BatteryFuelSpec(fuelId, itemOrTag, isTag, credit, euEq, extractMetadata(obj));
+        BatteryFuelSpec spec = new BatteryFuelSpec(fuelId, itemOrTag, isTag, credit, feEq, extractMetadata(obj));
         TransiteraApi.batteryFuels().register(layer, spec);
     }
 

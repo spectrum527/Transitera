@@ -40,7 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Cargo Station block entity ({@code trera:cargo_station}) managing RF chip range enforcement,
  * 6 physical drone landing bays (with roof rendering sync), atomic target bay reservation,
- * target-side auto-return parking, and EU/battery dispatch payment.
+ * target-side auto-return parking, and FE/battery dispatch payment.
  * <p>
  * 2-zone slot layout (matches {@code docs/GUI_LAYOUT.md}):
  * <ul>
@@ -163,6 +163,16 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
     }
 
     /** Returns the count of idle ready drones currently parked in bays {@code 0..5}. */
+    public String readyVehicleId() {
+        for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
+            if (droneKindInSlot(bay).isPresent()) {
+                return droneSpecInSlot(bay).map(VehicleSpec::vehicleId).orElse("");
+            }
+        }
+        return "";
+    }
+
+    /** Returns the first ready bay index. */
     public int countReadyDrones() {
         int count = 0;
         for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
@@ -452,7 +462,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                 true,
                 legacyChip,
                 upgrades,
-                storedEu,
+                storedFe,
                 availableSingleUseBatteries(),
                 energyPriority,
                 LevelWaterGrid.heightSampler(level)
@@ -490,7 +500,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
     @Override
     protected boolean shouldDisplayActive(ServerLevel level) {
         return installedRfChipSpec().isPresent()
-                && (storedEu > 0.0 || availableSingleUseBatteries() > 0 || !waitingReturnBays.isEmpty());
+                && (storedFe > 0.0 || availableSingleUseBatteries() > 0 || !waitingReturnBays.isEmpty());
     }
 
     @Override
@@ -517,10 +527,10 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         return new StationSyncPayload(
                 worldPosition,
                 stationName,
-                storedEu,
-                evaluatedUpgrades.maxCapacityEu(),
-                evaluatedUpgrades.inputTier(),
-                evaluatedUpgrades.packetLimitEu(),
+                storedFe,
+                getMaxFe(),
+                evaluatedUpgrades.ioUpgrades(),
+                evaluatedUpgrades.inputFePerTick(),
                 autoReturn,
                 energyPriority.ordinal(),
                 targetPos != null,

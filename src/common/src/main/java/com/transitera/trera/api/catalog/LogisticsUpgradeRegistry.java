@@ -26,13 +26,13 @@ public final class LogisticsUpgradeRegistry {
     /** Built-in Machinera Transformer Upgrade. */
     public static final LogisticsUpgradeSpec BUILTIN_TRANSFORMER =
             LogisticsUpgradeSpec.builder(LogisticsConstants.UPGRADE_TRANSFORMER, LogisticsConstants.UPGRADE_TRANSFORMER)
-                    .transformerTiers(1)
+                    .ioUpgrades(1)
                     .build();
 
     /** Built-in Machinera Energy Storage Upgrade. */
     public static final LogisticsUpgradeSpec BUILTIN_ENERGY_STORAGE =
             LogisticsUpgradeSpec.builder(LogisticsConstants.UPGRADE_ENERGY_STORAGE, LogisticsConstants.UPGRADE_ENERGY_STORAGE)
-                    .energyStorageBonusEu(LogisticsConstants.ENERGY_STORAGE_BONUS_EU)
+                    .energyStorageBonusFe(LogisticsConstants.ENERGY_STORAGE_BONUS_FE)
                     .build();
 
     /** Built-in Machinera Overclocker Upgrade. */
@@ -73,12 +73,12 @@ public final class LogisticsUpgradeRegistry {
                     .redstoneInverter(true)
                     .build();
 
-    /** Built-in Transitera Chunk Loading Upgrade (3x3 chunks, 2 EU/t standby). */
+    /** Built-in Transitera Chunk Loading Upgrade (3x3 chunks, 2 FE/t standby). */
     public static final LogisticsUpgradeSpec BUILTIN_CHUNK_LOADING =
             LogisticsUpgradeSpec.builder(LogisticsConstants.UPGRADE_CHUNK_LOADING, LogisticsConstants.UPGRADE_CHUNK_LOADING)
                     .chunkLoader(
                             LogisticsConstants.CHUNK_LOADER_RADIUS,
-                            LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_EU_PER_TICK)
+                            LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_FE_PER_TICK)
                     .build();
 
     private static final LogisticsUpgradeRegistry GLOBAL = createDefault();

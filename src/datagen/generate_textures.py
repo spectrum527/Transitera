@@ -377,7 +377,7 @@ def make_cargo_station_side(active: bool) -> Image.Image:
         px[6, 4] = rgba("#C4FFFF")
         px[7, 4] = rgba("#C4FFFF")
 
-    # Right vertical EU / status LED bar (x=12..13, y=3..12)
+    # Right vertical FE / status LED bar (x=12..13, y=3..12)
     fill_rect(px, 11, 3, 13, 12, c_dk)
     if active:
         led_colors = [
@@ -1084,7 +1084,7 @@ def make_item_operation_terminal() -> Image.Image:
     px[8, 7] = rgba("#4A738A")
     px[9, 7] = rgba("#4A738A")
     px[10, 7] = rgba("#0D1E29")
-    # Row 4 (y=8): miniature glowing cyan-green terminal EU bar at bottom-right of LCD
+    # Row 4 (y=8): miniature glowing cyan-green terminal FE bar at bottom-right of LCD
     px[5, 8] = rgba("#183242")
     px[6, 8] = rgba("#183242")
     px[7, 8] = rgba("#183242")
@@ -1513,8 +1513,8 @@ def _draw_watermark(px, item_x: int, item_y: int, pattern: list[str], col_hi, co
                 px[item_x + dx, item_y + dy] = col_hi
 
 
-def _draw_eu_bolt(px, x0: int, y0: int, lit: bool):
-    # 10x14 crisp EU lightning bolt
+def _draw_fe_bolt(px, x0: int, y0: int, lit: bool):
+    # 10x14 crisp FE lightning bolt
     bolt = [
         "....oo....",
         "...oBBoo..",
@@ -1858,14 +1858,14 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
     # -------------------------------------------------------------------------
     # Right Power & Upgrade Column (x = 356..388, IDENTICAL on both machines)
     # -------------------------------------------------------------------------
-    # EU Gauge Frame (362, 13, 18, 42) -> fill (363, 14, 16, 40)
+    # FE Gauge Frame (362, 13, 18, 42) -> fill (363, 14, 16, 40)
     _draw_lcd(px, 362, 13, 18, 42)
-    # Subtle EU scale tick marks inside dark gauge (every 4px = 10%)
+    # Subtle FE scale tick marks inside dark gauge (every 4px = 10%)
     for ty in range(18, 53, 4):
         hline(px, 364, 367, ty, rgba("#2C3B4D"))
         hline(px, 374, 377, ty, rgba("#2C3B4D"))
-    # Unlit EU bolt at (366, 57, 10, 14)
-    _draw_eu_bolt(px, 366, 57, lit=False)
+    # Unlit FE bolt at (366, 57, 10, 14)
+    _draw_fe_bolt(px, 366, 57, lit=False)
 
     # Single-Use Battery Slot (363, 76) -> frame 362..379, 75..92
     _draw_slot(px, 363, 76)
@@ -1949,7 +1949,7 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
     # DYNAMIC OVERLAY SPRITES in unused right margin (u = 396..444)
     # =========================================================================
 
-    # 1) Lit EU Energy Column Fill: UV (396, 0, 16, 40)
+    # 1) Lit FE Energy Column Fill: UV (396, 0, 16, 40)
     for dy in range(40):
         frac = 1.0 - (dy / 39.0)
         if frac > 0.72:
@@ -1967,8 +1967,8 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
             px[398, dy] = c_l
             px[411, dy] = c_r
 
-    # 2) Lit EU Lightning Bolt: UV (414, 0, 10, 14)
-    _draw_eu_bolt(px, 414, 0, lit=True)
+    # 2) Lit FE Lightning Bolt: UV (414, 0, 10, 14)
+    _draw_fe_bolt(px, 414, 0, lit=True)
 
     # 3) Active Vehicle / Port Ready Badge: UV (396, 44, 16, 16)
     fill_rect(px, 396, 44, 411, 59, rgba("#132633"))
@@ -2167,9 +2167,9 @@ def make_gui_operation_terminal() -> Image.Image:
         px[rx + 1, ry + 1] = c_hi
 
     # 1) Top Title Header Strip (y=0..16):
-    # Right-side Terminal EU/FE LCD mini-bar frame at (186, 4, 126, 11) -> inner fill (187, 5, 124, 9)
+    # Right-side Terminal FE LCD mini-bar frame at (186, 4, 126, 11) -> inner fill (187, 5, 124, 9)
     _draw_lcd(px, 186, 4, 126, 11)
-    # Subtle 10% vertical scale ticks inside dark EU mini-bar
+    # Subtle 10% vertical scale ticks inside dark FE mini-bar
     for tick_i in range(1, 10):
         tx = 187 + round(tick_i * 124 / 10)
         vline(px, tx, 6, 12, rgba("#253545"))
@@ -2311,7 +2311,7 @@ def make_gui_operation_terminal() -> Image.Image:
     # Missing / error red (358, 18, 8, 8)
     _draw_status_led_8x8(px, 358, 18, rgba("#FFC2C6"), rgba("#EB3B46"), rgba("#8F1820"), rgba("#47262A"))
 
-    # 5) Terminal EU Gauge Fill (124x9) at UV (328, 30, 124, 9) — cyan-green segmented bar
+    # 5) Terminal FE Gauge Fill (124x9) at UV (328, 30, 124, 9) — cyan-green segmented bar
     for dx in range(124):
         frac = dx / 123.0
         # Smooth cyan-green to radiant cyan energy gradient
@@ -2563,19 +2563,19 @@ def generate_gui_preview(out_path: Path, generated: dict[str, Image.Image]):
         (
             "gui/smart_port",
             "Smart Port (assets/trera/textures/gui/smart_port.png) - 512x256 -> 392x234 | 0..26 Outbound (Amber) | Swap | 27..53 Storage (Cyan)",
-            "Dynamic Sprites (u=396..444):\n- EU Fill (396,0 16x40)\n- EU Bolt (414,0 10x14)\n- Ready Badge (396,44 16x16)\n- Warn Badge (414,44 16x16)\n- Chunk Badge (396,64 16x16)\n- Swap Arrows (414,64 12x10)",
+            "Dynamic Sprites (u=396..444):\n- FE Fill (396,0 16x40)\n- FE Bolt (414,0 10x14)\n- Ready Badge (396,44 16x16)\n- Warn Badge (414,44 16x16)\n- Chunk Badge (396,64 16x16)\n- Swap Arrows (414,64 12x10)",
             792,
         ),
         (
             "gui/cargo_station",
             "Cargo Station (assets/trera/textures/gui/cargo_station.png) - 512x256 -> 392x234 | RF + 6 Drone Bays | 0..26 Outbound | Swap | 27..53 Storage",
-            "Dynamic Sprites (u=396..444):\n- EU Fill (396,0 16x40)\n- EU Bolt (414,0 10x14)\n- Ready Badge (396,44 16x16)\n- Warn Badge (414,44 16x16)\n- Chunk Badge (396,64 16x16)\n- Swap Arrows (414,64 12x10)",
+            "Dynamic Sprites (u=396..444):\n- FE Fill (396,0 16x40)\n- FE Bolt (414,0 10x14)\n- Ready Badge (396,44 16x16)\n- Warn Badge (414,44 16x16)\n- Chunk Badge (396,64 16x16)\n- Swap Arrows (414,64 12x10)",
             792,
         ),
         (
             "gui/operation_terminal",
-            "Operation Terminal (assets/trera/textures/gui/operation_terminal.png) - 512x256 -> 320x224 | 6-Row Scrollable List + EU Mini-Bar",
-            "Dynamic Sprites (u=328..452):\n- Badges 14x14: Port(328,0) Cargo(344,0) Comm(360,0)\n- LEDs 8x8 @ v=18: Online/Warn/Off/Err\n- EU Fill 124x9: (328,30)\n- Unbind 10x10: (328,44)/(328,56)\n- Scroll Thumb 6x24: (344,44)\n- Connect/Eye 10x10: (358,44)/(370,44)",
+            "Operation Terminal (assets/trera/textures/gui/operation_terminal.png) - 512x256 -> 320x224 | 6-Row Scrollable List + FE Mini-Bar",
+            "Dynamic Sprites (u=328..452):\n- Badges 14x14: Port(328,0) Cargo(344,0) Comm(360,0)\n- LEDs 8x8 @ v=18: Online/Warn/Off/Err\n- FE Fill 124x9: (328,30)\n- Unbind 10x10: (328,44)/(328,56)\n- Scroll Thumb 6x24: (344,44)\n- Connect/Eye 10x10: (358,44)/(370,44)",
             656,
         ),
     ]
@@ -2668,12 +2668,12 @@ def generate_v120_preview(out_path: Path, generated: dict[str, Image.Image]):
         sheet.alpha_composite(crop, (sx, cy_off))
         draw.text((sx - 2, y + 94), label, fill=sub_col)
         sx += max(sw * 3 + 20, 58)
-    # EU Fill 124x9 @ 2x on the right side of the strip
+    # FE Fill 124x9 @ 2x on the right side of the strip
     eu_crop = gui_im.crop((328, 30, 328 + 124, 30 + 9)).resize((248, 18), Image.NEAREST)
     ex, ey = 796, y + 36
     draw.rectangle([ex - 3, ey - 3, ex + 250, ey + 20], fill=rgba("#12171F"), outline=rgba("#344052"))
     sheet.alpha_composite(eu_crop, (ex, ey))
-    draw.text((ex, y + 66), "EU Fill 124x9 @ 2x (328,30)", fill=sub_col)
+    draw.text((ex, y + 66), "FE Fill 124x9 @ 2x (328,30)", fill=sub_col)
 
     # Row 3: Operation Terminal GUI Atlas @ 2x (1024x512)
     y += 128
@@ -2688,7 +2688,7 @@ def generate_v120_preview(out_path: Path, generated: dict[str, Image.Image]):
     draw.text(
         (ax + 656, ay + 160),
         "Panel: 320x224 at (0,0)\n"
-        "Header EU LCD: (186,4,126,11)\n"
+        "Header FE LCD: (186,4,126,11)\n"
         "Search Well: (8,20,236,14)\n"
         "Refresh Area: (248,20,64,14)\n"
         "List Viewport: (8,38,296,166)\n"

@@ -1,6 +1,5 @@
 package com.transitera.trera.qa;
 
-import com.machinera.mhera.power.EuBuffer;
 import com.machinera.mhera.world.MachineAutomation;
 import java.util.List;
 import java.util.Map;
@@ -252,9 +251,10 @@ final class TreraFieldHelpers {
             sb.append(idx).append('=').append(st.isEmpty() ? "empty" : (st.getCount() + "x" + itemId(st.getItem())));
             idx++;
         }
-        if (be instanceof EuBuffer buf) {
-            EuBuffer.Reading r = buf.bufferedEu();
-            sb.append(" | EU=").append(String.format("%.1f/%.1f", r.stored(), r.capacity()));
+        if (be != null) {
+            be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, Direction.UP)
+                    .ifPresent(port -> sb.append(" | FE=").append(port.getEnergyStored())
+                            .append('/').append(port.getMaxEnergyStored()));
         }
         return sb.toString();
     }

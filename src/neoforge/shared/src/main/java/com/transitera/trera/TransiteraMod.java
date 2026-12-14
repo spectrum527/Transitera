@@ -50,7 +50,6 @@ public final class TransiteraMod {
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
-            OperationTerminalItem.registerEuAdapter(TreraRegistries.OPERATION_TERMINAL_ITEM.get());
             int discovered = TransiteraApi.discoverExtensions((providerId, err) ->
                     LOGGER.warn("Transitera SPI extension '{}' failed during startup: {}", providerId, err.toString()));
             if (discovered > 0) {

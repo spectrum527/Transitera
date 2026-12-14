@@ -29,7 +29,7 @@ public record RemoteStationAction(
     /** Standard action: toggle auto-return mode. */
     public static final String ACTION_TOGGLE_AUTO_RETURN = "trera:toggle_auto_return";
 
-    /** Standard action: toggle EU-first / battery-first energy priority. */
+    /** Standard action: toggle FE-first / battery-first energy priority. */
     public static final String ACTION_TOGGLE_PRIORITY = "trera:toggle_priority";
 
     /** Standard action: open remote station control screen. */

@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 30,
   "title": "Communication Base Station",
-  "summary": "Remote network relay block accepting EU and FE power with a 2 EU/t standby draw, linking up to 6 face-adjacent stations.",
+  "summary": "Remote network relay block accepting FE power with a 8 FE/t standby draw, linking up to 6 face-adjacent stations.",
   "icon": "trera:comm_base_station",
   "tags": [
     "trera",
@@ -23,39 +23,39 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:comm_base_station> is a GUI-less radio relay block that exposes face-adjacent §<link;trera:smart_port#overview;Smart Ports> and §<link;trera:cargo_station#overview;Cargo Stations> to a bound §<link;trera:operation_terminal#overview;Operation Terminal> anywhere in the same dimension. All six faces accept both Machinera EU cables and Forge or NeoForge Energy (FE) cables at a 1 EU = 4 FE conversion ratio."
+          "text": "The §<item;trera:comm_base_station> is a GUI-less radio relay block that exposes face-adjacent §<link;trera:smart_port#overview;Smart Ports> and §<link;trera:cargo_station#overview;Cargo Stations> to a bound §<link;trera:operation_terminal#overview;Operation Terminal> anywhere in the same dimension. All six faces share a single 128 FE/t input."
         },
         {
           "type": "table",
           "headers": [
             "Parameter",
-            "Machinera EU",
+            "Machinera FE",
             "Forge / NeoForge Energy (FE)"
           ],
           "rows": [
             [
               "Conversion ratio",
-              "1 EU",
+              "4 FE",
               "4 FE"
             ],
             [
               "Input voltage",
-              "Voltage tier 1, max voltage 32 EU/p",
+              "Input up to 128 FE/t",
               "N/A"
             ],
             [
               "Maximum input rate",
-              "32 EU/t",
+              "128 FE/t",
               "128 FE/t"
             ],
             [
               "Internal buffer capacity",
-              "4,000 EU",
+              "16,000 FE",
               "16,000 FE"
             ],
             [
               "Online standby drain",
-              "2 EU/t",
+              "8 FE/t",
               "8 FE/t"
             ],
             [
@@ -80,8 +80,8 @@
           "type": "bullets",
           "items": [
             "Right-click a Communication Base Station while holding an §<item;trera:operation_terminal> to bind it (even before power is connected), and sneak-right-click with the terminal to unbind.",
-            "Right-clicking the block without a terminal prints its online or offline state, stored EU and FE charge, and the names of all adjacent logistics stations to the status bar.",
-            "While stored energy covers the 2 EU/t (8 FE/t) standby drain, the top antenna beacon lights up and keeps the relay online; if power runs out, the relay goes offline and closes any active remote session."
+            "Right-clicking the block without a terminal prints its online or offline state, stored FE charge, and the names of all adjacent logistics stations to the status bar.",
+            "While stored energy covers the 8 FE/t standby drain, the top antenna beacon lights up and keeps the relay online; if power runs out, the relay goes offline and closes any active remote session."
           ]
         }
       ]

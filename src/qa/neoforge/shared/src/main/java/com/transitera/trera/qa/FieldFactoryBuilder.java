@@ -140,7 +140,7 @@ public final class FieldFactoryBuilder {
         checks.check("field.outpost.port_a_ready", portABe != null);
         portABe.setStationName("Outpost Harbor");
         portABe.setAutoReturn(true);
-        portABe.setEnergyPriority(EnergyPriority.EU_FIRST);
+        portABe.setEnergyPriority(EnergyPriority.FE_FIRST);
         portABe.refreshWaterBerth(level);
         checks.check("field.outpost.port_a_berth_detected",
                 portABe.getWaterBerthPos() != null && portABe.getWaterBerthPos().y() == site.waterY(),
@@ -255,7 +255,7 @@ public final class FieldFactoryBuilder {
 
         // =========================================================================
         // 3. MAIN REFINING BASE B (Natural Shore B): Smart Port + Receiving Chest + Cargo Station
-        //    -> Machinera Macerator -> Machinera Electric Furnace -> Final Output Machinera Steel Storage Box + Machinera EU Grid
+        //    -> Machinera Macerator -> Machinera Electric Furnace -> Final Output Machinera Steel Storage Box + Machinera FE Grid
         // =========================================================================
         BlockPos portB = site.portB();
         Direction waterDirB = site.waterDirB();
@@ -351,7 +351,7 @@ public final class FieldFactoryBuilder {
                 routeUpgrade(level, builder, rchPos, "mhera:ejector_upgrade", backB, "portB_eject", checks));
 
         baseCargoBe.setStationName("Refinery Airpad");
-        baseCargoBe.setEnergyPriority(EnergyPriority.EU_FIRST);
+        baseCargoBe.setEnergyPriority(EnergyPriority.FE_FIRST);
         baseCargoBe.setItem(CargoStationBlockEntity.UPGRADE_START, new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_CHUNK_LOADING), 1));
         baseCargoBe.setItem(CargoStationBlockEntity.UPGRADE_START + 1,
                 routeUpgrade(level, builder, rchPos, "mhera:ejector_upgrade", flow, "baseCargo_eject", checks));
@@ -365,7 +365,7 @@ public final class FieldFactoryBuilder {
         hillCargoBe.setStationName("Ridge Airfield");
         hillCargoBe.setTargetPos(baseCargoPos);
         hillCargoBe.setAutoReturn(true);
-        hillCargoBe.setEnergyPriority(EnergyPriority.EU_FIRST);
+        hillCargoBe.setEnergyPriority(EnergyPriority.FE_FIRST);
 
         int droneDist = Math.abs(hillCargoPos.getX() - baseCargoPos.getX())
                 + Math.abs(hillCargoPos.getY() - baseCargoPos.getY())

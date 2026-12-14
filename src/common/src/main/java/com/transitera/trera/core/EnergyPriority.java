@@ -5,10 +5,10 @@ package com.transitera.trera.core;
  */
 public enum EnergyPriority {
 
-    /** Prefer internal EU buffer first; fall back to single-use batteries only if EU is insufficient. */
-    EU_FIRST("gui.trera.priority.eu_first"),
+    /** Prefer internal FE buffer first; fall back to single-use batteries only if FE is insufficient. */
+    FE_FIRST("gui.trera.priority.fe_first"),
 
-    /** Prefer single-use batteries first; fall back to internal EU only if batteries are insufficient. */
+    /** Prefer single-use batteries first; fall back to internal FE only if batteries are insufficient. */
     BATTERY_FIRST("gui.trera.priority.battery_first");
 
     private final String translationKey;
@@ -32,16 +32,16 @@ public enum EnergyPriority {
      * @return toggled priority
      */
     public EnergyPriority toggle() {
-        return this == EU_FIRST ? BATTERY_FIRST : EU_FIRST;
+        return this == FE_FIRST ? BATTERY_FIRST : FE_FIRST;
     }
 
     /**
-     * Resolves an {@link EnergyPriority} from a persisted ordinal, defaulting to {@link #EU_FIRST}.
+     * Resolves an {@link EnergyPriority} from a persisted ordinal, defaulting to {@link #FE_FIRST}.
      *
      * @param ordinal persisted ordinal
      * @return priority value
      */
     public static EnergyPriority fromOrdinal(int ordinal) {
-        return ordinal == BATTERY_FIRST.ordinal() ? BATTERY_FIRST : EU_FIRST;
+        return ordinal == BATTERY_FIRST.ordinal() ? BATTERY_FIRST : FE_FIRST;
     }
 }

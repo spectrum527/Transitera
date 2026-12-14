@@ -1,5 +1,7 @@
 package com.transitera.trera.platform;
 
+import com.transitera.trera.core.FeInput;
+
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
@@ -459,38 +461,18 @@ public final class TreraNative {
             );
             event.registerBlockEntity(
                     Capabilities.EnergyStorage.BLOCK,
+                    smartPortType.get(),
+                    (be, side) -> side == null ? null : be.fePort
+            );
+            event.registerBlockEntity(
+                    Capabilities.EnergyStorage.BLOCK,
+                    cargoStationType.get(),
+                    (be, side) -> side == null ? null : be.fePort
+            );
+            event.registerBlockEntity(
+                    Capabilities.EnergyStorage.BLOCK,
                     commBaseStationType.get(),
-                    (be, side) -> new IEnergyStorage() {
-                        @Override
-                        public int receiveEnergy(int toReceive, boolean simulate) {
-                            return be.receiveFe(toReceive, simulate);
-                        }
-
-                        @Override
-                        public int extractEnergy(int toExtract, boolean simulate) {
-                            return 0;
-                        }
-
-                        @Override
-                        public int getEnergyStored() {
-                            return be.getStoredFe();
-                        }
-
-                        @Override
-                        public int getMaxEnergyStored() {
-                            return be.getMaxFe();
-                        }
-
-                        @Override
-                        public boolean canExtract() {
-                            return false;
-                        }
-
-                        @Override
-                        public boolean canReceive() {
-                            return true;
-                        }
-                    }
+                    (be, side) -> side == null ? null : be.fePort
             );
             event.registerItem(
                     Capabilities.EnergyStorage.ITEM,
@@ -638,4 +620,35 @@ public final class TreraNative {
             }
         }
     }
+
+    /** A single port and journal shared across all faces of a machine. */
+    public static final class FePort implements IEnergyStorage {
+        private final FeInput ledger;
+        private final net.minecraft.world.level.block.entity.BlockEntity owner;
+
+        /** Binds this adapter to the machine and its private ledger. */
+        public FePort(FeInput ledger, net.minecraft.world.level.block.entity.BlockEntity owner) {
+            this.ledger = ledger;
+            this.owner = owner;
+        }
+
+        @Override public boolean canExtract() { return false; }
+        @Override public boolean canReceive() { return !owner.isRemoved(); }
+        @Override public int getEnergyStored() { return Math.toIntExact(ledger.stored()); }
+        @Override public int getMaxEnergyStored() { return Math.toIntExact(ledger.capacity()); }
+        @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
+
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            if (owner.isRemoved() || !(owner.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
+                return 0;
+            }
+            int accepted = ledger.receive(level.getGameTime(), amount, simulate);
+            if (!simulate && accepted > 0) {
+                owner.setChanged();
+            }
+            return accepted;
+        }
+    }
+
 }

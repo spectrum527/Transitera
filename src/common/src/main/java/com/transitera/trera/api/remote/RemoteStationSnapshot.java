@@ -21,8 +21,8 @@ import java.util.Optional;
  * @param customName    player-configured label (empty string if unnamed)
  * @param online        {@code true} when the station/uplink is online and ready for remote interaction
  * @param statusKey     localization key or machine-readable status code
- * @param storedEu      current stored EU ({@code >= 0})
- * @param maxEu         maximum EU buffer capacity ({@code >= 0})
+ * @param storedFe      current stored FE ({@code >= 0})
+ * @param maxFe         maximum FE buffer capacity ({@code >= 0})
  * @param metadata      immutable custom extension metadata map
  */
 public record RemoteStationSnapshot(
@@ -33,8 +33,8 @@ public record RemoteStationSnapshot(
         String customName,
         boolean online,
         String statusKey,
-        double storedEu,
-        double maxEu,
+        long storedFe,
+        long maxFe,
         Map<String, String> metadata
 ) {
 
@@ -51,8 +51,8 @@ public record RemoteStationSnapshot(
                 : blockId.trim().toLowerCase(Locale.ROOT);
         customName = customName == null ? "" : customName;
         statusKey = statusKey == null ? "" : statusKey.trim();
-        storedEu = (!Double.isFinite(storedEu) || storedEu < 0.0) ? 0.0 : storedEu;
-        maxEu = (!Double.isFinite(maxEu) || maxEu < 0.0) ? 0.0 : maxEu;
+        storedFe = Math.max(0L, storedFe);
+        maxFe = Math.max(0L, maxFe);
         metadata = metadata == null || metadata.isEmpty()
                 ? Map.of()
                 : Collections.unmodifiableMap(new LinkedHashMap<>(metadata));
@@ -67,10 +67,10 @@ public record RemoteStationSnapshot(
             String customName,
             boolean online,
             String statusKey,
-            double storedEu,
-            double maxEu
+            long storedFe,
+            long maxFe
     ) {
-        this(dimensionId, pos, stationTypeId, blockId, customName, online, statusKey, storedEu, maxEu, Map.of());
+        this(dimensionId, pos, stationTypeId, blockId, customName, online, statusKey, storedFe, maxFe, Map.of());
     }
 
     /**

@@ -140,34 +140,24 @@ public record UpgradeSummary(
     }
 
     /**
-     * Returns the maximum EU storage capacity: {@code 14400 + perUpgradeBonus * energyStorageCount}
-     * (defaults to {@code 14400 + 10000 * energyStorageCount}).
+     * Returns the maximum FE storage capacity: {@code 57600 + perUpgradeBonus * energyStorageCount}
+     * (defaults to {@code 57600 + 40000 * energyStorageCount}).
      *
-     * @return maximum EU capacity
+     * @return maximum FE capacity
      */
-    public double maxCapacityEu() {
+    public double maxCapacityFe() {
         double perUpgrade = activeStorageBonusPerUpgrade(TransiteraApi.upgrades());
-        return LogisticsConstants.BASE_ENERGY_CAPACITY_EU + perUpgrade * energyStorageCount;
+        return LogisticsConstants.BASE_ENERGY_CAPACITY_FE + perUpgrade * energyStorageCount;
     }
 
-    /**
-     * Returns the electrical input voltage tier clamped to {@code [1, 5]} ({@code 1 + transformerCount}).
-     *
-     * @return voltage tier (1=LV, 2=MV, 3=HV, 4=EV, 5=IV)
-     */
-    public int inputTier() {
-        int rawTier = LogisticsConstants.BASE_INPUT_TIER + transformerCount;
-        return Math.max(LogisticsConstants.BASE_INPUT_TIER, Math.min(LogisticsConstants.MAX_INPUT_TIER, rawTier));
+    /** Number of effective I/O upgrades. Excess physical items stay installed. */
+    public int ioUpgrades() {
+        return Math.max(0, Math.min(LogisticsConstants.MAX_IO_UPGRADES, transformerCount));
     }
 
-    /**
-     * Returns the maximum safe EU packet size per tick for the current {@link #inputTier()}:
-     * {@code 32 << (2 * (tier - 1))} (32 / 128 / 512 / 2048 / 8192 EU/t).
-     *
-     * @return packet limit in EU/t
-     */
-    public int packetLimitEu() {
-        return LogisticsConstants.LV_PACKET_LIMIT_EU << (2 * (inputTier() - 1));
+    /** Combined per-tick throughput across all receiving faces. */
+    public int inputFePerTick() {
+        return LogisticsConstants.BASE_INPUT_FE_PER_TICK << (2 * ioUpgrades());
     }
 
     /**
@@ -197,33 +187,33 @@ public record UpgradeSummary(
     }
 
     /**
-     * Returns the standby EU/t drain required for active chunk loading (defaults to {@code 2.0} if
-     * installed, {@code 0.0} otherwise; respects {@link LogisticsConfig#chunkLoaderStandbyEuPerTick()}
+     * Returns the standby FE/t drain required for active chunk loading (defaults to {@code 8} if
+     * installed, {@code 0.0} otherwise; respects {@link LogisticsConfig#chunkLoaderStandbyFePerTick()}
      * and {@link LogisticsUpgradeRegistry} overrides).
      *
-     * @return standby drain in EU/t
+     * @return standby drain in FE/t
      */
-    public double chunkLoaderStandbyDrainEuPerTick() {
+    public double chunkLoaderStandbyDrainFePerTick() {
         if (!hasChunkLoader()) {
             return 0.0;
         }
         if (TransiteraApi.hasExplicitConfig()) {
-            return TransiteraApi.config().chunkLoaderStandbyEuPerTick();
+            return TransiteraApi.config().chunkLoaderStandbyFePerTick();
         }
         return TransiteraApi.upgrades()
                 .findByItemId(LogisticsConstants.UPGRADE_CHUNK_LOADING)
-                .map(LogisticsUpgradeSpec::chunkLoaderStandbyDrainEuPerTick)
-                .orElse(LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_EU_PER_TICK);
+                .map(LogisticsUpgradeSpec::chunkLoaderStandbyDrainFePerTick)
+                .orElse((double) LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_FE_PER_TICK);
     }
 
     /**
-     * Returns {@code true} if the station should actively hold a chunk-loading ticket given {@code currentEu}.
+     * Returns {@code true} if the station should actively hold a chunk-loading ticket given {@code currentFe}.
      *
-     * @param currentEu current stored EU
-     * @return {@code true} if chunk loader is installed and {@code currentEu >= chunkLoaderStandbyDrainEuPerTick()}
+     * @param currentFe current stored FE
+     * @return {@code true} if chunk loader is installed and {@code currentFe >= chunkLoaderStandbyDrainFePerTick()}
      */
-    public boolean shouldChunkLoad(double currentEu) {
-        return hasChunkLoader() && currentEu >= chunkLoaderStandbyDrainEuPerTick();
+    public boolean shouldChunkLoad(double currentFe) {
+        return hasChunkLoader() && currentFe >= chunkLoaderStandbyDrainFePerTick();
     }
 
     /**
@@ -327,15 +317,15 @@ public record UpgradeSummary(
     }
 
     /**
-     * Lossless evaluation of installed station upgrades preserving exact custom EU capacity,
+     * Lossless evaluation of installed station upgrades preserving exact custom FE capacity,
      * speed/transfer bonuses, chunk-loading radius, standby drain, and installed item counts
      * alongside the backward-compatible {@link UpgradeSummary}.
      */
     public record EvaluatedUpgrades(
             UpgradeSummary summary,
-            double maxCapacityEu,
-            int inputTier,
-            int packetLimitEu,
+            double maxCapacityFe,
+            int ioUpgrades,
+            int inputFePerTick,
             int transferRatePerTick,
             double speedMultiplier,
             boolean hasEjector,
@@ -345,7 +335,7 @@ public record UpgradeSummary(
             boolean invertRedstone,
             boolean hasChunkLoader,
             int chunkLoaderRadius,
-            double chunkLoaderStandbyDrainEuPerTick,
+            double chunkLoaderStandbyDrainFePerTick,
             Map<String, Integer> installedCounts
     ) {
         public EvaluatedUpgrades {
@@ -355,9 +345,9 @@ public record UpgradeSummary(
                     : Collections.unmodifiableMap(new LinkedHashMap<>(installedCounts));
         }
 
-        /** Returns {@code true} if the station should actively hold a chunk-loading ticket given {@code currentEu}. */
-        public boolean shouldChunkLoad(double currentEu) {
-            return hasChunkLoader && currentEu >= chunkLoaderStandbyDrainEuPerTick;
+        /** Returns {@code true} if the station should actively hold a chunk-loading ticket given {@code currentFe}. */
+        public boolean shouldChunkLoad(double currentFe) {
+            return hasChunkLoader && currentFe >= chunkLoaderStandbyDrainFePerTick;
         }
     }
 
@@ -401,8 +391,8 @@ public record UpgradeSummary(
         Builder summaryBuilder = new Builder(registry);
         Map<String, Integer> installed = new LinkedHashMap<>();
 
-        int extraTransformerTiers = 0;
-        double extraStorageEu = 0.0;
+        int extraIoUpgrades = 0;
+        double extraStorageFe = 0.0;
         long extraTransferRate = 0L;
         double extraSpeedBonus = 0.0;
         boolean hasEjector = false;
@@ -430,8 +420,9 @@ public record UpgradeSummary(
             summaryBuilder.add(itemId, effectiveCount);
             installed.merge(spec.itemId(), effectiveCount, Integer::sum);
 
-            extraTransformerTiers += spec.transformerTiers() * effectiveCount;
-            extraStorageEu += spec.energyStorageBonusEu() * effectiveCount;
+            extraIoUpgrades = (int) Math.min(LogisticsConstants.MAX_IO_UPGRADES,
+                    extraIoUpgrades + (long) spec.ioUpgrades() * effectiveCount);
+            extraStorageFe += spec.energyStorageBonusFe() * effectiveCount;
             extraTransferRate += (long) spec.transferRateBonusPerTick() * effectiveCount;
             extraSpeedBonus += spec.speedBonus() * effectiveCount;
             if (spec.ejector()) {
@@ -457,16 +448,13 @@ public record UpgradeSummary(
                 if (!LogisticsConstants.UPGRADE_CHUNK_LOADING.equals(spec.itemId())) {
                     sawCustomChunkLoaderDrain = true;
                 }
-                chunkStandbyDrain = Math.max(chunkStandbyDrain, spec.chunkLoaderStandbyDrainEuPerTick());
+                chunkStandbyDrain = Math.max(chunkStandbyDrain, spec.chunkLoaderStandbyDrainFePerTick());
             }
         }
 
-        double maxCap = LogisticsConstants.BASE_ENERGY_CAPACITY_EU + extraStorageEu;
-        int tier = Math.max(
-                LogisticsConstants.BASE_INPUT_TIER,
-                Math.min(LogisticsConstants.MAX_INPUT_TIER, LogisticsConstants.BASE_INPUT_TIER + extraTransformerTiers)
-        );
-        int packetLimit = LogisticsConstants.LV_PACKET_LIMIT_EU << (2 * (tier - 1));
+        double maxCap = LogisticsConstants.BASE_ENERGY_CAPACITY_FE + extraStorageFe;
+        int ioCount = Math.min(LogisticsConstants.MAX_IO_UPGRADES, extraIoUpgrades);
+        int inputLimit = LogisticsConstants.BASE_INPUT_FE_PER_TICK << (2 * ioCount);
         int transferRate = (int) Math.min(
                 LogisticsConstants.MAX_TRANSFER_RATE_PER_TICK,
                 LogisticsConstants.BASE_TRANSFER_RATE_PER_TICK + extraTransferRate
@@ -476,7 +464,7 @@ public record UpgradeSummary(
         double finalChunkDrain = 0.0;
         if (hasChunkLoader) {
             if (explicitConfig && !sawCustomChunkLoaderDrain) {
-                finalChunkDrain = effectiveConfig.chunkLoaderStandbyEuPerTick();
+                finalChunkDrain = effectiveConfig.chunkLoaderStandbyFePerTick();
             } else {
                 finalChunkDrain = chunkStandbyDrain;
             }
@@ -485,8 +473,8 @@ public record UpgradeSummary(
         return new EvaluatedUpgrades(
                 summaryBuilder.build(),
                 maxCap,
-                tier,
-                packetLimit,
+                ioCount,
+                inputLimit,
                 transferRate,
                 speedMult,
                 hasEjector,
@@ -503,9 +491,9 @@ public record UpgradeSummary(
 
     private static double activeStorageBonusPerUpgrade(LogisticsUpgradeRegistry registry) {
         return registry.findByItemId(LogisticsConstants.UPGRADE_ENERGY_STORAGE)
-                .map(LogisticsUpgradeSpec::energyStorageBonusEu)
+                .map(LogisticsUpgradeSpec::energyStorageBonusFe)
                 .filter(v -> v > 0.0)
-                .orElse(LogisticsConstants.ENERGY_STORAGE_BONUS_EU);
+                .orElse((double) LogisticsConstants.ENERGY_STORAGE_BONUS_FE);
     }
 
     private static int activeOverclockerTransferBonus(LogisticsUpgradeRegistry registry) {
@@ -563,7 +551,7 @@ public record UpgradeSummary(
             // Built-in 9 upgrades map 1-to-1 onto their canonical counters so exact item counts are preserved.
             switch (normId) {
                 case LogisticsConstants.UPGRADE_TRANSFORMER -> {
-                    transformerCount += Math.max(1, spec.transformerTiers()) * count;
+                    transformerCount += Math.max(1, spec.ioUpgrades()) * count;
                     return this;
                 }
                 case LogisticsConstants.UPGRADE_ENERGY_STORAGE -> {
@@ -603,12 +591,12 @@ public record UpgradeSummary(
                 }
             }
 
-            if (spec.transformerTiers() > 0) {
-                transformerCount += spec.transformerTiers() * count;
+            if (spec.ioUpgrades() > 0) {
+                transformerCount += spec.ioUpgrades() * count;
             }
-            if (spec.energyStorageBonusEu() > 0.0) {
+            if (spec.energyStorageBonusFe() > 0.0) {
                 double unit = activeStorageBonusPerUpgrade(registry);
-                int units = Math.max(1, (int) Math.round((spec.energyStorageBonusEu() / unit) * count));
+                int units = Math.max(1, (int) Math.round((spec.energyStorageBonusFe() / unit) * count));
                 energyStorageCount += units;
             }
             if (spec.transferRateBonusPerTick() > 0 || spec.speedBonus() > 0.0) {

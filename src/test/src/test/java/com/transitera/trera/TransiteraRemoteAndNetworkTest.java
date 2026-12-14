@@ -72,11 +72,11 @@ class TransiteraRemoteAndNetworkTest {
 
     @Test
     void remoteStationRegistryResolvesDirectTargetsAndPriorityAdaptersWithoutSubclassing() {
-        record ThirdPartyDepot(String name, double eu) {
+        record ThirdPartyDepot(String name, long fe) {
         }
 
         BlockPos3i pos = new BlockPos3i(42, 70, -18);
-        ThirdPartyDepot foreignBlockEntity = new ThirdPartyDepot("Create Rail Terminal", 12_500.0);
+        ThirdPartyDepot foreignBlockEntity = new ThirdPartyDepot("Create Rail Terminal", 12_500L);
 
         // Register adapter translating foreignBlockEntity into RemoteStationTarget
         TransiteraApi.remoteStations().registerAdapter(new RemoteStationAdapter() {
@@ -106,7 +106,7 @@ class TransiteraRemoteAndNetworkTest {
                         return new RemoteStationSnapshot(
                                 dimensionId, p, "addon:rail_depot", blockId,
                                 depot.name(), true, "status.addon.ready",
-                                depot.eu(), 50_000.0, Map.of("gauge", "standard")
+                                depot.fe(), 50_000L, Map.of("gauge", "standard")
                         );
                     }
 
@@ -127,7 +127,7 @@ class TransiteraRemoteAndNetworkTest {
         RemoteStationSnapshot snap = resolved.get().snapshot();
         assertEquals("Create Rail Terminal", snap.customName());
         assertEquals("addon:rail_depot", snap.stationTypeId());
-        assertEquals(12_500.0, snap.storedEu(), 1e-9);
+        assertEquals(12_500L, snap.storedFe(), 1e-9);
         assertTrue(snap.legacyStationType().isEmpty());
 
         RemoteStationActionResult dispatchRes = resolved.get().performAction(RemoteStationAction.dispatch("player-1"));
@@ -141,7 +141,7 @@ class TransiteraRemoteAndNetworkTest {
             public RemoteStationSnapshot snapshot() {
                 return new RemoteStationSnapshot(
                         OVERWORLD, directPos, "trera:smart_port", "trera:smart_port",
-                        "Virtual Harbor", true, "status.trera.ready", 9_000.0, 14_400.0);
+                        "Virtual Harbor", true, "status.trera.ready", 9_000L, 57_600L);
             }
 
             @Override
@@ -160,10 +160,10 @@ class TransiteraRemoteAndNetworkTest {
 
         RemoteStationSnapshot nativePort = new RemoteStationSnapshot(
                 OVERWORLD, commPos.east(), "trera:smart_port", "trera:smart_port",
-                "Harbor North", true, "status.trera.ready", 8_000.0, 14_400.0);
+                "Harbor North", true, "status.trera.ready", 8_000L, 57_600L);
         RemoteStationSnapshot customDepot = new RemoteStationSnapshot(
                 OVERWORLD, commPos.west(), "addon:rail_depot", "addon:rail_depot_block",
-                "Alpha Rail Hub", true, "status.addon.ready", 20_000.0, 50_000.0);
+                "Alpha Rail Hub", true, "status.addon.ready", 20_000L, 50_000L);
 
         List<TerminalTargetResolver.OpenTerminalTargetEntry> rows = TerminalTargetResolver.resolveOpen(
                 OVERWORLD,
@@ -267,7 +267,7 @@ class TransiteraRemoteAndNetworkTest {
                 var res = owEngine.dispatchDrone(new VirtualTransitEngine.DroneDispatchRequest(
                         UUID.randomUUID(), VehicleKind.STANDARD_DRONE, request.originPos(), 0, dest,
                         autoRet, true, RfChipTier.TIER_1, UpgradeSummary.EMPTY,
-                        5_000.0, 0, EnergyPriority.EU_FIRST, null), null, request.remoteTriggered());
+                        20000.0, 0, EnergyPriority.FE_FIRST, null), null, request.remoteTriggered());
                 if (!res.isSuccess()) {
                     return NetworkDispatchOutcome.fail(res.failure());
                 }
@@ -306,7 +306,7 @@ class TransiteraRemoteAndNetworkTest {
                 OVERWORLD, owA, owB, VehicleSpecRegistry.STANDARD_DRONE_ID, false);
         assertTrue(quote.deliverable());
         assertEquals(160, quote.manhattanDistance());
-        assertEquals(new EnergyCost(800.0, 1), quote.energyCost());
+        assertEquals(new EnergyCost(3_200L, 1), quote.energyCost());
         assertTrue(quote.estimatedOneWayTicks() > 0);
 
         // Update target & dispatch programmatically

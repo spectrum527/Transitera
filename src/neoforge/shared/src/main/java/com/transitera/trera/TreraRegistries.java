@@ -34,12 +34,22 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
 
 /**
  * Canonical NeoForge registries for all Transitera blocks, items, block entities, entities, menus,
  * and the Transitera creative tab.
  */
 public final class TreraRegistries {
+
+    private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
+            DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, LogisticsConstants.MOD_ID);
+    /** Electrical balance of a single operation terminal in FE. */
+    public static final Supplier<DataComponentType<Long>> FE = COMPONENTS.register("fe",
+            () -> DataComponentType.<Long>builder().persistent(Codec.LONG)
+                    .networkSynchronized(ByteBufCodecs.VAR_LONG).build());
 
     private static final DeferredRegister.Blocks BLOCKS =
             DeferredRegister.createBlocks(LogisticsConstants.MOD_ID);
@@ -281,6 +291,7 @@ public final class TreraRegistries {
 
     /** Attaches all DeferredRegisters to the mod event bus. */
     public static void install(IEventBus modBus) {
+        COMPONENTS.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
@@ -289,7 +300,7 @@ public final class TreraRegistries {
         TABS.register(modBus);
     }
 
-    /** Registers sided block entity item and EU/FE energy capabilities on the mod event bus. */
+    /** Registers sided block entity item and FE/FE energy capabilities on the mod event bus. */
     public static void registerCapabilities(IEventBus modBus) {
         TreraNative.registerCapabilities(
                 modBus,

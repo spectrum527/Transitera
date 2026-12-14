@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 10,
   "title": "Smart Port",
-  "summary": "Automated maritime dock for Electric Smart Cargo Boats, charging a flat 3,000 EU one-way or 6,000 EU round-trip. Voltage tier 1, max voltage 32 EU/p.",
+  "summary": "Automated maritime dock for Electric Smart Cargo Boats, charging a flat 12,000 FE one-way or 24,000 FE round-trip. Input up to 128 FE/t.",
   "icon": "trera:smart_port",
   "tags": [
     "trera",
@@ -33,8 +33,8 @@
           ],
           "rows": [
             [
-              "Base EU input and buffer",
-              "Voltage tier 1, max voltage 32 EU/p, 14,400 EU buffer (expandable with Transformer and Energy Storage Upgrades)"
+              "Base FE input and buffer",
+              "Input up to 128 FE/t, 57,600 FE buffer (expandable with I/O and Energy Storage Upgrades)"
             ],
             [
               "Battery slot",
@@ -50,11 +50,11 @@
             ],
             [
               "One-way dispatch cost",
-              "3,000 EU or 2 Single-Use Batteries (flat rate regardless of distance)"
+              "12,000 FE or 2 Single-Use Batteries (flat rate regardless of distance)"
             ],
             [
               "Auto-Return round-trip cost",
-              "6,000 EU or 4 Single-Use Batteries (prepaid at the origin port on launch)"
+              "24,000 FE or 4 Single-Use Batteries (prepaid at the origin port on launch)"
             ],
             [
               "Water berth detection radius",

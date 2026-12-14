@@ -52,35 +52,29 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 - *(The Operation Terminal Selection Screen is a client `Screen` driven by `TerminalSyncPayload` / `S2CTerminalSyncPacket` with no container `MenuType`.)*
 
 ### Creative Tab (1)
-- `trera:main` — `Transitera` / `物流纪元` (includes both empty `0 EU` and fully charged `10,000 EU` `trera:operation_terminal` entries)
+- `trera:main` — `Transitera` / `物流纪元` (includes both empty `0 FE` and fully charged `40,000 FE` `trera:operation_terminal` entries)
 
 ---
 
 ## 2. Gameplay Mechanics & Exact Numbers
 
 ### 2.1 Shared Power, Upgrades, & Container Rules (Smart Port & Cargo Station)
-- **EU Network Integration**:
-  - Both block entities implement `com.machinera.mhera.power.WorldPowerPort` and `com.machinera.mhera.power.EuBuffer` and register via `WorldEnergy.connect(this)` / `WorldEnergy.disconnect(this)`.
-  - Both blocks implement `com.machinera.mhera.wrench.WrenchTarget` and marker interface `LogisticsPowerBlock`.
-  - A Mixin (`trera.mixins.json`) hooks Machinera's `CableBlock` (`updateConnection` on NeoForge, `connects` on Forge 1.19.2) so Machinera cables visually connect arms to `LogisticsPowerBlock`.
-- **Electrical Rating**:
-  - Base internal EU capacity: **14,400 EU**.
-  - Base input tier: **LV (32 EU/t)** (`packetLimit() = 32` at tier 1).
+- All six faces share a native 128 FE/t input budget and a 57,600 FE buffer.
   - Sink on all 6 faces (`Ports(ALL_FACES, Set.of(), false)`).
 - **Single-Use Battery Slot (1 slot)**:
   - Accepts **only** `mhera:single_use_battery` (up to 64).
   - Both Smart Port and Cargo Station have this slot.
 - **Energy Source Priority Toggle (GUI button)**:
-  - `EU_FIRST` (优先EU, default) vs `BATTERY_FIRST` (优先一次性电池).
+  - `FE_FIRST` (优先FE, default) vs `BATTERY_FIRST` (优先一次性电池).
   - Checks preferred source first; if insufficient for the full required dispatch cost, automatically falls back to the other source. Never performs a partial hybrid debit.
 - **Machine Upgrade Slots (4 slots)** — accepts ALL applicable Machinera standard upgrades + `trera:chunk_loading_upgrade`:
-  - `mhera:transformer_upgrade`: +1 voltage tier per upgrade (LV 32 → MV 128 → HV 512 → EV 2048 → IV 8192 EU/t).
-  - `mhera:energy_storage_upgrade`: +10,000 EU max capacity per upgrade.
+  - `mhera:transformer_upgrade` multiplies the input limit by four per I/O Upgrade, capped at four effective upgrades.
+  - `mhera:energy_storage_upgrade`: +40,000 FE max capacity per upgrade.
   - `mhera:overclocker_upgrade`: boosts container transfer throughput (`base + 8 * count` items/tick up to 64) and speeds up dispatch cycle & modest cruise speed boost (up to +40% capped).
   - `mhera:ejector_upgrade` & `mhera:advanced_ejector_upgrade`: pushes cargo out **ONLY from the Storage Area (`27..53`)** to configured side/filter (in addition to default adjacent container output!).
   - `mhera:pulling_upgrade` & `mhera:advanced_pulling_upgrade`: pulls outgoing cargo from configured side/filter **ONLY into the Outbound Area (`0..26`)**!
   - `mhera:redstone_inverter_upgrade`: inverts redstone dispatch trigger (active when unpowered instead of powered!).
-  - `trera:chunk_loading_upgrade`: force-loads a **3×3 chunk area** centered on this block while the block has EU (`>= 2 EU/t`, drains **2 EU/t** standby). Immediately releases chunk ticket if EU runs out, upgrade is removed, or block is broken.
+  - `trera:chunk_loading_upgrade`: force-loads a **3×3 chunk area** centered on this block while the block has FE (`>= 8 FE/t`, drains **8 FE/t** standby). Immediately releases chunk ticket if FE runs out, upgrade is removed, or block is broken.
 - **2-Zone Inventory Architecture & Adjacent Container Connection** (identical on both Smart Port and Cargo Station):
   - **54 internal cargo slots** (`LogisticsConstants.STATION_TOTAL_CARGO_SLOTS = 54`) divided cleanly into two equal 27-slot (`3×9`) zones:
     - **Outbound Area / 待发货区 (`0..26`, `STATION_OUTBOUND_SLOTS = 27`)**:
@@ -113,8 +107,8 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
   3. **Water connectivity verified**: continuous navigable water path between origin port berth and target port berth. (A* search over water blocks; supports 1-block canals and open water with bank-clearance preference; caches waypoint path in `LogisticsSavedData`; probes/temporarily checks intermediate chunks only when computing a new or invalidated route).
   4. **Redstone trigger active** (high signal by default; inverted if `mhera:redstone_inverter_upgrade` installed).
   5. **Energy available**:
-     - One-way (`autoReturn == false`): **3,000 EU** OR **2× `mhera:single_use_battery`**.
-     - Round-trip (`autoReturn == true`): **6,000 EU** OR **4× `mhera:single_use_battery`** (doubled, paid at departure so return trip is prepaid!).
+     - One-way (`autoReturn == false`): **12,000 FE** OR **2× `mhera:single_use_battery`**.
+     - Round-trip (`autoReturn == true`): **24,000 FE** OR **4× `mhera:single_use_battery`** (doubled, paid at departure so return trip is prepaid!).
 - **Arrival & Unloading**:
   - Upon reaching target Smart Port berth, boat unloads its 54-slot cargo into target port's adjacent containers + buffer.
   - If `autoReturn == true` (prepaid), after unloading completes (and no overflow blocks unloading, or after short dwell), boat automatically departs back to origin port and docks!
@@ -139,20 +133,20 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 - **Energy Cost (by actual Manhattan distance `d <= chip.maxRange`)**:
   | Distance Band | Standard Drone | Heavy Drone (2×) |
   |---|---|---|
-  | `d <= 256` | **800 EU** or **1** single-use battery | **1,600 EU** or **2** single-use batteries |
-  | `256 < d <= 512` | **2,000 EU** or **2** single-use batteries | **4,000 EU** or **4** single-use batteries |
-  | `512 < d <= 1024` | **7,000 EU** or **5** single-use batteries | **14,000 EU** or **10** single-use batteries |
+  | `d <= 256` | **3,200 FE** or **1** single-use battery | **6,400 FE** or **2** single-use batteries |
+  | `256 < d <= 512` | **8,000 FE** or **2** single-use batteries | **16,000 FE** or **4** single-use batteries |
+  | `512 < d <= 1024` | **28,000 FE** or **5** single-use batteries | **56,000 FE** or **10** single-use batteries |
 - **Dispatch Conditions**:
   1. Valid RF Chip installed and Manhattan distance `d <= chip.maxRange`.
   2. Target Cargo Station set (same dimension) and has **at least 1 free drone bay** (strictly checking `parked + inboundReserved < 6`, reserving the bay atomically on launch!).
   3. At least 1 ready drone parked in origin station's 6 bays.
   4. Redstone trigger active (respecting `redstone_inverter_upgrade`) or manual dispatch trigger.
-  5. Origin station has required energy (EU or single-use batteries according to priority toggle).
+  5. Origin station has required energy (FE or single-use batteries according to priority toggle).
 - **Auto-Return (Target-Side Return Payment)**:
   - Outbound trip is paid by Origin Station on launch.
   - On arrival at Target Station, drone lands in its reserved bay and unloads cargo into target adjacent containers + buffer.
   - If `autoReturn == true`, drone enters `WAITING_RETURN_ENERGY` state at Target Station and automatically takes off back to Origin Station once:
-    - Target Station has sufficient EU or single-use batteries for the return flight (same distance/variant cost, using Target's priority toggle), AND
+    - Target Station has sufficient FE or single-use batteries for the return flight (same distance/variant cost, using Target's priority toggle), AND
     - Origin Station has a free drone bay (atomically reserved on return takeoff).
   - If Target Station lacks energy or Origin is full, drone waits safely in its docked bay at Target Station and retries periodically!
 - **Airspace Route & 3D Collision Avoidance**:
@@ -174,26 +168,17 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 ### 2.5 Remote Control System: Communication Base Station & Operation Terminal
 - **Communication Base Station (`trera:comm_base_station`)**:
   - **Model & Blockstate**: No own GUI. Custom 6-element pedestal + mast + crossed-dipole antenna + top beacon 3D JSON model strictly within `1×1×1` (`[0,0,0]..[16,16,16]`) with matching custom `VoxelShape` and `active` blockstate property (`multipart`, switching front telemetry panel and unshaded glowing beacon when online). Implements `com.machinera.mhera.wrench.WrenchTarget` and `LogisticsPowerBlock` (Machinera cables connect visually via `CableBlockMixin`).
-  - **Dual EU + FE Power Input (`1 EU = 4 FE`, `EnergyUnits.FE_PER_EU = 4`)**:
-    - Accepts **Machinera EU** on all 6 faces (`WorldPowerPort` / `EuBuffer` / `WorldEnergy`) AND **Forge/NeoForge Energy (FE)** on all 6 faces (`ForgeCapabilities.ENERGY` on Forge 1.19.2; `Capabilities.EnergyStorage.BLOCK` on NeoForge 1.21.1; `Capabilities.Energy.BLOCK` transactional `EnergyHandler` on NeoForge 26.1.2 & 26.2).
-    - Input limit: **LV `32 EU/t` (`128 FE/t`)** (`COMM_BASE_INPUT_TIER = 1`, `COMM_BASE_PACKET_LIMIT_EU = 32`).
-    - Internal buffer: **`4,000 EU` (`16,000 FE`)** (`COMM_BASE_CAPACITY_EU = 4_000.0`).
-    - Standby drain: **`2 EU/t` (`8 FE/t`)** (`COMM_BASE_STANDBY_EU_PER_TICK = 2.0`). Remains online (`active = true`) while stored energy covers standby drain; switches offline (`active = false`) when depleted.
+  - A Communication Base Station accepts 128 FE/t across all six faces, stores 16,000 FE and drains 8 FE/t in standby. An unpowered relay disconnects remote sessions.
   - **6-Face Adjacency Scanning**:
     - Non-chunk-loading scan of all 6 face-adjacent positions, linking up to **6** adjacent `trera:smart_port` and/or `trera:cargo_station` blocks.
   - **Non-Terminal Inspection**:
-    - Right-clicking a Communication Base Station without holding an Operation Terminal sends a localized actionbar summary showing online/offline state, stored EU/FE (`%s / 4000 EU (%s / 16000 FE)`), and adjacent linked station names.
+    - Right-click an unbound relay to inspect live FE and adjacent stations.
 - **Operation Terminal (`trera:operation_terminal`)**:
-  - **Internal Battery & Dual EU + FE Charging**:
-    - Stack size `1`, persistent `treraTerminalId` UUID, `treraTerminalEu` energy value, and `treraBindings` list (stored in NBT on 1.19.2 and `CUSTOM_DATA` on 1.21.1/26.x), cyan durability bar, and live EU/FE + bound-count tooltips.
-    - Capacity: **`10,000 EU` (`40,000 FE`)** (`TERMINAL_CAPACITY_EU = 10_000.0`), LV charging up to **`32 EU/t` (`128 FE/t`)** (`TERMINAL_INPUT_TIER = 1`, `TERMINAL_PACKET_LIMIT_EU = 32`).
-    - Supports **BOTH** charging ecosystems simultaneously:
-      - **Machinera portable charging ecosystem** (`PortableGearMixin` on NeoForge / `ForgeGearMixin` on Forge 1.19.2 hooking `acceptsCharge`, `charge`, `transfer`, `manualTransfer`, `stored`, `capacity`): BatBox, CESU, MFE, MFSU, ChargePads, Charging Batteries, and BatPacks.
-      - **FE item chargers**: `ForgeCapabilities.ENERGY` on Forge 1.19.2, `Capabilities.EnergyStorage.ITEM` on NeoForge 1.21.1, and `Capabilities.Energy.ITEM` transactional `EnergyHandler` (`SnapshotJournal<Double>` + `ItemAccess`) on NeoForge 26.1.2 & 26.2.
+  - The handheld terminal accepts up to 128 FE/t and stores 40,000 FE. Its terminal ID and bindings remain unchanged. The balance uses `trera_fe` on Forge and `trera:fe` on NeoForge.
   - **Remote Dispatch Energy Rule**:
-    - Deducts a fixed **`100 EU` (`400 FE`)** (`TERMINAL_DISPATCH_COST_EU = 100.0`) from the Operation Terminal **ONLY on successful remote manual dispatch**.
-    - **0 EU** cost for opening the selection list, searching/refreshing, inspecting a remote station, renaming, changing targets, toggling Auto-Return / Energy Priority, swapping Outbound & Storage, or failed dispatch attempts.
-    - Creative-mode players bypass the `100 EU` cost. Even at `0 EU`, the terminal still allows full remote viewing and configuration; only remote launch is rejected with `DispatchFailure.TERMINAL_INSUFFICIENT_ENERGY` (`status.trera.failure.terminal_insufficient_energy`).
+    - The terminal spends 400 FE on a successful remote launch.
+    - **0 FE** cost for opening the selection list, searching/refreshing, inspecting a remote station, renaming, changing targets, toggling Auto-Return / Energy Priority, swapping Outbound & Storage, or failed dispatch attempts.
+    - Creative-mode players bypass the `400 FE` cost. Even at `0 FE`, the terminal still allows full remote viewing and configuration; only remote launch is rejected with `DispatchFailure.TERMINAL_INSUFFICIENT_ENERGY` (`status.trera.failure.terminal_insufficient_energy`).
 - **Binding & Selection GUI**:
   - **Bind / Unbind**: Right-click any Communication Base Station while holding an Operation Terminal to bind it (allowed even if unpowered or not yet adjacent to a station; up to **`256`** bindings per terminal, `TERMINAL_MAX_BINDINGS = 256`). Sneak-right-click a bound Communication Base Station with the terminal, or click the per-row **Unbind (`×`)** button in the Selection GUI, to unbind.
   - **Open Selection Screen**: Right-click air (or any non-comm block) while holding the terminal, OR press the configurable hotkey (**`G`**, `key.trera.open_terminal` in category `key.categories.trera`), which locates an Operation Terminal in hands, main inventory, or Curios `charm`/`belt` slots.
@@ -204,7 +189,7 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 - **Remote Read-Only Station GUI & 8-Condition Disconnect Guard**:
   - Connecting to an online station opens its `trera:smart_port` or `trera:cargo_station` menu in **Remote Read-Only Mode**.
   - **Anti-Teleport Read-Only Locking (Server + Client)**: All machine-side slots (`0..58` on Smart Port; `0..65` on Cargo Station) enforce `mayPlace=false`, `mayPickup=false`, `allowModification=false`, `canDragTo=false`, and block machine-slot clicks plus `QUICK_MOVE` / `PICKUP_ALL` with full server-to-client re-sync, preventing remote item teleportation.
-  - **Full Remote Controls**: Renaming + Save, Auto-Return toggle, Energy Priority toggle, target cycling (`<` / `>`) and manual X/Y/Z coordinate assignment, atomic Outbound/Storage Swap (`⇄`), manual Launch (`100 EU` on success), plus the header Remote Read-Only badge/tooltip and **`"Back"` / `"返回列表"`** (`gui.trera.back_to_terminal`) button returning straight to the selection list.
+  - **Full Remote Controls**: Renaming + Save, Auto-Return toggle, Energy Priority toggle, target cycling (`<` / `>`) and manual X/Y/Z coordinate assignment, atomic Outbound/Storage Swap (`⇄`), manual Launch (`400 FE` on success), plus the header Remote Read-Only badge/tooltip and **`"Back"` / `"返回列表"`** (`gui.trera.back_to_terminal`) button returning straight to the selection list.
   - **Real-Time 8-Condition Disconnect Guard** (`TerminalTargetResolver.validateRemoteSession`, enforced every tick in `stillValid` and on every remote action):
     1. Same dimension (`WRONG_DIMENSION`)
     2. Communication Base Station chunk loaded & entity-ticking (`CHUNK_UNLOADED`)
@@ -216,11 +201,11 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
     8. Bound Operation Terminal still carried in player inventory or Curios (`TERMINAL_MISSING`)
     - Breaking any condition closes the remote screen immediately and shows a one-shot localized actionbar disconnect reason (`status.trera.remote.disconnected.*`).
 - **Optional Soft-Compat Integrations (All 5 Targets — Zero Hard Dependencies)**:
-  - **Machinera (`mhera` v3.0.0+)**: Cable visuals (`#mhera:cable_connectable`), Machinera Wrench (`WrenchTarget`), and full portable EU charging (`EuItems.registerAdapter(...)`), with zero Mixins and zero reflection.
+  - Machinera 4.x provides wrench support. Native FE capabilities handle cable and item charging.
   - **FE (Forge / NeoForge Energy)**: 6-face FE block input on `trera:comm_base_station` and FE item charging on `trera:operation_terminal` (`ForgeCapabilities.ENERGY` on Forge 1.19.2 / 1.20.1; `Capabilities.EnergyStorage` on 1.21.1; `Capabilities.Energy` transactional `EnergyHandler` on 26.x).
-  - **The One Probe (TOP)**: Soft IMC provider (`TreraTopCompat` + `TreraTopProvider`) reporting Comm Base Station online/offline state, EU/FE energy, and linked stations (plus station telemetry).
-  - **Jade**: `@WailaPlugin` (`TreraJadePlugin`, `config.jade.plugin_trera.comm_base_station`) with server-synced Comm Base Station status, EU/FE energy, and linked stations.
-  - **WTHIT**: `wthit_plugins.json` + `TreraWthitCommonPlugin` / `TreraWthitClientPlugin` (`TreraWthitPlugin` on Forge 1.19.2 / 1.20.1, `config.waila.plugin_trera`) with server-synced Comm Base Station status, EU/FE energy, and linked stations.
+  - **The One Probe (TOP)**: Soft IMC provider (`TreraTopCompat` + `TreraTopProvider`) reporting Comm Base Station online/offline state, FE energy, and linked stations (plus station telemetry).
+  - **Jade**: `@WailaPlugin` (`TreraJadePlugin`, `config.jade.plugin_trera.comm_base_station`) with server-synced Comm Base Station status, FE energy, and linked stations.
+  - **WTHIT**: `wthit_plugins.json` + `TreraWthitCommonPlugin` / `TreraWthitClientPlugin` (`TreraWthitPlugin` on Forge 1.19.2 / 1.20.1, `config.waila.plugin_trera`) with server-synced Comm Base Station status, FE energy, and linked stations.
   - **Curios API**: Item tags `data/curios/tags/items/{charm,belt}.json` (Forge 1.19.2 / 1.20.1, plus Curios 5.x `data/trera/curios/entities/trera_player.json` on 1.20.1) / `data/curios/tags/item/{charm,belt}.json` (1.21.1/26.x) + bytecode-isolated `TreraCuriosCompat` allowing `trera:operation_terminal` in `charm` or `belt` slots with full `G` hotkey & remote session support.
   - **JEI & EMI**: `@JeiPlugin` (`TreraJeiPlugin`) and `@EmiEntrypoint` (`TreraEmiPlugin`) registering custom info pages (`info.trera.comm_base_station` and `info.trera.operation_terminal`).
 
@@ -228,7 +213,7 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 Both **Smart Port** and **Cargo Station** use an identical **`392×234`** Machinera-styled dual-zone panel baked into a **`512×256`** RGBA PNG atlas (fits `1280×720` at GUI Scale 3 cleanly; dynamic sprites in right margin `u = 396..444`):
 - **Shared Top Control Bar (`y = 0..55`)**:
   - Header title + (in Remote Mode only) Remote Read-Only badge/tooltip (`gui.trera.remote_readonly`) and **`"Back"` / `"返回列表"`** button (`gui.trera.back_to_terminal`) at `(279, 1, 68, 11)`
-  - Station Name `EditBox` + Save `Button` + Auto-Return toggle (`返航: 开/关`) + Energy Priority toggle (`EU优先 / 电池优先`)
+  - Station Name `EditBox` + Save `Button` + Auto-Return toggle (`返航: 开/关`) + Energy Priority toggle (`FE优先 / 电池优先`)
   - Target Selector: Prev `<` / Target Readout LCD (`256px` wide showing Name, Distance, Waterway/Bay status) / Next `>` + Manual Launch `Button` (`发车`)
   - Manual X/Y/Z `EditBox` inputs + Set `Button` + Status Readout LCD (`171px` wide showing live status or `DispatchFailure`)
 - **Shared 2-Zone Cargo Section (`y = 77..141`)**:
@@ -237,12 +222,12 @@ Both **Smart Port** and **Cargo Station** use an identical **`392×234`** Machin
   - **Storage Area / 存储区 (`27..53`, 3×9, right, cool cyan accent)**
 - **Shared Player Inventory (`y = 144..229`)**: centered beneath both zones (`x = 99`, 27 inventory + 9 hotbar)
 - **Shared Right Power & Upgrade Column (`x = 355..388`)**:
-  - Live EU gauge (`xxxx / 14400 EU`), EU bolt indicator, Single-Use Battery slot (1), Machine Upgrade slots (4), Chunk-Loader active badge, Vehicle/Port ready badge
+  - Live FE gauge (`xxxx / 57,600 FE`), FE bolt indicator, Single-Use Battery slot (1), Machine Upgrade slots (4), Chunk-Loader active badge, Vehicle/Port ready badge
 - **Machine-Specific Middle Deck Strip (`y = 56..73`)**:
   - **Smart Port** (`59` machine slots + `36` player = `95` total): full-width Harbor Telemetry LCD `(7, 56, 340, 18)` showing docked boat & waterway berth status (`0..26` Outbound, `27..53` Storage, `54` Battery, `55..58` Upgrades).
   - **Cargo Station** (`66` machine slots + `36` player = `102` total): RF Chip slot `(8, 57)` + RF Range Mini-LCD `(26, 56, 42, 18)` + 6 Drone Bay slots `(74..164, 57)` + Flight Deck Status LCD `(186, 56, 161, 18)` (`0..26` Outbound, `27..53` Storage, `54` RF Chip, `55..60` 6 Drone Bays, `61` Battery, `62..65` Upgrades).
 - **Operation Terminal Selection Screen (`assets/trera/textures/gui/operation_terminal.png`)**:
-  - **`320×224`** Machinera-styled panel on a **`512×256`** RGBA PNG atlas (dynamic sprites in right margin `u = 328..452`): header title + `124×9` EU/FE LCD mini-bar, search `EditBox` + Refresh button, 6-row scrollable station list viewport (`296×166`) with vertical scrollbar (`6×166`), type badges, status LEDs, Connect / Unbind buttons, and footer status LCD (`304×12`).
+  - **`320×224`** Machinera-styled panel on a **`512×256`** RGBA PNG atlas (dynamic sprites in right margin `u = 328..452`): header title + `124×9` FE LCD mini-bar, search `EditBox` + Refresh button, 6-row scrollable station list viewport (`296×166`) with vertical scrollbar (`6×166`), type badges, status LEDs, Connect / Unbind buttons, and footer status LCD (`304×12`).
 - **Networking**:
   - NeoForge `TreraNetwork` protocol v3 (`StationActionPayload`, `StationSyncPayload`, `TerminalActionPayload`, `TerminalSyncPayload`) and Forge (1.19.2 & 1.20.1) `TreraNetwork` `PROTOCOL_VERSION = "2"` (`C2SStationActionPacket`, `S2CStationSyncPacket`, `C2STerminalActionPacket`, `S2CTerminalSyncPacket`).
 

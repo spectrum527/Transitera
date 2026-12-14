@@ -31,7 +31,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 /**
  * Suite 1: Mod JAR verification, Registries (3 blocks, 3 BEs, 2 entities, 11 items, 3 menus),
  * all 11 crafting recipes (RecipeManager + live CraftingMenu assembly), Machinera Generator + #mhera:cable_connectable
- * visual connection (both placement orders!), real Machinera EnergyNetwork EU flow, and Energy Storage /
+ * visual connection (both placement orders!), real Machinera EnergyNetwork FE flow, and Energy Storage /
  * Transformer upgrades.
  */
 public final class Suite1RegistryPower {
@@ -219,7 +219,7 @@ public final class Suite1RegistryPower {
                 !TreraNative.isThirdPartyWrench(new ItemStack(QaChecks.item("mhera:wrench")))
                         && !TreraNative.isThirdPartyWrench(new ItemStack(QaChecks.item("mhera:electric_wrench"))));
 
-        // 4. Machinera Generator + insulated_copper_cable + #mhera:cable_connectable + EU flow (both placement orders!)
+        // 4. Machinera Generator + insulated_copper_cable + #mhera:cable_connectable + FE flow (both placement orders!)
         // Order A: place cable FIRST, then place Smart Port adjacent -> triggers updateShape -> updateConnection
         QaChecks.survivalPlace(level, crafter, "mhera:generator", GEN_PORT);
         QaChecks.survivalPlace(level, crafter, "mhera:insulated_copper_cable", CABLE_PORT);
@@ -248,7 +248,7 @@ public final class Suite1RegistryPower {
         genPortBe.setItem(0, new ItemStack(Items.COAL, 8));
         genStationBe.setItem(0, new ItemStack(Items.COAL, 8));
 
-        // Verify base EU capacity (14400) & LV packetLimit (32) BEFORE upgrades, and 2-zone slot counts (59 / 66)
+        // Verify base FE capacity (14400) & LV inputLimit (32) BEFORE upgrades, and 2-zone slot counts (59 / 66)
         SmartPortBlockEntity portBe = (SmartPortBlockEntity) level.getBlockEntity(SMART_PORT);
         CargoStationBlockEntity stationBe = (CargoStationBlockEntity) level.getBlockEntity(CARGO_STATION);
         checks.check("s1.layout.two_zone_slot_counts",
@@ -259,10 +259,10 @@ public final class Suite1RegistryPower {
                         + ", cargoStation=" + (stationBe != null ? stationBe.getContainerSize() : -1));
         checks.check("s1.power.base_ratings",
                 portBe != null && stationBe != null
-                        && portBe.getMaxEu() == 14_400.0 && portBe.packetLimit() == 32.0
-                        && stationBe.getMaxEu() == 14_400.0 && stationBe.packetLimit() == 32.0,
-                "portMax=" + (portBe != null ? portBe.getMaxEu() : -1)
-                        + ", portLimit=" + (portBe != null ? portBe.packetLimit() : -1));
+                        && portBe.getMaxFe() == 57600L && portBe.getEvaluatedUpgrades().inputFePerTick() == 128L
+                        && stationBe.getMaxFe() == 57600L && stationBe.getEvaluatedUpgrades().inputFePerTick() == 128L,
+                "portMax=" + (portBe != null ? portBe.getMaxFe() : -1)
+                        + ", portLimit=" + (portBe != null ? portBe.getEvaluatedUpgrades().inputFePerTick() : -1));
     }
 
     public boolean tick(ServerLevel level, int tick, QaChecks checks) {
@@ -279,27 +279,27 @@ public final class Suite1RegistryPower {
         SmartPortBlockEntity portBe = (SmartPortBlockEntity) level.getBlockEntity(SMART_PORT);
         CargoStationBlockEntity stationBe = (CargoStationBlockEntity) level.getBlockEntity(CARGO_STATION);
         checks.check("s1.power.real_eu_flows_to_smart_port",
-                portBe != null && portBe.getStoredEu() > 50.0,
-                "smartPortEu=" + (portBe != null ? portBe.getStoredEu() : -1));
+                portBe != null && portBe.getStoredFe() > 200L,
+                "smartPortEu=" + (portBe != null ? portBe.getStoredFe() : -1));
         checks.check("s1.power.real_eu_flows_to_cargo_station",
-                stationBe != null && stationBe.getStoredEu() > 50.0,
-                "cargoStationEu=" + (stationBe != null ? stationBe.getStoredEu() : -1));
+                stationBe != null && stationBe.getStoredFe() > 200L,
+                "cargoStationEu=" + (stationBe != null ? stationBe.getStoredFe() : -1));
 
-        // Test Energy Storage Upgrade (+10,000 -> 24,400 EU) & Transformer Upgrade (32 -> 128 EU/t) on BOTH stations
+        // Test Energy Storage Upgrade (+10,000 -> 24,400 FE) & Transformer Upgrade (32 -> 128 FE/t) on BOTH stations
         ItemStack storageUpg = new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_ENERGY_STORAGE), 1);
         ItemStack transUpg = new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_TRANSFORMER), 1);
 
         portBe.setItem(SmartPortBlockEntity.UPGRADE_START, storageUpg.copy());
         stationBe.setItem(CargoStationBlockEntity.UPGRADE_START, storageUpg.copy());
         checks.check("s1.upgrade.energy_storage_24400",
-                portBe.getMaxEu() == 24_400.0 && stationBe.getMaxEu() == 24_400.0,
-                "portMax=" + portBe.getMaxEu() + ", stationMax=" + stationBe.getMaxEu());
+                portBe.getMaxFe() == 97600L && stationBe.getMaxFe() == 97600L,
+                "portMax=" + portBe.getMaxFe() + ", stationMax=" + stationBe.getMaxFe());
 
         portBe.setItem(SmartPortBlockEntity.UPGRADE_START + 1, transUpg.copy());
         stationBe.setItem(CargoStationBlockEntity.UPGRADE_START + 1, transUpg.copy());
         checks.check("s1.upgrade.transformer_128",
-                portBe.packetLimit() == 128.0 && stationBe.packetLimit() == 128.0,
-                "portLimit=" + portBe.packetLimit() + ", stationLimit=" + stationBe.packetLimit());
+                portBe.getEvaluatedUpgrades().inputFePerTick() == 512L && stationBe.getEvaluatedUpgrades().inputFePerTick() == 512L,
+                "portLimit=" + portBe.getEvaluatedUpgrades().inputFePerTick() + ", stationLimit=" + stationBe.getEvaluatedUpgrades().inputFePerTick());
 
         // Cleanup Suite 1 blocks so they don't keep burning coal or cluttering StationRegistry
         for (BlockPos pos : List.of(GEN_PORT, CABLE_PORT, SMART_PORT, GEN_STATION, CABLE_STATION, CARGO_STATION)) {

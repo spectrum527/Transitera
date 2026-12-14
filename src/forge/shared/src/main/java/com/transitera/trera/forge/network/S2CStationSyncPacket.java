@@ -22,10 +22,10 @@ public record S2CStationSyncPacket(
         BlockPos targetPos,
         boolean autoReturn,
         EnergyPriority energyPriority,
-        double storedEu,
-        double maxEu,
-        int inputTier,
-        int packetLimit,
+        long storedFe,
+        long maxFe,
+        int ioUpgrades,
+        int inputLimit,
         boolean chunkLoaderActive,
         boolean vehicleReady,
         boolean hasWaterBerth,
@@ -61,10 +61,10 @@ public record S2CStationSyncPacket(
         buf.writeBlockPos(targetPos);
         buf.writeBoolean(autoReturn);
         buf.writeVarInt(energyPriority.ordinal());
-        buf.writeDouble(storedEu);
-        buf.writeDouble(maxEu);
-        buf.writeVarInt(inputTier);
-        buf.writeVarInt(packetLimit);
+        buf.writeVarLong(storedFe);
+        buf.writeVarLong(maxFe);
+        buf.writeVarInt(ioUpgrades);
+        buf.writeVarInt(inputLimit);
         buf.writeBoolean(chunkLoaderActive);
         buf.writeBoolean(vehicleReady);
         buf.writeBoolean(hasWaterBerth);
@@ -92,10 +92,10 @@ public record S2CStationSyncPacket(
         BlockPos targetPos = buf.readBlockPos();
         boolean autoReturn = buf.readBoolean();
         EnergyPriority priority = EnergyPriority.fromOrdinal(buf.readVarInt());
-        double storedEu = buf.readDouble();
-        double maxEu = buf.readDouble();
-        int inputTier = buf.readVarInt();
-        int packetLimit = buf.readVarInt();
+        long storedFe = buf.readVarLong();
+        long maxFe = buf.readVarLong();
+        int ioUpgrades = buf.readVarInt();
+        int inputLimit = buf.readVarInt();
         boolean chunkLoaderActive = buf.readBoolean();
         boolean vehicleReady = buf.readBoolean();
         boolean hasWaterBerth = buf.readBoolean();
@@ -122,10 +122,10 @@ public record S2CStationSyncPacket(
                 targetPos,
                 autoReturn,
                 priority,
-                storedEu,
-                maxEu,
-                inputTier,
-                packetLimit,
+                storedFe,
+                maxFe,
+                ioUpgrades,
+                inputLimit,
                 chunkLoaderActive,
                 vehicleReady,
                 hasWaterBerth,

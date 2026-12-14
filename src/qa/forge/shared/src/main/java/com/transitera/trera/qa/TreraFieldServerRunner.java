@@ -1,6 +1,5 @@
 package com.transitera.trera.qa;
 
-import com.machinera.mhera.power.EuBuffer;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.EnergyPriority;
 import com.transitera.trera.core.TransitRecord;
@@ -355,8 +354,8 @@ final class TreraFieldServerRunner {
                 ServerPlayer player = requirePlayer(server);
                 SmartPortBlockEntity portA = (SmartPortBlockEntity) level.getBlockEntity(portAPos);
                 qa.check("p3.boat_test_portA_present", portA != null, "portA=" + portAPos);
-                if (portA.getStoredEu() < 8000.0) {
-                    portA.setStoredEu(12000.0);
+                if (portA.getStoredFe() < 32000L) {
+                    FeFixture.set(portA, 48000L);
                 }
                 ElectricCargoBoatEntity boat = portA.findDockedBoat(level);
                 if (boat == null) {
@@ -432,8 +431,8 @@ final class TreraFieldServerRunner {
                 SmartPortBlockEntity portA = (SmartPortBlockEntity) level.getBlockEntity(portAPos);
                 ElectricCargoBoatEntity boat = (ElectricCargoBoatEntity) player.getVehicle();
                 qa.check("p3.still_seated_at_launch", boat != null, "vehicle=" + player.getVehicle());
-                if (portA.getStoredEu() < 8000.0) {
-                    portA.setStoredEu(12000.0);
+                if (portA.getStoredFe() < 32000L) {
+                    FeFixture.set(portA, 48000L);
                 }
                 portA.setAutoReturn(false); // One-way scenic ferry to Base B so player arrives & steps onto Base B!
                 portA.setTargetPos(portBPos);
@@ -511,8 +510,8 @@ final class TreraFieldServerRunner {
                     // so BOTH parked roof drones and live airborne spinning-rotor drones appear in frame!
                     CargoStationBlockEntity stA = (CargoStationBlockEntity) level.getBlockEntity(stationAPos);
                     if (stA != null) {
-                        if (stA.getStoredEu() < 8000.0) {
-                            stA.setStoredEu(12000.0);
+                        if (stA.getStoredFe() < 32000L) {
+                            FeFixture.set(stA, 48000L);
                         }
                         // Put 2 extra drones in bays 2 & 3 so 2 launch and 2 stay parked on the roof!
                         stA.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
@@ -886,7 +885,7 @@ final class TreraFieldServerRunner {
         placeGeneratorCluster(level, setupPlayer, batboxA1Pos, genBlock, bA, rA, Direction.UP);
 
         // Also place a second BatBox + Generators feeding cableA1Back from rightA so Smart Port A + Advanced Miner
-        // both receive plenty of real Machinera LV EU simultaneously!
+        // both receive plenty of real Machinera LV FE simultaneously!
         BlockPos batboxA1Extra = cableA1Back.relative(rA);
         level.setBlock(batboxA1Extra.below(), Blocks.SMOOTH_STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(batboxA1Extra, TreraFieldHelpers.withFacingIfPresent(batboxBlock, lA), Block.UPDATE_ALL);
@@ -1089,7 +1088,7 @@ final class TreraFieldServerRunner {
         level.setBlock(steelBoxPos, steelBoxBlock.defaultBlockState(), Block.UPDATE_ALL);
 
         // Equip Machinera Macerator: pulling_upgrade(fB = Receiving Box) + ejector_upgrade(bB = Crushed Buffer)
-        // + overclocker_upgrade x5 (LV-safe 21 EU/t, 50 ticks/item!) + energy_storage_upgrade x1!
+        // + overclocker_upgrade x5 (LV-safe 21 FE/t, 50 ticks/item!) + energy_storage_upgrade x1!
         ItemStack macPull = TreraFieldHelpers.configureUpgradeFace(level, setupPlayer, maceratorPos, "mhera:pulling_upgrade", fB);
         ItemStack macEject = TreraFieldHelpers.configureUpgradeFace(level, setupPlayer, maceratorPos, "mhera:ejector_upgrade", bB);
         boolean macOk1 = TreraFieldHelpers.insertIntoMachineMenuSlot(level, maceratorPos, setupPlayer, macPull);
@@ -1103,7 +1102,7 @@ final class TreraFieldServerRunner {
                         + " | " + TreraFieldHelpers.describeMachineSlots(level, maceratorPos, setupPlayer));
 
         // Equip Machinera Electric Furnace: pulling_upgrade(fB = Crushed Buffer) + ejector_upgrade(bB = Steel Storage Box)
-        // + overclocker_upgrade x4 (LV-safe 20 EU/t, 24 ticks/ingot!) + energy_storage_upgrade x1!
+        // + overclocker_upgrade x4 (LV-safe 20 FE/t, 24 ticks/ingot!) + energy_storage_upgrade x1!
         ItemStack furPull = TreraFieldHelpers.configureUpgradeFace(level, setupPlayer, furnacePos, "mhera:pulling_upgrade", fB);
         ItemStack furEject = TreraFieldHelpers.configureUpgradeFace(level, setupPlayer, furnacePos, "mhera:ejector_upgrade", bB);
         boolean furOk1 = TreraFieldHelpers.insertIntoMachineMenuSlot(level, furnacePos, setupPlayer, furPull);
@@ -1124,15 +1123,15 @@ final class TreraFieldServerRunner {
         // Link Outpost A -> Refining Base B with Auto-Return enabled!
         portA.setTargetPos(portBPos);
         portA.setAutoReturn(true);
-        portA.setEnergyPriority(EnergyPriority.EU_FIRST);
+        portA.setEnergyPriority(EnergyPriority.FE_FIRST);
 
         stationA.setTargetPos(stationBPos);
         stationA.setAutoReturn(true);
-        stationA.setEnergyPriority(EnergyPriority.EU_FIRST);
+        stationA.setEnergyPriority(EnergyPriority.FE_FIRST);
 
         // Give each station initial BatBox-equivalent buffer seed? NO — let REAL Machinera Generators + BatBoxes charge them!
-        // We DO pre-seed BatBoxes? Generators produce 10 EU/t each (3 generators = 30 EU/t -> ~6000 EU in 200 ticks = 10s)!
-        // Let's log EU every 100 ticks so we prove 100% REAL Machinera Generator -> BatBox -> Insulated Copper Cable -> Transitera EU flow!
+        // We DO pre-seed BatBoxes? Generators produce 10 FE/t each (3 generators = 30 FE/t -> ~6000 FE in 200 ticks = 10s)!
+        // Let's log FE every 100 ticks so we prove 100% REAL Machinera Generator -> BatBox -> Insulated Copper Cable -> Transitera FE flow!
 
         qa.metric("outpostA.portPos", portAPos.toShortString());
         qa.metric("outpostA.stationPos", stationAPos.toShortString());
@@ -1351,7 +1350,7 @@ final class TreraFieldServerRunner {
             }
             if (!anyDroneActive && Integer.bitCount(stA.getDockedBayMask()) >= 2) {
                 observedDroneAutoReturned = true;
-                TreraQaMod.LOGGER.info("[trera-field-server] Cargo Drone(s) paid return EU at Base B & auto-returned to Outpost Airfield A!");
+                TreraQaMod.LOGGER.info("[trera-field-server] Cargo Drone(s) paid return FE at Base B & auto-returned to Outpost Airfield A!");
             }
         }
 
@@ -1384,20 +1383,20 @@ final class TreraFieldServerRunner {
             }
             totalFinishedIngots = ingotCount;
 
-            double advEu = readEu(level, advMinerPos);
-            double minerEu = readEu(level, minerPos);
-            double macEu = readEu(level, maceratorPos);
-            double furEu = readEu(level, furnacePos);
+            double advEu = readFe(level, advMinerPos);
+            double minerEu = readFe(level, minerPos);
+            double macEu = readFe(level, maceratorPos);
+            double furEu = readFe(level, furnacePos);
 
             TreraQaMod.LOGGER.info(
-                    "[trera-field-server] t={} | Mined(adv={},classic={}) | EU(portA={},stA={},portB={},stB={},adv={},miner={},mac={},fur={}) | "
+                    "[trera-field-server] t={} | Mined(adv={},classic={}) | FE(portA={},stA={},portB={},stB={},adv={},miner={},mac={},fur={}) | "
                             + "Box1={} Box2={} Recv={} Crushed={} FinalIngots={} | Boat(out={},ret={}) Drone(out={},ret={}) Comp(port={},st={}) "
                             + "| Sig(portA={}/{}/rs={},stA={}/{}/rs={})",
                     stageTicks, advMined, classicMined,
-                    fmt(portA == null ? 0 : portA.getStoredEu()),
-                    fmt(stA == null ? 0 : stA.getStoredEu()),
-                    fmt(portB == null ? 0 : portB.getStoredEu()),
-                    fmt(stB == null ? 0 : stB.getStoredEu()),
+                    fmt(portA == null ? 0 : portA.getStoredFe()),
+                    fmt(stA == null ? 0 : stA.getStoredFe()),
+                    fmt(portB == null ? 0 : portB.getStoredFe()),
+                    fmt(stB == null ? 0 : stB.getStoredFe()),
                     fmt(advEu), fmt(minerEu), fmt(macEu), fmt(furEu),
                     TreraQaHelpers.totalItemCount(box1Items),
                     TreraQaHelpers.totalItemCount(box2Items),
@@ -1481,7 +1480,7 @@ final class TreraFieldServerRunner {
         qa.check("p2.boat_auto_returned", observedBoatAutoReturned, "boat auto-returned to Outpost Harbor A");
         qa.check("p2.drone_dispatched_over_natural_terrain", observedDroneOutbound && droneDispatchesSeen >= 1,
                 "droneDispatches=" + droneDispatchesSeen);
-        qa.check("p2.drone_auto_returned", observedDroneAutoReturned, "drone paid return EU at Base B & returned");
+        qa.check("p2.drone_auto_returned", observedDroneAutoReturned, "drone paid return FE at Base B & returned");
         qa.check("p2.macerator_crushed_ores", observedCrushedOre, "macerator produced crushed ores");
         qa.check("p2.electric_furnace_smelted_ingots", observedFinishedIngots && totalFinishedIngots > 0,
                 "finalSteelBoxIngots=" + totalFinishedIngots + ", contents=" + formatItemMap(finalItems));
@@ -1618,10 +1617,16 @@ final class TreraFieldServerRunner {
         }
     }
 
-    private static double readEu(ServerLevel level, BlockPos pos) {
+    private static double readFe(ServerLevel level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof EuBuffer buf) {
-            return buf.bufferedEu().stored();
+        if (be != null) {
+            for (Direction face : Direction.values()) {
+                var port = be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, face)
+                        .orElse(null);
+                if (port != null) {
+                    return port.getEnergyStored();
+                }
+            }
         }
         return -1.0;
     }

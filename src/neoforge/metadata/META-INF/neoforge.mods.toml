@@ -29,20 +29,20 @@ side="BOTH"
 [[dependencies.trera]]
 modId="mhera"
 type="required"
-versionRange="[${mheraVersion},)"
+versionRange="[4.0.0,5.0.0)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.trera]]
 modId="mnera"
 type="optional"
-versionRange="[3.0.0,)"
+versionRange="[4.0.0,5.0.0)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.trera]]
 modId="wikiera"
 type="optional"
-versionRange="[1.0.0,)"
+versionRange="[4.0.0,5.0.0)"
 ordering="AFTER"
 side="CLIENT"

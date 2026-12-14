@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 20,
   "title": "Cargo Station",
-  "summary": "Aerial drone hub with 6 landing bays and an RF Chip slot for dispatches up to 1,024 blocks Manhattan distance. Voltage tier 1, max voltage 32 EU/p.",
+  "summary": "Aerial drone hub with 6 landing bays and an RF Chip slot for dispatches up to 1,024 blocks Manhattan distance. Input up to 128 FE/t.",
   "icon": "trera:cargo_station",
   "tags": [
     "trera",
@@ -32,8 +32,8 @@
           ],
           "rows": [
             [
-              "Base EU input and buffer",
-              "Voltage tier 1, max voltage 32 EU/p, 14,400 EU buffer (expandable with Transformer and Energy Storage Upgrades)"
+              "Base FE input and buffer",
+              "Input up to 128 FE/t, 57,600 FE buffer (expandable with I/O and Energy Storage Upgrades)"
             ],
             [
               "RF Chip slot",
@@ -74,7 +74,7 @@
             "Keep clear vertical sky access above both origin and destination Cargo Stations, install §<link;trera:rf_chip_1#overview;RF Chip I>, §<link;trera:rf_chip_2#overview;RF Chip II>, or §<link;trera:rf_chip_3#overview;RF Chip III>, and load drones into the 6 bay slots.",
             "Before takeoff, the dispatcher reserves an open bay at the target Cargo Station; if all 6 target bays are already occupied or reserved by inbound drones, launch waits with a Bays Full (6/6) status.",
             "Unlike Smart Ports, drone Auto-Return does not double origin energy cost: the origin station pays for the outbound leg, and the destination Cargo Station pays for the return leg after unloading.",
-            "If the destination station lacks EU or batteries, or if all 6 bays at the origin station are full, the returning drone waits in its destination bay and launches automatically once power and bay space become available.",
+            "If the destination station lacks FE or batteries, or if all 6 bays at the origin station are full, the returning drone waits in its destination bay and launches automatically once power and bay space become available.",
             "When Monetera is installed, nearby Cargo Stations appear in the §<link;mnera:cooperation_hub#overview;Village Cooperation Hub> and §<link;mnera:comm_terminal#overview;Commerce Comm Terminal> logistics scanner."
           ]
         }

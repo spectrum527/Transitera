@@ -13,13 +13,13 @@ import java.util.Set;
  * Immutable open specification for a machine upgrade accepted by Smart Ports and Cargo Stations.
  *
  * <p>Models built-in Machinera/Transitera upgrades and open addon upgrades (including multi-role
- * upgrades combining e.g. transformer tiers, EU capacity, speed/transfer boosts, or chunk loading).
+ * upgrades combining e.g. transformer tiers, FE capacity, speed/transfer boosts, or chunk loading).
  *
  * @param upgradeId                        canonical lowercase upgrade ID
  * @param itemId                           qualified item registry ID (or {@code #tag} spec)
  * @param roles                            unmodifiable set of {@link UpgradeRole} flags
- * @param transformerTiers                 voltage tier increase per item ({@code >= 0})
- * @param energyStorageBonusEu             additional EU buffer capacity per item ({@code >= 0})
+ * @param ioUpgrades                 voltage tier increase per item ({@code >= 0})
+ * @param energyStorageBonusFe             additional FE buffer capacity per item ({@code >= 0})
  * @param transferRateBonusPerTick         additional item transfer throughput per tick per item ({@code >= 0})
  * @param speedBonus                       additive vehicle cruise speed multiplier bonus per item ({@code >= 0})
  * @param ejector                          {@code true} if enables automatic item ejection
@@ -28,7 +28,7 @@ import java.util.Set;
  * @param advancedPulling                  {@code true} if enables filtered/advanced item pulling
  * @param redstoneInverter                 {@code true} if inverts station redstone trigger polarity
  * @param chunkLoaderRadius                forced chunk radius ({@code 0} = disabled, {@code 1} = 3x3, {@code 2} = 5x5)
- * @param chunkLoaderStandbyDrainEuPerTick standby EU/t drain while chunk loading is active ({@code >= 0})
+ * @param chunkLoaderStandbyDrainFePerTick standby FE/t drain while chunk loading is active ({@code >= 0})
  * @param maxStack                         maximum effective stack count ({@code >= 1})
  * @param metadata                         immutable custom extension metadata map
  */
@@ -36,8 +36,8 @@ public record LogisticsUpgradeSpec(
         String upgradeId,
         String itemId,
         Set<UpgradeRole> roles,
-        int transformerTiers,
-        double energyStorageBonusEu,
+        int ioUpgrades,
+        double energyStorageBonusFe,
         int transferRateBonusPerTick,
         double speedBonus,
         boolean ejector,
@@ -46,7 +46,7 @@ public record LogisticsUpgradeSpec(
         boolean advancedPulling,
         boolean redstoneInverter,
         int chunkLoaderRadius,
-        double chunkLoaderStandbyDrainEuPerTick,
+        double chunkLoaderStandbyDrainFePerTick,
         int maxStack,
         Map<String, String> metadata
 ) {
@@ -73,12 +73,12 @@ public record LogisticsUpgradeSpec(
     public LogisticsUpgradeSpec {
         upgradeId = normalizeRequired(upgradeId, "upgradeId");
         itemId = normalizeRequired(itemId, "itemId");
-        if (transformerTiers < 0) {
-            throw new IllegalArgumentException("transformerTiers must be >= 0, got " + transformerTiers);
+        if (ioUpgrades < 0) {
+            throw new IllegalArgumentException("ioUpgrades must be >= 0, got " + ioUpgrades);
         }
-        if (!Double.isFinite(energyStorageBonusEu) || energyStorageBonusEu < 0.0) {
+        if (!Double.isFinite(energyStorageBonusFe) || energyStorageBonusFe < 0.0) {
             throw new IllegalArgumentException(
-                    "energyStorageBonusEu must be finite and >= 0, got " + energyStorageBonusEu);
+                    "energyStorageBonusFe must be finite and >= 0, got " + energyStorageBonusFe);
         }
         if (transferRateBonusPerTick < 0) {
             throw new IllegalArgumentException(
@@ -90,10 +90,10 @@ public record LogisticsUpgradeSpec(
         if (chunkLoaderRadius < 0) {
             throw new IllegalArgumentException("chunkLoaderRadius must be >= 0, got " + chunkLoaderRadius);
         }
-        if (!Double.isFinite(chunkLoaderStandbyDrainEuPerTick) || chunkLoaderStandbyDrainEuPerTick < 0.0) {
+        if (!Double.isFinite(chunkLoaderStandbyDrainFePerTick) || chunkLoaderStandbyDrainFePerTick < 0.0) {
             throw new IllegalArgumentException(
-                    "chunkLoaderStandbyDrainEuPerTick must be finite and >= 0, got "
-                            + chunkLoaderStandbyDrainEuPerTick);
+                    "chunkLoaderStandbyDrainFePerTick must be finite and >= 0, got "
+                            + chunkLoaderStandbyDrainFePerTick);
         }
         maxStack = Math.max(1, maxStack);
 
@@ -101,10 +101,10 @@ public record LogisticsUpgradeSpec(
         if (roles != null) {
             synced.addAll(roles);
         }
-        if (transformerTiers > 0) {
+        if (ioUpgrades > 0) {
             synced.add(UpgradeRole.TRANSFORMER);
         }
-        if (energyStorageBonusEu > 0.0) {
+        if (energyStorageBonusFe > 0.0) {
             synced.add(UpgradeRole.ENERGY_STORAGE);
         }
         if (transferRateBonusPerTick > 0 || speedBonus > 0.0) {
@@ -171,8 +171,8 @@ public record LogisticsUpgradeSpec(
     public Builder toBuilder() {
         return new Builder(upgradeId, itemId)
                 .roles(roles)
-                .transformerTiers(transformerTiers)
-                .energyStorageBonusEu(energyStorageBonusEu)
+                .ioUpgrades(ioUpgrades)
+                .energyStorageBonusFe(energyStorageBonusFe)
                 .transferRateBonusPerTick(transferRateBonusPerTick)
                 .speedBonus(speedBonus)
                 .ejector(ejector)
@@ -180,7 +180,7 @@ public record LogisticsUpgradeSpec(
                 .pulling(pulling)
                 .advancedPulling(advancedPulling)
                 .redstoneInverter(redstoneInverter)
-                .chunkLoader(chunkLoaderRadius, chunkLoaderStandbyDrainEuPerTick)
+                .chunkLoader(chunkLoaderRadius, chunkLoaderStandbyDrainFePerTick)
                 .maxStack(maxStack)
                 .metadata(metadata);
     }
@@ -199,8 +199,8 @@ public record LogisticsUpgradeSpec(
         private final String upgradeId;
         private final String itemId;
         private final EnumSet<UpgradeRole> roles = EnumSet.noneOf(UpgradeRole.class);
-        private int transformerTiers = 0;
-        private double energyStorageBonusEu = 0.0;
+        private int ioUpgrades = 0;
+        private double energyStorageBonusFe = 0.0;
         private int transferRateBonusPerTick = 0;
         private double speedBonus = 0.0;
         private boolean ejector = false;
@@ -209,7 +209,7 @@ public record LogisticsUpgradeSpec(
         private boolean advancedPulling = false;
         private boolean redstoneInverter = false;
         private int chunkLoaderRadius = 0;
-        private double chunkLoaderStandbyDrainEuPerTick = 0.0;
+        private double chunkLoaderStandbyDrainFePerTick = 0.0;
         private int maxStack = 64;
         private final Map<String, String> metadata = new LinkedHashMap<>();
 
@@ -232,13 +232,13 @@ public record LogisticsUpgradeSpec(
             return this;
         }
 
-        public Builder transformerTiers(int transformerTiers) {
-            this.transformerTiers = transformerTiers;
+        public Builder ioUpgrades(int ioUpgrades) {
+            this.ioUpgrades = ioUpgrades;
             return this;
         }
 
-        public Builder energyStorageBonusEu(double energyStorageBonusEu) {
-            this.energyStorageBonusEu = energyStorageBonusEu;
+        public Builder energyStorageBonusFe(double energyStorageBonusFe) {
+            this.energyStorageBonusFe = energyStorageBonusFe;
             return this;
         }
 
@@ -289,9 +289,9 @@ public record LogisticsUpgradeSpec(
             return this;
         }
 
-        public Builder chunkLoader(int radius, double standbyDrainEuPerTick) {
+        public Builder chunkLoader(int radius, double standbyDrainFePerTick) {
             this.chunkLoaderRadius = radius;
-            this.chunkLoaderStandbyDrainEuPerTick = standbyDrainEuPerTick;
+            this.chunkLoaderStandbyDrainFePerTick = standbyDrainFePerTick;
             return this;
         }
 
@@ -322,8 +322,8 @@ public record LogisticsUpgradeSpec(
                     upgradeId,
                     itemId,
                     roles,
-                    transformerTiers,
-                    energyStorageBonusEu,
+                    ioUpgrades,
+                    energyStorageBonusFe,
                     transferRateBonusPerTick,
                     speedBonus,
                     ejector,
@@ -332,7 +332,7 @@ public record LogisticsUpgradeSpec(
                     advancedPulling,
                     redstoneInverter,
                     chunkLoaderRadius,
-                    chunkLoaderStandbyDrainEuPerTick,
+                    chunkLoaderStandbyDrainFePerTick,
                     maxStack,
                     metadata
             );

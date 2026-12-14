@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Optional Monetera ({@code mnera >= 3.0.0}) integration bridge.
+ * Optional Monetera ({@code mnera >= 4.0.0}) integration bridge.
  *
  * <p>Strictly isolated inside {@code compat/monetera/}. All {@link MoneteraApi} references live
  * inside {@link Impl} so enumerating or constructing this SPI class is 100% safe when Monetera is
@@ -65,7 +65,13 @@ public final class TreraMoneteraBridge implements TreraOptionalBridge {
     }
 
     private static final class Impl {
-        private static final TreraMoneteraLogisticsProvider INSTANCE = new TreraMoneteraLogisticsProvider();
+        private static final TreraMoneteraLogisticsProvider INSTANCE = new TreraMoneteraLogisticsProvider(id -> {
+            if (!id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+                return 0;
+            }
+            var stack = com.transitera.trera.platform.TreraNative.stack(id, 1);
+            return stack.isEmpty() ? 0 : stack.getMaxStackSize();
+        });
 
         private static void register() {
             MoneteraApi.logistics().register(INSTANCE);

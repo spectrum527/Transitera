@@ -162,8 +162,8 @@ public record C2SStationActionPacket(
             );
             return;
         }
-        double currentEu = OperationTerminalItem.getStoredEu(found.stack());
-        if (!player.isCreative() && !EnergyUnits.canAffordTerminalDispatch(currentEu)) {
+        double currentFe = OperationTerminalItem.getStoredFe(found.stack());
+        if (!player.isCreative() && !EnergyUnits.canAffordTerminalDispatch(currentFe)) {
             String key = DispatchFailure.TERMINAL_INSUFFICIENT_ENERGY.translationKey();
             station.setStatusKey(key);
             player.displayClientMessage(Component.translatable(key), true);
@@ -171,8 +171,8 @@ public record C2SStationActionPacket(
         }
         boolean dispatched = station.tryDispatch(level, true, true);
         if (dispatched && !player.isCreative()) {
-            double remaining = EnergyUnits.deductTerminalDispatch(OperationTerminalItem.getStoredEu(found.stack()));
-            OperationTerminalItem.setStoredEu(found.stack(), remaining);
+            long remaining = EnergyUnits.deductTerminalDispatch(OperationTerminalItem.getStoredFe(found.stack()));
+            OperationTerminalItem.setStoredFe(found.stack(), remaining);
             found.markDirty();
         }
     }

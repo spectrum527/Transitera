@@ -117,10 +117,10 @@ public final class Suite6CollisionAvoidance {
         portE.setTargetPos(PORT_WEST);
         portW.setAutoReturn(false);
         portE.setAutoReturn(false);
-        portW.setEnergyPriority(EnergyPriority.EU_FIRST);
-        portE.setEnergyPriority(EnergyPriority.EU_FIRST);
-        portW.addEnergy(5000.0);
-        portE.addEnergy(5000.0);
+        portW.setEnergyPriority(EnergyPriority.FE_FIRST);
+        portE.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(portW, 20000L);
+        FeFixture.add(portE, 20000L);
         portW.setItem(0, new ItemStack(Items.IRON_BLOCK, 10));
         portE.setItem(0, new ItemStack(Items.GOLD_BLOCK, 10));
 
@@ -134,8 +134,8 @@ public final class Suite6CollisionAvoidance {
             st.setItem(CargoStationBlockEntity.DRONE_BAY_START + 1,
                     new ItemStack(QaChecks.item(LogisticsConstants.TRANSPORT_DRONE_ID), 1));
             st.setAutoReturn(false);
-            st.setEnergyPriority(EnergyPriority.EU_FIRST);
-            st.addEnergy(5000.0);
+            st.setEnergyPriority(EnergyPriority.FE_FIRST);
+            FeFixture.add(st, 20000L);
         }
         airW.setTargetPos(AIR_EAST);
         airE.setTargetPos(AIR_WEST);

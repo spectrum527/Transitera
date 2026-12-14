@@ -24,7 +24,7 @@ def jarHasEntry = { File jarFile, String entryPath ->
 }
 
 // -----------------------------------------------------------------------------
-// 1. Optional Monetera (mnera >= 3.0.0) LogisticsProvider API
+// 1. Optional Monetera (mnera 4.x) LogisticsProvider API
 // -----------------------------------------------------------------------------
 def explicitMneraJarPath = providers.gradleProperty('mnera_common_jar')
         .orElse(providers.environmentVariable('MNERA_COMMON_JAR'))
@@ -32,12 +32,13 @@ def explicitMneraJarPath = providers.gradleProperty('mnera_common_jar')
 def depsDir = new File(treraRepoRoot, '.mhera-deps')
 def mneraLibsDir = new File(treraRepoRoot, '../Monetera/src/common/build/libs').canonicalFile
 def mneraSrcDir = new File(treraRepoRoot, '../Monetera/src/common/src/main/java').canonicalFile
-def mneraApiMarker = 'com/monetera/mnera/api/logistics/LogisticsProvider.class'
+sourceSets.main.java.srcDir(new File(treraRepoRoot, 'src/minecraft/shared/src/main/java'))
+def mneraApiMarker = 'com/monetera/mnera/api/logistics/FreightTariff.class'
 
 if (explicitMneraJarPath != null && !explicitMneraJarPath.trim().isEmpty()) {
     def explicitJar = rootProject.file(explicitMneraJarPath.trim())
-    if (!explicitJar.isFile()) {
-        throw new GradleException("Configured mnera_common_jar not found: ${explicitJar.absolutePath}")
+    if (!jarHasEntry(explicitJar, mneraApiMarker)) {
+        throw new GradleException("Missing 4.x Monetera logistics API in mnera_common_jar: ${explicitJar.absolutePath}")
     }
     ext.hasMoneteraCompat = true
     dependencies {

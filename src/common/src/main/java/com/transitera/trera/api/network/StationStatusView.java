@@ -26,8 +26,8 @@ import java.util.Objects;
  * @param reservedInboundDrones bays reserved for inbound drones ({@code >= 0})
  * @param freeBays              available free bays ({@code >= 0})
  * @param chunkLoaded           {@code true} if the station chunk is currently loaded
- * @param storedEu              current stored EU, or {@code -1.0} if unloaded/unavailable
- * @param maxEu                 maximum EU buffer capacity, or {@code -1.0} if unloaded/unavailable
+ * @param storedFe              current stored FE, or {@code -1L} if unloaded/unavailable
+ * @param maxFe                 maximum FE buffer capacity, or {@code -1L} if unloaded/unavailable
  * @param rfChipId              installed RF chip item/spec ID (empty if none or unavailable)
  * @param configuredTargetPos   currently configured target station coordinates (nullable)
  * @param autoReturn            whether auto-return is enabled (false if unloaded/unknown)
@@ -45,8 +45,8 @@ public record StationStatusView(
         int reservedInboundDrones,
         int freeBays,
         boolean chunkLoaded,
-        double storedEu,
-        double maxEu,
+        long storedFe,
+        long maxFe,
         String rfChipId,
         BlockPos3i configuredTargetPos,
         boolean autoReturn,
@@ -70,8 +70,8 @@ public record StationStatusView(
         dockedDrones = Math.max(0, dockedDrones);
         reservedInboundDrones = Math.max(0, reservedInboundDrones);
         freeBays = Math.max(0, freeBays);
-        storedEu = Double.isFinite(storedEu) ? storedEu : -1.0;
-        maxEu = Double.isFinite(maxEu) ? maxEu : -1.0;
+        storedFe = Math.max(-1L, storedFe);
+        maxFe = Math.max(-1L, maxFe);
         rfChipId = rfChipId == null ? "" : rfChipId.trim().toLowerCase(Locale.ROOT);
         metadata = metadata == null || metadata.isEmpty()
                 ? Map.of()
@@ -104,8 +104,8 @@ public record StationStatusView(
                 entry.reservedInboundDrones(),
                 entry.freeBays(),
                 false,
-                -1.0,
-                -1.0,
+                -1L,
+                -1L,
                 "",
                 null,
                 false,

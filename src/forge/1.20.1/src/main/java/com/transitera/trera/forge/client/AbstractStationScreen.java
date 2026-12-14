@@ -133,7 +133,7 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
                 this.topPos + 13,
                 68,
                 12,
-                Component.translatable(EnergyPriority.EU_FIRST.translationKey()),
+                Component.translatable(EnergyPriority.FE_FIRST.translationKey()),
                 btn -> TreraNetwork.sendToServer(C2SStationActionPacket.simple(
                         this.menu.getStationPos(),
                         C2SStationActionPacket.Action.TOGGLE_ENERGY_PRIORITY
@@ -367,17 +367,17 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
         // Main 392x234 panel from 512x256 atlas
         blitAtlas(guiGraphics, this.texture, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
 
-        double eu = this.sync != null ? this.sync.storedEu() : 0.0;
-        double maxEu = this.sync != null ? this.sync.maxEu() : LogisticsConstants.BASE_ENERGY_CAPACITY_EU;
+        double fe = this.sync != null ? this.sync.storedFe() : 0.0;
+        double maxFe = this.sync != null ? this.sync.maxFe() : LogisticsConstants.BASE_ENERGY_CAPACITY_FE;
 
-        // EU Gauge Fill bottom-up: (363, 14, 16, 40) <- UV (396, 0, 16, 40)
-        if (maxEu > 0.0 && eu > 0.0) {
-            int h = Math.min(40, Math.max(1, (int) Math.round(40.0 * eu / maxEu)));
+        // FE Gauge Fill bottom-up: (363, 14, 16, 40) <- UV (396, 0, 16, 40)
+        if (maxFe > 0.0 && fe > 0.0) {
+            int h = Math.min(40, Math.max(1, (int) Math.round(40.0 * fe / maxFe)));
             blitAtlas(guiGraphics, this.texture, this.leftPos + 363, this.topPos + 14 + 40 - h, 396, 40 - h, 16, h);
         }
 
-        // EU Bolt Indicator: (366, 57, 10, 14) <- UV (414, 0, 10, 14)
-        if (eu > 0.0) {
+        // FE Bolt Indicator: (366, 57, 10, 14) <- UV (414, 0, 10, 14)
+        if (fe > 0.0) {
             blitAtlas(guiGraphics, this.texture, this.leftPos + 366, this.topPos + 57, 414, 0, 10, 14);
         }
 
@@ -458,16 +458,16 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
             return;
         }
 
-        // EU Gauge tooltip (362, 13, 18, 42)
+        // FE Gauge tooltip (362, 13, 18, 42)
         if (inRect(relX, relY, 362, 13, 18, 42) && this.sync != null) {
             guiGraphics.renderTooltip(
                     this.font,
                     Component.translatable(
-                            "gui.trera.eu_stored",
-                            (long) Math.floor(this.sync.storedEu()),
-                            (long) Math.floor(this.sync.maxEu()),
-                            this.sync.inputTier(),
-                            this.sync.packetLimit()
+                            "gui.trera.fe_stored",
+                            (long) Math.floor(this.sync.storedFe()),
+                            (long) Math.floor(this.sync.maxFe()),
+                            this.sync.ioUpgrades(),
+                            this.sync.inputLimit()
                     ),
                     mouseX,
                     mouseY

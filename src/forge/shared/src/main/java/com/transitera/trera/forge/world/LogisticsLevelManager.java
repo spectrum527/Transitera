@@ -658,7 +658,7 @@ public final class LogisticsLevelManager {
         }
         PaymentPlan plan = EnergyCostCalculator.resolvePayment(
                 returnCost,
-                station.getStoredEu(),
+                station.getStoredFe(),
                 station.getBatteryCount(),
                 station.getEnergyPriority()
         );
@@ -973,6 +973,13 @@ public final class LogisticsLevelManager {
 
         @Override
         public NetworkDispatchOutcome dispatch(NetworkDispatchRequest request) {
+            if (request == null || !request.requesterId().startsWith("mnera:")) {
+                return dispatchOnce(request);
+            }
+            return LogisticsSavedData.get(this.level).dispatchOnce(request.requesterId(), () -> dispatchOnce(request));
+        }
+
+        private NetworkDispatchOutcome dispatchOnce(NetworkDispatchRequest request) {
             BlockPos mcPos = TreraCoords.toMc(request.originPos());
             if (!this.level.isLoaded(mcPos)) {
                 return NetworkDispatchOutcome.fail(
@@ -1023,21 +1030,27 @@ public final class LogisticsLevelManager {
 
         private StationStatusView toView(StationRegistry registry, StationEntry entry) {
             String typeId = registry.stationTypeIdOf(entry.pos()).orElse(entry.type().blockId());
-            Map<String, String> meta = registry.customExtensionsOf(entry.pos());
+            Map<String, String> meta = new java.util.LinkedHashMap<>(registry.customExtensionsOf(entry.pos()));
             BlockPos mcPos = TreraCoords.toMc(entry.pos());
             boolean loaded = this.level.isLoaded(mcPos);
-            double storedEu = -1.0;
-            double maxEu = -1.0;
+            long storedFe = -1L;
+            long maxFe = -1L;
             String rfChipId = "";
             BlockPos3i configuredTarget = null;
             boolean autoReturn = false;
             if (loaded && this.level.getBlockEntity(mcPos) instanceof AbstractLogisticsStationBlockEntity station) {
-                storedEu = station.getStoredEu();
-                maxEu = station.maxCapacityEu();
+                storedFe = station.getStoredFe();
+                maxFe = station.maxCapacityFe();
                 BlockPos target = station.getTargetPos();
                 configuredTarget = target == null ? null : TreraCoords.toCore(target);
                 autoReturn = station.isAutoReturn();
+                meta.put("trera:batteries", Integer.toString(station.getBatteryCount()));
+                if (station instanceof SmartPortBlockEntity port) {
+                    boolean ready = port.findDockedBoat(level) != null;
+                    meta.put("trera:ready_vehicle", ready ? "trera:electric_cargo_boat" : "");
+                }
                 if (station instanceof CargoStationBlockEntity cargo) {
+                    meta.put("trera:ready_vehicle", cargo.readyVehicleId());
                     rfChipId = cargo.getRfChipSpec().map(RfChipSpec::itemId).orElse("");
                 }
             }
@@ -1053,8 +1066,8 @@ public final class LogisticsLevelManager {
                     entry.reservedInboundDrones(),
                     entry.freeBays(),
                     loaded,
-                    storedEu,
-                    maxEu,
+                    storedFe,
+                    maxFe,
                     rfChipId,
                     configuredTarget,
                     autoReturn,

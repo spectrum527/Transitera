@@ -453,8 +453,8 @@ public final class LogisticsLevelManager {
                         // Station has re-acquired its own ref-counted lease; drop our bootstrap lease
                         releaseNow = true;
                         keepPersisted = true;
-                    } else if (!station.getEvaluatedUpgrades().shouldChunkLoad(station.getStoredEu())) {
-                        // Station lacks upgrade or EU; drop lease and clear persisted entry
+                    } else if (!station.getEvaluatedUpgrades().shouldChunkLoad(station.getStoredFe())) {
+                        // Station lacks upgrade or FE; drop lease and clear persisted entry
                         releaseNow = true;
                         keepPersisted = false;
                     }
@@ -762,7 +762,13 @@ public final class LogisticsLevelManager {
                 if (level.getBlockEntity(bp) instanceof AbstractLogisticsStationBlockEntity station
                         && !station.isRemoved()) {
                     String rfChipId = "";
+                    meta.put("trera:batteries", Integer.toString(station.availableSingleUseBatteries()));
+                    if (station instanceof SmartPortBlockEntity port) {
+                        boolean ready = port.findDockedBoat(level).isPresent();
+                        meta.put("trera:ready_vehicle", ready ? "trera:electric_cargo_boat" : "");
+                    }
                     if (station instanceof CargoStationBlockEntity cargo) {
+                        meta.put("trera:ready_vehicle", cargo.readyVehicleId());
                         rfChipId = cargo.installedRfChipSpec().map(RfChipSpec::itemId).orElse("");
                     }
                     BlockPos configuredTarget = station.getTargetPos();
@@ -778,8 +784,8 @@ public final class LogisticsLevelManager {
                             entry.reservedInboundDrones(),
                             entry.freeBays(),
                             true,
-                            station.getStoredEu(),
-                            station.getMaxEu(),
+                            station.getStoredFe(),
+                            station.getMaxFe(),
                             rfChipId,
                             configuredTarget == null ? null : LogisticsSavedData.toPos3i(configuredTarget),
                             station.isAutoReturn(),
@@ -814,6 +820,13 @@ public final class LogisticsLevelManager {
 
         @Override
         public NetworkDispatchOutcome dispatch(NetworkDispatchRequest request) {
+            if (request == null || !request.requesterId().startsWith("mnera:")) {
+                return dispatchOnce(request);
+            }
+            return getData(level).dispatchOnce(request.requesterId(), () -> dispatchOnce(request));
+        }
+
+        private NetworkDispatchOutcome dispatchOnce(NetworkDispatchRequest request) {
             if (request == null || request.originPos() == null) {
                 return NetworkDispatchOutcome.fail(DispatchFailure.NO_TARGET);
             }

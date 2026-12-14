@@ -205,7 +205,8 @@ public final class TreraRecipeProvider implements EraRecipeProvider {
                 0,
                 "",
                 "",
-                WikiBlock.ProgressStyle.ARROW
+                WikiBlock.ProgressStyle.ARROW,
+                "FE"
         );
     }
 

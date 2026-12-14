@@ -1,6 +1,5 @@
 package com.transitera.trera.forge.item;
 
-import com.machinera.mhera.power.EuItem;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.CommBinding;
 import com.transitera.trera.core.EnergyUnits;
@@ -43,13 +42,18 @@ import net.minecraftforge.energy.IEnergyStorage;
 
 /**
  * Handheld Operation Terminal item ({@code trera:operation_terminal}) storing bound Communication Base
- * Stations and an internal EU/FE rechargeable battery ({@value LogisticsConstants#TERMINAL_CAPACITY_EU} EU
- * / {@code 40,000 FE}, LV {@value LogisticsConstants#TERMINAL_PACKET_LIMIT_EU} EU/t = {@code 128 FE/t}).
+ * Stations and an internal FE/FE rechargeable battery ({@value LogisticsConstants#TERMINAL_CAPACITY_FE} FE
+ * / {@code 40,000 FE}, LV {@value LogisticsConstants#TERMINAL_INPUT_FE_PER_TICK} FE/t = {@code 128 FE/t}).
  */
 public class OperationTerminalItem extends Item {
+    // Carried on the stack so ItemAccess exchanges roll the budget back with the FE balance.
+    private static final String INPUT_TICK = "trera_input_tick";
+    private static final String INPUT_USED = "trera_input_fe";
+    private static final long SESSION = java.util.concurrent.ThreadLocalRandom.current().nextLong();
+
 
     public static final String TAG_TERMINAL_ID = "treraTerminalId";
-    public static final String TAG_TERMINAL_EU = "treraTerminalEu";
+    public static final String TAG_TERMINAL_FE = "trera_fe";
     public static final String TAG_BINDINGS = "treraBindings";
 
     private static final int BAR_COLOR_CYAN = 0x38D9FF;
@@ -65,10 +69,10 @@ public class OperationTerminalItem extends Item {
         super(properties);
     }
 
-    /** Creates a fully charged ({@value LogisticsConstants#TERMINAL_CAPACITY_EU} EU) terminal stack. */
+    /** Creates a fully charged ({@value LogisticsConstants#TERMINAL_CAPACITY_FE} FE) terminal stack. */
     public static ItemStack createChargedStack() {
         ItemStack stack = new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get());
-        setStoredEu(stack, LogisticsConstants.TERMINAL_CAPACITY_EU);
+        setStoredFe(stack, LogisticsConstants.TERMINAL_CAPACITY_FE);
         return stack;
     }
 
@@ -95,79 +99,54 @@ public class OperationTerminalItem extends Item {
         return created;
     }
 
-    /** Returns stored EU clamped to {@code [0, TERMINAL_CAPACITY_EU]}. */
-    public static double getStoredEu(ItemStack stack) {
+    /** Reads native FE without touching the binding data. */
+    public static int getStoredFe(ItemStack stack) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof OperationTerminalItem)) {
+            return 0;
+        }
+        long stored = stack.hasTag() ? stack.getTag().getLong(TAG_TERMINAL_FE) : 0L;
+        return (int) Math.max(0, Math.min(getMaxFe(), stored));
+    }
+
+    /** Terminal capacity in FE. */
+    public static int getMaxFe() {
+        return LogisticsConstants.TERMINAL_CAPACITY_FE;
+    }
+
+    /** Persists a single terminal's balance. */
+    public static void setStoredFe(ItemStack stack, long amount) {
+        if (stack.getCount() != 1 || !(stack.getItem() instanceof OperationTerminalItem)) {
+            return;
+        }
+        if (amount < 0 || amount > getMaxFe()) {
+            throw new IllegalArgumentException("Invalid terminal balance " + amount);
+        }
+        stack.getOrCreateTag().putLong(TAG_TERMINAL_FE, amount);
+    }
+
+    /** Receives FE up to this terminal's input limit and remaining space. */
+    public static int receiveFe(ItemStack stack, int offeredFe, boolean simulate) {
+        if (stack == null || stack.getCount() != 1 || !(stack.getItem() instanceof OperationTerminalItem) || offeredFe <= 0) {
+            return 0;
+        }
+        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null && !simulate) {
+            return 0;
+        }
+        long now = server == null ? 0L : SESSION + server.getTickCount();
+        int stored = getStoredFe(stack);
+        int rate = LogisticsConstants.TERMINAL_INPUT_FE_PER_TICK;
         CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.contains(TAG_TERMINAL_EU)) {
-            return 0.0;
+        int used = tag != null && tag.getLong(INPUT_TICK) == now
+                ? Math.max(0, tag.getInt(INPUT_USED)) : 0;
+        int accepted = (int) Math.min(offeredFe, Math.min(Math.max(0, rate - used), getMaxFe() - stored));
+        if (accepted > 0 && !simulate) {
+            setStoredFe(stack, stored + accepted);
+            var data = stack.getOrCreateTag();
+            data.putLong(INPUT_TICK, now);
+            data.putInt(INPUT_USED, used + accepted);
         }
-        double raw = tag.getDouble(TAG_TERMINAL_EU);
-        if (!Double.isFinite(raw) || raw <= 0.0) {
-            return 0.0;
-        }
-        return Math.min(LogisticsConstants.TERMINAL_CAPACITY_EU, raw);
-    }
-
-    /** Writes stored EU clamped to {@code [0, TERMINAL_CAPACITY_EU]}, snapping within {@code 1e-6} of full capacity. */
-    public static void setStoredEu(ItemStack stack, double eu) {
-        double safe;
-        if (!Double.isFinite(eu) || eu <= 0.0) {
-            safe = 0.0;
-        } else if (eu >= LogisticsConstants.TERMINAL_CAPACITY_EU - 1e-6) {
-            safe = LogisticsConstants.TERMINAL_CAPACITY_EU;
-        } else {
-            safe = eu;
-        }
-        stack.getOrCreateTag().putDouble(TAG_TERMINAL_EU, safe);
-    }
-
-    /**
-     * Creates a dedicated Machinera {@link EuItem} adapter for registration via
-     * {@link com.machinera.mhera.power.EuItems#registerAdapter} without conflicting with the
-     * existing static {@link #getStoredEu(ItemStack)} / {@link #setStoredEu(ItemStack, double)} API.
-     */
-    public static EuItem createEuAdapter() {
-        return new EuItem() {
-            @Override
-            public double getStoredEu(ItemStack stack) {
-                return OperationTerminalItem.getStoredEu(stack);
-            }
-
-            @Override
-            public void setStoredEu(ItemStack stack, double eu) {
-                OperationTerminalItem.setStoredEu(stack, eu);
-            }
-
-            @Override
-            public double getMaxEu(ItemStack stack) {
-                return LogisticsConstants.TERMINAL_CAPACITY_EU;
-            }
-
-            @Override
-            public double getTransferLimit(ItemStack stack) {
-                return LogisticsConstants.TERMINAL_PACKET_LIMIT_EU;
-            }
-
-            @Override
-            public int getEuTier(ItemStack stack) {
-                return LogisticsConstants.TERMINAL_INPUT_TIER;
-            }
-
-            @Override
-            public boolean canProvideEu(ItemStack stack) {
-                return false;
-            }
-
-            @Override
-            public boolean acceptsEuCharge(ItemStack stack) {
-                return true;
-            }
-
-            @Override
-            public int euPowerSlotLimit(ItemStack stack) {
-                return 1;
-            }
-        };
+        return accepted;
     }
 
     /** Reads all unique, ordered {@link CommBinding} entries stored on {@code stack}. */
@@ -329,7 +308,7 @@ public class OperationTerminalItem extends Item {
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        double ratio = getStoredEu(stack) / LogisticsConstants.TERMINAL_CAPACITY_EU;
+        double ratio = getStoredFe(stack) / (double) LogisticsConstants.TERMINAL_CAPACITY_FE;
         return Mth.clamp((int) Math.round(13.0 * ratio), 0, 13);
     }
 
@@ -350,14 +329,12 @@ public class OperationTerminalItem extends Item {
             List<Component> tooltip,
             TooltipFlag flag
     ) {
-        double eu = getStoredEu(stack);
-        double maxEu = LogisticsConstants.TERMINAL_CAPACITY_EU;
+        double fe = getStoredFe(stack);
+        double maxFe = LogisticsConstants.TERMINAL_CAPACITY_FE;
         tooltip.add(Component.translatable(
                 "tooltip.trera.operation_terminal.energy",
-                (long) Math.floor(eu),
-                (long) Math.floor(maxEu),
-                EnergyUnits.euToFeFloor(eu),
-                EnergyUnits.euToFeFloor(maxEu)
+                (long) Math.floor(fe),
+                (long) Math.floor(maxFe)
         ).withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable(
                 "tooltip.trera.operation_terminal.bound_count",
@@ -381,20 +358,7 @@ public class OperationTerminalItem extends Item {
             IEnergyStorage storage = new IEnergyStorage() {
                 @Override
                 public int receiveEnergy(int maxReceive, boolean simulate) {
-                    if (stack.getCount() != 1) {
-                        return 0;
-                    }
-                    EnergyUnits.FeTransferResult res = EnergyUnits.receiveFeIntoEuBuffer(
-                            getStoredEu(stack),
-                            LogisticsConstants.TERMINAL_CAPACITY_EU,
-                            LogisticsConstants.TERMINAL_PACKET_LIMIT_EU,
-                            maxReceive,
-                            simulate
-                    );
-                    if (!simulate && res.acceptedFe() > 0) {
-                        setStoredEu(stack, res.newStoredEu());
-                    }
-                    return res.acceptedFe();
+                    return receiveFe(stack, maxReceive, simulate);
                 }
 
                 @Override
@@ -404,12 +368,12 @@ public class OperationTerminalItem extends Item {
 
                 @Override
                 public int getEnergyStored() {
-                    return EnergyUnits.euToFeFloor(getStoredEu(stack));
+                    return getStoredFe(stack);
                 }
 
                 @Override
                 public int getMaxEnergyStored() {
-                    return EnergyUnits.euToFeFloor(LogisticsConstants.TERMINAL_CAPACITY_EU);
+                    return getMaxFe();
                 }
 
                 @Override

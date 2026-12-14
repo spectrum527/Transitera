@@ -37,6 +37,30 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
     private static final Logger LOGGER = LoggerFactory.getLogger(LogisticsSavedData.class);
     private static final int MAX_CACHED_ROUTES = 512;
 
+    private final Set<String> dispatchedOrders = new LinkedHashSet<>();
+
+    /** Reserve the key before invoking dispatch so callbacks cannot re-enter the same order. */
+    synchronized com.transitera.trera.api.network.NetworkDispatchOutcome dispatchOnce(
+            String orderId, java.util.function.Supplier<com.transitera.trera.api.network.NetworkDispatchOutcome> dispatch) {
+        if (!dispatchedOrders.add(orderId)) {
+            return com.transitera.trera.api.network.NetworkDispatchOutcome.fail(
+                    com.transitera.trera.core.DispatchFailure.NO_VEHICLE,
+                    "status.trera.failure.duplicate_order", "Shipment already dispatched");
+        }
+        boolean accepted = false;
+        try {
+            var result = dispatch.get();
+            accepted = result.success();
+            return result;
+        } finally {
+            if (accepted) {
+                setDirty();
+            } else {
+                dispatchedOrders.remove(orderId);
+            }
+        }
+    }
+
     private final StationRegistry stationRegistry;
     private final VirtualTransitEngine engine;
     private final Map<UUID, List<ItemStack>> transitCargos = new LinkedHashMap<>();
@@ -170,6 +194,13 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
     @Override
     public CompoundTag saveToTag(HolderLookup.Provider registries) {
         CompoundTag root = new CompoundTag();
+        ListTag orders = new ListTag();
+        for (String id : dispatchedOrders) {
+            CompoundTag record = new CompoundTag();
+            record.putString("id", id);
+            orders.add(record);
+        }
+        root.put("dispatched_orders", orders);
 
         // 1. Stations
         ListTag stationList = new ListTag();
@@ -264,6 +295,12 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
             String dimensionId
     ) {
         LogisticsSavedData data = new LogisticsSavedData(dimensionId);
+        for (CompoundTag record : TreraNbt.getCompoundList(root, "dispatched_orders")) {
+            String id = TreraNbt.getString(record, "id", "");
+            if (!id.isBlank()) {
+                data.dispatchedOrders.add(id);
+            }
+        }
 
         // 1. Stations
         List<StationEntry> stations = new ArrayList<>();

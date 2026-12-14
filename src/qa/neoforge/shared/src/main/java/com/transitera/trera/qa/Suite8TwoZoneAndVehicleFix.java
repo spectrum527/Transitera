@@ -157,8 +157,8 @@ public final class Suite8TwoZoneAndVehicleFix {
         droneTarget.setStationName("S8 Drone Target");
         droneOrigin.setTargetPos(DRONE_TARGET);
         droneOrigin.setAutoReturn(false);
-        droneOrigin.setEnergyPriority(EnergyPriority.EU_FIRST);
-        droneOrigin.addEnergy(5_000.0);
+        droneOrigin.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(droneOrigin, 20000L);
         droneOrigin.setItem(CargoStationBlockEntity.RF_CHIP_SLOT,
                 new ItemStack(QaChecks.item(LogisticsConstants.RF_CHIP_1_ID), 1));
         // Put items into Outbound FIRST while 0 drones are in bays!
@@ -182,8 +182,8 @@ public final class Suite8TwoZoneAndVehicleFix {
         boatTarget.refreshWaterBerth(level);
         boatOrigin.setTargetPos(BOAT_TARGET);
         boatOrigin.setAutoReturn(false);
-        boatOrigin.setEnergyPriority(EnergyPriority.EU_FIRST);
-        boatOrigin.addEnergy(10_000.0);
+        boatOrigin.setEnergyPriority(EnergyPriority.FE_FIRST);
+        FeFixture.add(boatOrigin, 40000L);
         // Put items into Outbound FIRST while 0 boats are docked!
         boatOrigin.setItem(0, new ItemStack(Items.EMERALD, 14));
         boatOrigin.setItem(1, new ItemStack(Items.IRON_INGOT, 10));
@@ -348,7 +348,7 @@ public final class Suite8TwoZoneAndVehicleFix {
         legacyPortItems.set(28, new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_ENERGY_STORAGE), 1));
         legacyPortItems.set(31, new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_OVERCLOCKER), 2));
         CompoundTag legacyPortTag = new CompoundTag();
-        legacyPortTag.putDouble("eu", 22_000.0);
+        legacyPortTag.putLong("fe", 88000L);
         legacyPortTag.putString("name", "Legacy v1 Port");
         legacyPortTag.putLong("overflowMask", 4L); // old v1 key — must be ignored cleanly
         QaPlatform.loadLegacyV1Station(level, port, legacyPortItems, legacyPortTag);
@@ -359,9 +359,9 @@ public final class Suite8TwoZoneAndVehicleFix {
                         && port.availableSingleUseBatteries() == 7
                         && LogisticsConstants.UPGRADE_ENERGY_STORAGE.equals(TreraNative.itemId(port.getItem(SmartPortBlockEntity.UPGRADE_START)))
                         && LogisticsConstants.UPGRADE_OVERCLOCKER.equals(TreraNative.itemId(port.getItem(SmartPortBlockEntity.UPGRADE_START + 3)))
-                        && Math.abs(port.getStoredEu() - 22_000.0) < 1e-6
+                        && Math.abs(port.getStoredFe() - 88000L) < 1e-6
                         && "Legacy v1 Port".equals(port.getStationName()),
-                "eu=" + port.getStoredEu() + ", bat=" + port.availableSingleUseBatteries());
+                "fe=" + port.getStoredFe() + ", bat=" + port.availableSingleUseBatteries());
 
         List<ItemStack> legacyCargoItems = new ArrayList<>();
         for (int i = 0; i < 30; i++) {
@@ -376,7 +376,7 @@ public final class Suite8TwoZoneAndVehicleFix {
         legacyCargoItems.set(26, new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_ENERGY_STORAGE), 1));
         legacyCargoItems.set(29, new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_PULLING), 1));
         CompoundTag legacyCargoTag = new CompoundTag();
-        legacyCargoTag.putDouble("eu", 21_500.0);
+        legacyCargoTag.putLong("fe", 86000L);
         legacyCargoTag.putString("name", "Legacy v1 Station");
         QaPlatform.loadLegacyV1Station(level, cargo, legacyCargoItems, legacyCargoTag);
         checks.check("s8.migration.v1_cargo_station_zero_item_loss",
@@ -390,9 +390,9 @@ public final class Suite8TwoZoneAndVehicleFix {
                         && cargo.availableSingleUseBatteries() == 9
                         && LogisticsConstants.UPGRADE_ENERGY_STORAGE.equals(TreraNative.itemId(cargo.getItem(CargoStationBlockEntity.UPGRADE_START)))
                         && LogisticsConstants.UPGRADE_PULLING.equals(TreraNative.itemId(cargo.getItem(CargoStationBlockEntity.UPGRADE_START + 3)))
-                        && Math.abs(cargo.getStoredEu() - 21_500.0) < 1e-6
+                        && Math.abs(cargo.getStoredFe() - 86000L) < 1e-6
                         && "Legacy v1 Station".equals(cargo.getStationName()),
-                "eu=" + cargo.getStoredEu() + ", rf=" + cargo.installedRfChip() + ", drones=" + cargo.countReadyDrones());
+                "fe=" + cargo.getStoredFe() + ", rf=" + cargo.installedRfChip() + ", drones=" + cargo.countReadyDrones());
     }
 
     private void tickVerifyNoVehicleThenAdd(ServerLevel level, int tick, QaChecks checks) {

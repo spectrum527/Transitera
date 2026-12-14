@@ -1,3 +1,5 @@
+> Legacy 历史记录。以下结果仅对应报告注明的旧构建，不代表 4.x 验收结果。
+
 # Transitera (`trera`) — Natural-World Client+Server & Machinera Production-Line Field Test Report (`v1.0.1`)
 
 ## 1. Verified Natural World Seed & Terrain

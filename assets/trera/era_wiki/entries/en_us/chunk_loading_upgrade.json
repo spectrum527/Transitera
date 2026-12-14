@@ -37,15 +37,15 @@
             ],
             [
               "Smart Port / Cargo Station drain",
-              "2 EU/t from the EU buffer (does not burn Single-Use Batteries; extra copies do not stack)"
+              "8 FE/t from the FE buffer (does not burn Single-Use Batteries; extra copies do not stack)"
             ],
             [
               "Power-loss and removal safety",
-              "Releases forced chunk tickets as soon as stored EU drops below 2 EU, or when removed"
+              "Releases forced chunk tickets as soon as stored FE drops below 8 FE, or when removed"
             ],
             [
               "Monetera Cooperation Hub support",
-              "Fits in mnera:cooperation_hub upgrade slots to keep 3x3 chunks loaded with zero EU drain"
+              "Fits in mnera:cooperation_hub upgrade slots to keep 3x3 chunks loaded with zero FE drain"
             ]
           ]
         },

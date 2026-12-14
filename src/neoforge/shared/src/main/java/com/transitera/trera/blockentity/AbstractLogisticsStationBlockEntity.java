@@ -1,10 +1,5 @@
 package com.transitera.trera.blockentity;
 
-import com.machinera.mhera.energy.graph.EnergyGraph.Ports;
-import com.machinera.mhera.platform.CapabilityFacade.Face;
-import com.machinera.mhera.power.EuBuffer;
-import com.machinera.mhera.power.WorldEnergy;
-import com.machinera.mhera.power.WorldPowerPort;
 import com.machinera.mhera.world.MachineAutomation;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
@@ -17,6 +12,8 @@ import com.transitera.trera.core.EnergyCost;
 import com.transitera.trera.core.EnergyCostCalculator;
 import com.transitera.trera.core.EnergyPriority;
 import com.transitera.trera.core.LogisticsConstants;
+import com.transitera.trera.core.FeInput;
+import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.PaymentPlan;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.UpgradeSummary;
@@ -57,15 +54,15 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 /**
  * Shared server/client block entity base for Smart Port and Cargo Station, implementing:
  * <ul>
- *   <li>Machinera EU network sink integration ({@link WorldPowerPort}, {@link EuBuffer}, {@link WorldEnergy})</li>
+ *   <li>One FE input ledger across all six sides</li>
  *   <li>Single-use battery slot & non-hybrid energy priority payment</li>
- *   <li>All 9 supported Machinera + Transitera machine upgrades including 3x3 chunk loading at 2 EU/t</li>
+ *   <li>All 9 supported Machinera + Transitera machine upgrades including 3x3 chunk loading at 2 FE/t</li>
  *   <li>Strict 2-zone inventory (Outbound {@code 0..26} / Storage {@code 27..53}) with atomic swap
  *       and loop-free Machinera pulling/ejector upgrade automation</li>
  * </ul>
  */
 public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBlockEntityBase
-        implements WorldPowerPort, EuBuffer, MenuProvider, WorldlyContainer, RemoteStationTarget {
+        implements MenuProvider, WorldlyContainer, RemoteStationTarget {
 
     /** Shared {@code active} blockstate property used by both Smart Port and Cargo Station. */
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
@@ -88,7 +85,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     /** Current persistent inventory layout version (v2 = 2-zone Outbound/Storage). */
     public static final int LAYOUT_VERSION = 2;
 
-    private static final Ports SINK_ALL_FACES = new Ports(EnumSet.allOf(Face.class), Set.of(), false);
 
     private static boolean matchesUpgradeFilter(ItemStack upgrade, ItemStack candidate) {
         if (upgrade.isEmpty() || candidate.isEmpty()) {
@@ -98,16 +94,19 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     protected final NonNullList<ItemStack> items;
-    protected double storedEu = 0.0;
+    protected long storedFe;
+    private final FeInput input = new FeInput(() -> storedFe, amount -> storedFe = amount,
+            () -> getMaxFe(), () -> this.evaluatedUpgrades.inputFePerTick());
+    /** All six faces delegate to one ledger and one transaction journal. */
+    public final TreraNative.FePort fePort = new TreraNative.FePort(input, this);
     protected String stationName = "";
     protected BlockPos targetPos = null;
     protected boolean autoReturn = false;
-    protected EnergyPriority energyPriority = EnergyPriority.EU_FIRST;
+    protected EnergyPriority energyPriority = EnergyPriority.FE_FIRST;
     protected String statusKey = "status.trera.ready";
     protected UpgradeSummary upgrades = UpgradeSummary.EMPTY;
     protected UpgradeSummary.EvaluatedUpgrades evaluatedUpgrades = UpgradeSummary.evaluate(Map.of());
 
-    private int lastServerTick = Integer.MIN_VALUE;
     private boolean chunkLoaderActive = false;
     private ChunkPos heldChunkCenter = null;
     private int heldChunkRadius = 0;
@@ -198,7 +197,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         super.onLoad();
         refreshUpgrades();
         if (level instanceof ServerLevel serverLevel) {
-            WorldEnergy.connect(this);
             registerInWorld(serverLevel);
         }
     }
@@ -206,7 +204,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     @Override
     public void setRemoved() {
         if (level instanceof ServerLevel serverLevel) {
-            WorldEnergy.disconnect(this);
             releaseChunkTickets(serverLevel);
         }
         super.setRemoved();
@@ -215,7 +212,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     @Override
     public void onChunkUnloaded() {
         if (level instanceof ServerLevel serverLevel) {
-            WorldEnergy.disconnect(this);
             releaseChunkTickets(serverLevel);
         }
         super.onChunkUnloaded();
@@ -227,7 +223,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
             return;
         }
         removalProcessed = true;
-        WorldEnergy.disconnect(this);
         releaseChunkTickets(level);
         LogisticsSavedData data = LogisticsLevelManager.getData(level);
         data.setChunkLoaderStation(LogisticsSavedData.toPos3i(pos), false);
@@ -246,10 +241,9 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     /** Server-side per-tick driver invoked by the block's BlockEntityTicker. */
     public final void serverTick(ServerLevel level) {
-        lastServerTick = level.getServer().getTickCount();
         refreshUpgrades();
 
-        // 1. Chunk Loading Upgrade maintenance (3x3 chunks, 2 EU/t standby drain)
+        // 1. Chunk Loading Upgrade maintenance (3x3 chunks, 2 FE/t standby drain)
         tickChunkLoader(level);
 
         // 2. Periodic loop-free adjacent container overflow push + pulling upgrade
@@ -299,8 +293,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     private void tickChunkLoader(ServerLevel level) {
-        if (evaluatedUpgrades.shouldChunkLoad(storedEu)) {
-            storedEu = Math.max(0.0, storedEu - evaluatedUpgrades.chunkLoaderStandbyDrainEuPerTick());
+        if (evaluatedUpgrades.shouldChunkLoad(storedFe)) {
+            storedFe = Math.max(0L, storedFe - EnergyUnits.wholeFe(evaluatedUpgrades.chunkLoaderStandbyDrainFePerTick()));
             ChunkPos center = new ChunkPos(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
             int targetRadius = Math.max(1, evaluatedUpgrades.chunkLoaderRadius());
             if (!chunkLoaderActive) {
@@ -350,10 +344,6 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         }
         evaluatedUpgrades = UpgradeSummary.evaluate(counts);
         upgrades = evaluatedUpgrades.summary();
-        double maxEu = evaluatedUpgrades.maxCapacityEu();
-        if (storedEu > maxEu) {
-            storedEu = maxEu;
-        }
     }
 
     private static boolean isEjectorUpgrade(ItemStack stack) {
@@ -822,16 +812,16 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         return total >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) total;
     }
 
-    /** Commits a resolved {@link PaymentPlan} (strictly EU-only or battery-only). */
+    /** Commits a resolved {@link PaymentPlan} (strictly FE-only or battery-only). */
     public final boolean applyPayment(PaymentPlan plan) {
         if (plan == null || !plan.isPayable()) {
             return false;
         }
-        if (plan.isEu()) {
-            if (storedEu + 1e-6 < plan.euToSpend()) {
+        if (plan.isFe()) {
+            if (storedFe < plan.feToSpend()) {
                 return false;
             }
-            storedEu = Math.max(0.0, storedEu - plan.euToSpend());
+            storedFe = Math.max(0L, storedFe - plan.feToSpend());
             setChanged();
             return true;
         }
@@ -855,11 +845,11 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         return false;
     }
 
-    /** Attempts to pay a target-side return trip cost using this station's EU or battery priority. */
+    /** Attempts to pay a target-side return trip cost using this station's FE or battery priority. */
     public final boolean tryPayReturnEnergy(EnergyCost returnCost) {
         PaymentPlan plan = EnergyCostCalculator.resolvePayment(
                 returnCost,
-                storedEu,
+                storedFe,
                 availableSingleUseBatteries(),
                 energyPriority
         );
@@ -875,60 +865,12 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         return evaluatedUpgrades.invertRedstone() ? !raw : raw;
     }
 
-    // --- Machinera WorldPowerPort & EuBuffer ---
+    /** Real station balance in FE. */
+    public long getStoredFe() { return storedFe; }
 
-    @Override
-    public boolean ranThisTick(ServerLevel level) {
-        return lastServerTick == level.getServer().getTickCount();
-    }
-
-    @Override
-    public Ports energyPorts() {
-        return SINK_ALL_FACES;
-    }
-
-    @Override
-    public boolean source() {
-        return false;
-    }
-
-    @Override
-    public double receive(double offered) {
-        if (offered <= 0.0 || isRemoved()) {
-            return 0.0;
-        }
-        double room = Math.max(0.0, evaluatedUpgrades.maxCapacityEu() - storedEu);
-        double accepted = Math.min(offered, room);
-        if (accepted > 0.0) {
-            storedEu += accepted;
-            setChanged();
-        }
-        return accepted;
-    }
-
-    @Override
-    public double packetLimit() {
-        return evaluatedUpgrades.packetLimitEu();
-    }
-
-    @Override
-    public Reading bufferedEu() {
-        return new Reading(storedEu, evaluatedUpgrades.maxCapacityEu());
-    }
-
-    // --- Public Accessors & Configuration Mutators ---
-
-    public double getStoredEu() {
-        return storedEu;
-    }
-
-    public double getMaxEu() {
-        return evaluatedUpgrades.maxCapacityEu();
-    }
-
-    /** Adds EU directly into the internal buffer (clamped to capacity); useful for testing and API. */
-    public double addEnergy(double amount) {
-        return receive(amount);
+    /** Existing surplus stays available after a storage upgrade is removed. */
+    public long getMaxFe() {
+        return Math.max(storedFe, EnergyUnits.wholeFe(evaluatedUpgrades.maxCapacityFe()));
     }
 
     public UpgradeSummary getUpgrades() {
@@ -955,8 +897,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
                 stationName,
                 !isRemoved(),
                 statusKey,
-                storedEu,
-                getMaxEu()
+                storedFe,
+                getMaxFe()
         );
     }
 
@@ -1060,7 +1002,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     public void setEnergyPriority(EnergyPriority energyPriority) {
-        this.energyPriority = energyPriority == null ? EnergyPriority.EU_FIRST : energyPriority;
+        this.energyPriority = energyPriority == null ? EnergyPriority.FE_FIRST : energyPriority;
         setChanged();
     }
 
@@ -1107,7 +1049,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     @Override
     protected void saveStationTag(CompoundTag tag) {
         tag.putInt("layoutVersion", LAYOUT_VERSION);
-        tag.putDouble("eu", storedEu);
+        tag.putLong("fe", storedFe);
         tag.putString("name", stationName);
         if (targetPos != null) {
             tag.putBoolean("hasTarget", true);
@@ -1127,10 +1069,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
             migrateLegacyInventory(layoutVersion);
         }
         refreshUpgrades();
-        double rawEu = TreraNbt.getDouble(tag, "eu", 0.0);
-        storedEu = Double.isFinite(rawEu)
-                ? Math.max(0.0, Math.min(evaluatedUpgrades.maxCapacityEu(), rawEu))
-                : 0.0;
+        storedFe = Math.max(0L, TreraNbt.getLong(tag, "fe", 0L));
         stationName = TreraNbt.getString(tag, "name", "");
         if (TreraNbt.getBoolean(tag, "hasTarget", false)) {
             targetPos = new BlockPos(

@@ -1,8 +1,6 @@
 package com.transitera.trera.qa;
 
 import com.machinera.mhera.gameplay.IndustrialMachine;
-import com.machinera.mhera.gameplay.PortableGear;
-import com.machinera.mhera.power.EuItems;
 import com.machinera.mhera.wrench.WrenchTarget;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.block.CommBaseStationBlock;
@@ -55,22 +53,22 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * Suite 9: Comprehensive v1.2.0 Communication Base Station &amp; Operation Terminal live E2E QA suite.
  * <ol>
  *   <li>Registry, Crafting Recipes, Block Interfaces ({@link LogisticsPowerBlock}, {@link WrenchTarget}),
- *       and {@code #mhera:cable_connectable} visual connection + real Machinera Generator EU flow (both placement orders)</li>
- *   <li>Comm Base Station dual EU ({@code WorldPowerPort}/{@code EuBuffer}) + FE block capability
- *       (LV 32 EU/t = 128 FE/t, 4,000 EU = 16,000 FE, 1 EU = 4 FE, rollback/simulate safety),
- *       exact 2 EU/t standby drain &amp; {@code ACTIVE} blockstate lifecycle</li>
- *   <li>Operation Terminal dual EU ({@code EuItem} adapter via {@link EuItems}) + FE item capability (LV 32 EU/t = 128 FE/t,
- *       10,000 EU = 40,000 FE), binding, duplicate-bind rejection, and unbinding</li>
+ *       and {@code #mhera:cable_connectable} visual connection + real Machinera Generator FE flow (both placement orders)</li>
+ *   <li>Comm Base Station dual FE ({@code WorldPowerPort}/{@code EuBuffer}) + FE block capability
+ *       (LV 128 FE/t = 128 FE/t, 4,000 FE = 16,000 FE, 1 FE = 4 FE, rollback/simulate safety),
+ *       exact 8 FE/t standby drain &amp; {@code ACTIVE} blockstate lifecycle</li>
+ *   <li>Operation Terminal dual FE ({@code EuItem} adapter via {@link EuItems}) + FE item capability (LV 128 FE/t = 128 FE/t,
+ *       10,000 FE = 40,000 FE), binding, duplicate-bind rejection, and unbinding</li>
  *   <li>6-face adjacency discovery (horizontal + vertical) &amp; multi-comm deduplication in
  *       {@link TerminalTargetResolver}</li>
  *   <li>Remote read-only {@link SmartPortMenu} &amp; {@link CargoStationMenu} enforcement (every slot locked,
- *       click/quickMove/pickupAll/swap/throw blocked), 0 EU remote config, 100 EU dispatch energy charging
- *       (50 EU blocked, 1,000 EU failed = 0 deducted, 1,000 EU valid = -100 EU + delivery), and live disconnect</li>
+ *       click/quickMove/pickupAll/swap/throw blocked), 0 FE remote config, 100 FE dispatch energy charging
+ *       (50 FE blocked, 1,000 FE failed = 0 deducted, 1,000 FE valid = -100 FE + delivery), and live disconnect</li>
  * </ol>
  */
 public final class Suite9RemoteTerminal {
 
-    // Cable connection & real Machinera Generator EU flow (chunks cx=7, cz=0)
+    // Cable connection & real Machinera Generator FE flow (chunks cx=7, cz=0)
     private static final BlockPos GEN_A = new BlockPos(116, 64, 6);
     private static final BlockPos CABLE_A = new BlockPos(117, 64, 6);
     private static final BlockPos COMM_A = new BlockPos(118, 64, 6);
@@ -185,7 +183,7 @@ public final class Suite9RemoteTerminal {
                         'B', "mhera:re_battery"
                 ));
 
-        // 2. #mhera:cable_connectable visual connection (both placement orders!) + real Machinera Generator EU flow
+        // 2. #mhera:cable_connectable visual connection (both placement orders!) + real Machinera Generator FE flow
         // Order A: cable first, then CommBaseStation -> updateShape
         QaChecks.survivalPlace(level, player, "mhera:generator", GEN_A);
         QaChecks.survivalPlace(level, player, "mhera:insulated_copper_cable", CABLE_A);
@@ -208,42 +206,14 @@ public final class Suite9RemoteTerminal {
         checks.check("s9.mhera.generator_primed_for_comm", genABe != null);
         genABe.setItem(0, new ItemStack(Items.COAL, 8));
 
-        // 3. Comm Base Station Dual EU + FE Power Capability Checks
+        // 3. Comm Base Station Dual FE + FE Power Capability Checks
         level.setBlockAndUpdate(COMM_MAIN, commBlock.defaultBlockState());
         CommBaseStationBlockEntity commMain = (CommBaseStationBlockEntity) level.getBlockEntity(COMM_MAIN);
         checks.check("s9.comm.be_created_and_ratings",
-                commMain != null
-                        && commMain.packetLimit() == 32.0
-                        && commMain.getMaxEu() == 4_000.0
-                        && commMain.getMaxFe() == 16_000
-                        && !commMain.source()
-                        && commMain.energyPorts().inputs().size() == 6
-                        && commMain.energyPorts().outputs().isEmpty(),
-                "limit=" + (commMain != null ? commMain.packetLimit() : -1)
-                        + ", maxEu=" + (commMain != null ? commMain.getMaxEu() : -1));
-
-        // Direct Machinera WorldPowerPort receive() & EuBuffer.bufferedEu()
-        commMain.setStoredEu(0.0);
-        double acceptedEu = commMain.receive(50.0);
-        checks.check("s9.comm.world_power_port_receive_and_fe_ratio",
-                Math.abs(acceptedEu - 50.0) < 1e-6
-                        && Math.abs(commMain.getStoredEu() - 50.0) < 1e-6
-                        && commMain.getStoredFe() == 200
-                        && Math.abs(commMain.bufferedEu().stored() - 50.0) < 1e-6
-                        && Math.abs(commMain.bufferedEu().capacity() - 4_000.0) < 1e-6,
-                "acceptedEu=" + acceptedEu + ", storedEu=" + commMain.getStoredEu() + ", storedFe=" + commMain.getStoredFe());
-
-        commMain.setStoredEu(3_990.0);
-        double partialEu = commMain.receive(100.0);
-        double overEu = commMain.receive(32.0);
-        checks.check("s9.comm.eu_capacity_cap_4000",
-                Math.abs(partialEu - 10.0) < 1e-6
-                        && Math.abs(overEu) < 1e-6
-                        && Math.abs(commMain.getStoredEu() - 4_000.0) < 1e-6,
-                "partial=" + partialEu + ", over=" + overEu + ", stored=" + commMain.getStoredEu());
-
-        // FE block capability across all 6 faces (LV 128 FE/t, 16,000 FE cap, 1 EU = 4 FE, simulate/rollback)
-        commMain.setStoredEu(0.0);
+                commMain != null && commMain.getMaxFe() == 16_000);
+        checks.check("s9.comm.null_face_read_only",
+                !QaPlatform.hasBlockFeCapability(level, COMM_MAIN, null)
+                        || QaPlatform.blockFeReceive(level, COMM_MAIN, null, 1, false) == 0);
         boolean allSixFaces = true;
         for (Direction dir : Direction.values()) {
             if (!QaPlatform.hasBlockFeCapability(level, COMM_MAIN, dir)) {
@@ -253,39 +223,42 @@ public final class Suite9RemoteTerminal {
         }
         int capFe = QaPlatform.blockFeCapacity(level, COMM_MAIN, Direction.UP);
         int simFe = QaPlatform.blockFeReceive(level, COMM_MAIN, Direction.UP, 500, true);
-        double euAfterSim = commMain.getStoredEu();
+        double feAfterSim = commMain.getStoredFe();
         int commitFe1 = QaPlatform.blockFeReceive(level, COMM_MAIN, Direction.NORTH, 500, false);
-        double euAfterCommit1 = commMain.getStoredEu();
+        double feAfterCommit1 = commMain.getStoredFe();
         int commitFe2 = QaPlatform.blockFeReceive(level, COMM_MAIN, Direction.DOWN, 100, false);
-        double euAfterCommit2 = commMain.getStoredEu();
+        double feAfterCommit2 = commMain.getStoredFe();
         int extractedFe = QaPlatform.blockFeExtract(level, COMM_MAIN, Direction.UP, 128, false);
-        commMain.setStoredEu(3_995.0);
+        level.removeBlock(COMM_MAIN, false);
+        level.setBlockAndUpdate(COMM_MAIN, commBlock.defaultBlockState());
+        commMain = (CommBaseStationBlockEntity) level.getBlockEntity(COMM_MAIN);
+        FeFixture.set(commMain, 15_980);
         int capEdgeFe = QaPlatform.blockFeReceive(level, COMM_MAIN, Direction.EAST, 128, false);
         int fullFe = QaPlatform.blockFeReceive(level, COMM_MAIN, Direction.WEST, 128, false);
         checks.check("s9.comm.fe_capability_6face_lv_cap_and_conversion",
                 allSixFaces
                         && capFe == 16_000
                         && simFe == 128
-                        && Math.abs(euAfterSim) < 1e-6
+                        && Math.abs(feAfterSim) < 1e-6
                         && commitFe1 == 128
-                        && Math.abs(euAfterCommit1 - 32.0) < 1e-6
-                        && commitFe2 == 100
-                        && Math.abs(euAfterCommit2 - 57.0) < 1e-6
+                        && Math.abs(feAfterCommit1 - 128.0) < 1e-6
+                        && commitFe2 == 0
+                        && Math.abs(feAfterCommit2 - 128.0) < 1e-6
                         && extractedFe == 0
                         && capEdgeFe == 20
                         && fullFe == 0
-                        && Math.abs(commMain.getStoredEu() - 4_000.0) < 1e-6
+                        && Math.abs(commMain.getStoredFe() - 16_000.0) < 1e-6
                         && QaPlatform.blockFeStored(level, COMM_MAIN, Direction.UP) == 16_000,
-                String.format("6faces=%s, cap=%d, sim=%d(eu=%.1f), c1=%d(eu=%.1f), c2=%d(eu=%.1f), edge=%d, full=%d",
-                        allSixFaces, capFe, simFe, euAfterSim, commitFe1, euAfterCommit1, commitFe2, euAfterCommit2,
+                String.format("6faces=%s, cap=%d, sim=%d(fe=%.1f), c1=%d(fe=%.1f), c2=%d(fe=%.1f), edge=%d, full=%d",
+                        allSixFaces, capFe, simFe, feAfterSim, commitFe1, feAfterCommit1, commitFe2, feAfterCommit2,
                         capEdgeFe, fullFe));
 
-        // 4. Standby Drain Test Station Setup (6.0 EU -> ticks 1..3 online/ACTIVE, tick 4 offline/!ACTIVE)
+        // 4. Standby Drain Test Station Setup (6.0 FE -> ticks 1..3 online/ACTIVE, tick 4 offline/!ACTIVE)
         level.setBlockAndUpdate(COMM_DRAIN, commBlock.defaultBlockState());
         CommBaseStationBlockEntity commDrain = (CommBaseStationBlockEntity) level.getBlockEntity(COMM_DRAIN);
-        commDrain.setStoredEu(6.0);
+        FeFixture.set(commDrain, 24L);
 
-        // 5. Operation Terminal Dual EU (EuItem adapter) + FE Item Capability + Binding Checks
+        // 5. Operation Terminal Dual FE (EuItem adapter) + FE Item Capability + Binding Checks
         verifyOperationTerminalChargingAndBinding(level, player, checks);
 
         // 6. Place adjacency & remote-dispatch stations now so onLoad() registers them in StationRegistry
@@ -325,76 +298,47 @@ public final class Suite9RemoteTerminal {
     }
 
     private void verifyOperationTerminalChargingAndBinding(ServerLevel level, FakePlayer player, QaChecks checks) {
-        // A. Machinera EuItem adapter verification via EuItems + live PortableGear calls (zero Mixin!)
-        ItemStack termEu = new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get());
-        boolean isElectric = EuItems.isElectric(termEu) && PortableGear.isElectric(termEu);
-        boolean rejectTier0 = !PortableGear.acceptsCharge(termEu, 0);
-        boolean acceptTier1 = PortableGear.acceptsCharge(termEu, 1);
-        boolean acceptTier2 = PortableGear.acceptsCharge(termEu, 2);
-        boolean acceptTier4 = PortableGear.acceptsCharge(termEu, 4);
-        double cap = PortableGear.capacity(termEu);
-        double initStored = PortableGear.stored(termEu);
-        double chargeTier0 = PortableGear.charge(termEu, 50.0, 0);
-        double chargeClamped = PortableGear.charge(termEu, 100.0, 1);
-        double afterClamped = PortableGear.stored(termEu);
-        double chargePartial = PortableGear.charge(termEu, 20.0, 2);
-        double afterPartial = PortableGear.stored(termEu);
-        OperationTerminalItem.setStoredEu(termEu, 9_990.0);
-        double chargeToCap = PortableGear.charge(termEu, 32.0, 1);
-        double afterCap = PortableGear.stored(termEu);
-        boolean chargeComplete = PortableGear.chargeComplete(termEu, 1);
-        double chargeWhenFull = PortableGear.charge(termEu, 32.0, 1);
-        checks.check("s9.terminal.eu_item_adapter_eu_charging",
-                isElectric
-                        && rejectTier0 && acceptTier1 && acceptTier2 && acceptTier4
-                        && Math.abs(cap - 10_000.0) < 1e-6
-                        && Math.abs(initStored) < 1e-6
-                        && Math.abs(chargeTier0) < 1e-6
-                        && Math.abs(chargeClamped - 32.0) < 1e-6
-                        && Math.abs(afterClamped - 32.0) < 1e-6
-                        && Math.abs(chargePartial - 20.0) < 1e-6
-                        && Math.abs(afterPartial - 52.0) < 1e-6
-                        && Math.abs(chargeToCap - 10.0) < 1e-6
-                        && Math.abs(afterCap - 10_000.0) < 1e-6
-                        && chargeComplete
-                        && Math.abs(chargeWhenFull) < 1e-6
-                        && Math.abs(OperationTerminalItem.getStoredEu(termEu) - 10_000.0) < 1e-6,
-                String.format("elec=%s, t0=%s, t1=%s, cap=%.0f, clamped=%.1f, partial=%.1f, toCap=%.1f, complete=%s, full=%.1f",
-                        isElectric, rejectTier0, acceptTier1, cap, chargeClamped, chargePartial, chargeToCap, chargeComplete, chargeWhenFull));
+        player.getInventory().clearContent();
+        player.getInventory().setItem(0, new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get()));
+        checks.check("s9.terminal.accepts_single_fe_without_tiers",
+                QaPlatform.itemFeReceive(player, 0, 1, false) == 1
+                        && OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)) == 1
+                        && QaPlatform.itemFeExtract(player, 0, 1, false) == 0);
 
-        // B. FE item capability verification (128 FE/t cap, 40,000 FE cap, 1 EU = 4 FE, simulate/rollback)
+        // B. FE item capability verification (128 FE/t shared budget, 40,000 FE capacity, simulate/rollback)
         player.getInventory().clearContent();
         player.getInventory().setItem(0, new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get()));
         boolean hasCap = QaPlatform.hasItemFeCapability(player, 0);
         int feCap = QaPlatform.itemFeCapacity(player, 0);
         int feSim = QaPlatform.itemFeReceive(player, 0, 500, true);
-        double euAfterSim = OperationTerminalItem.getStoredEu(player.getInventory().getItem(0));
+        double feAfterSim = OperationTerminalItem.getStoredFe(player.getInventory().getItem(0));
         int feCommit1 = QaPlatform.itemFeReceive(player, 0, 500, false);
-        double euAfterC1 = OperationTerminalItem.getStoredEu(player.getInventory().getItem(0));
+        double feAfterC1 = OperationTerminalItem.getStoredFe(player.getInventory().getItem(0));
         int feCommit2 = QaPlatform.itemFeReceive(player, 0, 24, false);
-        double euAfterC2 = OperationTerminalItem.getStoredEu(player.getInventory().getItem(0));
+        double feAfterC2 = OperationTerminalItem.getStoredFe(player.getInventory().getItem(0));
         int feExtract = QaPlatform.itemFeExtract(player, 0, 128, false);
-        OperationTerminalItem.setStoredEu(player.getInventory().getItem(0), 9_995.0);
+        player.getInventory().setItem(0, new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get()));
+        OperationTerminalItem.setStoredFe(player.getInventory().getItem(0), 39980L);
         int feEdge = QaPlatform.itemFeReceive(player, 0, 128, false);
         int feFull = QaPlatform.itemFeReceive(player, 0, 128, false);
         int feFinalStored = QaPlatform.itemFeStored(player, 0);
-        double euFinal = OperationTerminalItem.getStoredEu(player.getInventory().getItem(0));
-        checks.check("s9.terminal.fe_item_capability_lv_cap_and_40000_max",
+        double feFinal = OperationTerminalItem.getStoredFe(player.getInventory().getItem(0));
+        checks.check("s9.terminal.fe_shared_tick_budget_and_40000_max",
                 hasCap
                         && feCap == 40_000
                         && feSim == 128
-                        && Math.abs(euAfterSim) < 1e-6
+                        && Math.abs(feAfterSim) < 1e-6
                         && feCommit1 == 128
-                        && Math.abs(euAfterC1 - 32.0) < 1e-6
-                        && feCommit2 == 24
-                        && Math.abs(euAfterC2 - 38.0) < 1e-6
+                        && Math.abs(feAfterC1 - 128.0) < 1e-6
+                        && feCommit2 == 0
+                        && Math.abs(feAfterC2 - 128.0) < 1e-6
                         && feExtract == 0
                         && feEdge == 20
                         && feFull == 0
                         && feFinalStored == 40_000
-                        && Math.abs(euFinal - 10_000.0) < 1e-6,
-                String.format("cap=%d, sim=%d(eu=%.1f), c1=%d(eu=%.1f), c2=%d(eu=%.1f), edge=%d, full=%d, stored=%d",
-                        feCap, feSim, euAfterSim, feCommit1, euAfterC1, feCommit2, euAfterC2, feEdge, feFull, feFinalStored));
+                        && Math.abs(feFinal - 40_000.0) < 1e-6,
+                String.format("cap=%d, sim=%d(fe=%.1f), c1=%d(fe=%.1f), c2=%d(fe=%.1f), edge=%d, full=%d, stored=%d",
+                        feCap, feSim, feAfterSim, feCommit1, feAfterC1, feCommit2, feAfterC2, feEdge, feFull, feFinalStored));
 
         // C. Binding, duplicate-bind rejection, unbinding & sneak-vs-normal CommBaseStation interaction
         ItemStack termBind = new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get());
@@ -441,10 +385,10 @@ public final class Suite9RemoteTerminal {
             checks.check("s9.comm.standby_drain_tick1_2eu_and_active",
                     elapsed == 1
                             && commDrain != null
-                            && Math.abs(commDrain.getStoredEu() - 4.0) < 1e-6
+                            && Math.abs(commDrain.getStoredFe() - 16L) < 1e-6
                             && commDrain.isOnline()
                             && st.getValue(CommBaseStationBlock.ACTIVE),
-                    "elapsed=" + elapsed + ", eu=" + (commDrain != null ? commDrain.getStoredEu() : -1)
+                    "elapsed=" + elapsed + ", fe=" + (commDrain != null ? commDrain.getStoredFe() : -1)
                             + ", active=" + st.getValue(CommBaseStationBlock.ACTIVE));
             drainTick1Checked = true;
         }
@@ -453,10 +397,10 @@ public final class Suite9RemoteTerminal {
             checks.check("s9.comm.standby_drain_tick3_reaches_zero_still_active",
                     elapsed == 3
                             && commDrain != null
-                            && Math.abs(commDrain.getStoredEu()) < 1e-6
+                            && Math.abs(commDrain.getStoredFe()) < 1e-6
                             && commDrain.isOnline()
                             && st.getValue(CommBaseStationBlock.ACTIVE),
-                    "elapsed=" + elapsed + ", eu=" + (commDrain != null ? commDrain.getStoredEu() : -1)
+                    "elapsed=" + elapsed + ", fe=" + (commDrain != null ? commDrain.getStoredFe() : -1)
                             + ", active=" + st.getValue(CommBaseStationBlock.ACTIVE));
             drainTick3Checked = true;
         }
@@ -465,10 +409,10 @@ public final class Suite9RemoteTerminal {
             checks.check("s9.comm.standby_drain_tick4_offline_and_inactive",
                     elapsed == 4
                             && commDrain != null
-                            && Math.abs(commDrain.getStoredEu()) < 1e-6
+                            && Math.abs(commDrain.getStoredFe()) < 1e-6
                             && !commDrain.isOnline()
                             && !st.getValue(CommBaseStationBlock.ACTIVE),
-                    "elapsed=" + elapsed + ", eu=" + (commDrain != null ? commDrain.getStoredEu() : -1)
+                    "elapsed=" + elapsed + ", fe=" + (commDrain != null ? commDrain.getStoredFe() : -1)
                             + ", online=" + (commDrain != null && commDrain.isOnline())
                             + ", active=" + st.getValue(CommBaseStationBlock.ACTIVE));
             drainTick4Checked = true;
@@ -478,18 +422,18 @@ public final class Suite9RemoteTerminal {
             return;
         }
 
-        // Verify real Machinera Generator EU flowed through insulated copper cable into COMM_A!
+        // Verify real Machinera Generator FE flowed through insulated copper cable into COMM_A!
         CommBaseStationBlockEntity commA = (CommBaseStationBlockEntity) level.getBlockEntity(COMM_A);
         BlockState commAState = level.getBlockState(COMM_A);
         checks.check("s9.comm.real_mhera_generator_eu_flow",
                 commA != null
-                        && commA.getStoredEu() > 50.0
+                        && commA.getStoredFe() > 200L
                         && commA.isOnline()
                         && commAState.getValue(CommBaseStationBlock.ACTIVE),
-                "commAEu=" + (commA != null ? commA.getStoredEu() : -1)
+                "commAEu=" + (commA != null ? commA.getStoredFe() : -1)
                         + ", active=" + commAState.getValue(CommBaseStationBlock.ACTIVE));
 
-        // Now run Adjacency, Deduplication, Remote Read-Only Menus, 100 EU Dispatch & Live Disconnect!
+        // Now run Adjacency, Deduplication, Remote Read-Only Menus, 100 FE Dispatch & Live Disconnect!
         runAdjacencyRemoteMenuDispatchAndDisconnectChecks(level, tick, checks);
     }
 
@@ -522,8 +466,8 @@ public final class Suite9RemoteTerminal {
                 "count=" + adjMain.size() + ", adj=" + adjMain);
 
         // 2. Verify deduplication when 2 Comm Base Stations touch the same SmartPort
-        commMain.setStoredEu(0.0); // UNPOWERED
-        commSecond.setStoredEu(2_000.0); // ONLINE
+        FeFixture.set(commMain, 0L); // UNPOWERED
+        FeFixture.set(commSecond, 8000L); // ONLINE
         List<CommBinding> twoBindings = List.of(
                 new CommBinding(dim, LogisticsSavedData.toPos3i(COMM_MAIN)),
                 new CommBinding(dim, LogisticsSavedData.toPos3i(COMM_SECOND))
@@ -546,7 +490,7 @@ public final class Suite9RemoteTerminal {
                 .findFirst().orElse(null);
 
         // Now power both -> tie breaks to earliest binding (COMM_MAIN)!
-        commMain.setStoredEu(2_000.0);
+        FeFixture.set(commMain, 8000L);
         List<TerminalTargetEntry> resolvedBothOnline =
                 TerminalTargetResolver.resolve(dim, playerPos3i, twoBindings, liveProbe);
         TerminalTargetEntry portRowTie = resolvedBothOnline.stream()
@@ -623,35 +567,35 @@ public final class Suite9RemoteTerminal {
         verifyStrictReadOnlyMenu("cargo_station", remoteCargoMenu, CargoStationMenu.MACHINE_SLOTS,
                 cargoOrigin, Items.GOLD_INGOT, 8, Items.LAPIS_LAZULI, 10, player, checks);
 
-        // 4. Remote Control Actions at 0 EU + 100 EU Dispatch Energy Deduction
-        OperationTerminalItem.setStoredEu(player.getInventory().getItem(0), 0.0);
+        // 4. Remote Control Actions at 0 FE + 100 FE Dispatch Energy Deduction
+        OperationTerminalItem.setStoredFe(player.getInventory().getItem(0), 0L);
         cargoOrigin.setStationName("S9-RemoteRenamed");
         cargoOrigin.setAutoReturn(true);
         cargoOrigin.setAutoReturn(false);
         cargoOrigin.setEnergyPriority(EnergyPriority.BATTERY_FIRST);
-        cargoOrigin.setEnergyPriority(EnergyPriority.EU_FIRST);
+        cargoOrigin.setEnergyPriority(EnergyPriority.FE_FIRST);
         checks.check("s9.remote.config_allowed_at_0eu",
                 remoteCargoMenu.stillValid(player)
                         && "S9-RemoteRenamed".equals(cargoOrigin.getStationName())
-                        && Math.abs(OperationTerminalItem.getStoredEu(player.getInventory().getItem(0))) < 1e-6);
+                        && Math.abs(OperationTerminalItem.getStoredFe(player.getInventory().getItem(0))) < 1e-6);
 
-        cargoOrigin.addEnergy(5_000.0);
+        FeFixture.add(cargoOrigin, 20000L);
         cargoOrigin.setTargetPos(CARGO_TARGET);
 
-        // Case A: Terminal EU = 50 (< 100 EU) -> rejected with TERMINAL_INSUFFICIENT_ENERGY, 0 deducted, no launch!
-        OperationTerminalItem.setStoredEu(player.getInventory().getItem(0), 50.0);
+        // Case A: Terminal FE = 50 (< 100 FE) -> rejected with TERMINAL_INSUFFICIENT_ENERGY, 0 deducted, no launch!
+        OperationTerminalItem.setStoredFe(player.getInventory().getItem(0), 200L);
         invokeRemoteManualDispatch(player, level, cargoOrigin, remoteCargoMenu);
         boolean anyLaunchedA = findDroneTransitFrom(level, CARGO_ORIGIN_ADJ) != null;
         checks.check("s9.remote.dispatch_blocked_under_100eu",
                 !anyLaunchedA
                         && cargoOrigin.countReadyDrones() == 1
                         && DispatchFailure.TERMINAL_INSUFFICIENT_ENERGY.translationKey().equals(cargoOrigin.getStatusKey())
-                        && Math.abs(OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)) - 50.0) < 1e-6,
+                        && Math.abs(OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)) - 200L) < 1e-6,
                 "status=" + cargoOrigin.getStatusKey()
-                        + ", termEu=" + OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)));
+                        + ", termEu=" + OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)));
 
-        // Case B: Terminal EU = 1,000 EU + failing dispatch (no target) -> 0 EU deducted!
-        OperationTerminalItem.setStoredEu(player.getInventory().getItem(0), 1_000.0);
+        // Case B: Terminal FE = 1,000 FE + failing dispatch (no target) -> 0 FE deducted!
+        OperationTerminalItem.setStoredFe(player.getInventory().getItem(0), 4000L);
         cargoOrigin.setTargetPos(null);
         invokeRemoteManualDispatch(player, level, cargoOrigin, remoteCargoMenu);
         boolean anyLaunchedB = findDroneTransitFrom(level, CARGO_ORIGIN_ADJ) != null;
@@ -659,21 +603,21 @@ public final class Suite9RemoteTerminal {
                 !anyLaunchedB
                         && cargoOrigin.countReadyDrones() == 1
                         && DispatchFailure.NO_TARGET.translationKey().equals(cargoOrigin.getStatusKey())
-                        && Math.abs(OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)) - 1_000.0) < 1e-6,
+                        && Math.abs(OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)) - 4000L) < 1e-6,
                 "status=" + cargoOrigin.getStatusKey()
-                        + ", termEu=" + OperationTerminalItem.getStoredEu(player.getInventory().getItem(0)));
+                        + ", termEu=" + OperationTerminalItem.getStoredFe(player.getInventory().getItem(0)));
 
-        // Case C: Terminal EU = 1,000 EU + valid dispatch -> SUCCEEDS & deducts EXACTLY 100 EU (1,000 -> 900 EU)!
+        // Case C: Terminal FE = 1,000 FE + valid dispatch -> SUCCEEDS & deducts EXACTLY 100 FE (1,000 -> 900 FE)!
         cargoOrigin.setTargetPos(CARGO_TARGET);
         invokeRemoteManualDispatch(player, level, cargoOrigin, remoteCargoMenu);
         remoteDroneTransitId = findDroneTransitFrom(level, CARGO_ORIGIN_ADJ);
-        double euAfterSuccess = OperationTerminalItem.getStoredEu(player.getInventory().getItem(0));
+        double feAfterSuccess = OperationTerminalItem.getStoredFe(player.getInventory().getItem(0));
         checks.check("s9.remote.dispatch_success_deducts_exact_100eu",
                 remoteDroneTransitId != null
                         && cargoOrigin.countReadyDrones() == 0
-                        && Math.abs(euAfterSuccess - 900.0) < 1e-6,
+                        && Math.abs(feAfterSuccess - 3600L) < 1e-6,
                 "transitId=" + remoteDroneTransitId + ", status=" + cargoOrigin.getStatusKey()
-                        + ", termEu=" + euAfterSuccess);
+                        + ", termEu=" + feAfterSuccess);
 
         // 5. Live Disconnect Protection
         // 5a: Removing terminal from player inventory -> immediately stillValid == false!
@@ -687,12 +631,12 @@ public final class Suite9RemoteTerminal {
                 validBeforeDrop && invalidAfterDrop,
                 "before=" + validBeforeDrop + ", invalidAfter=" + invalidAfterDrop);
 
-        // 5b: Draining Comm Base Station EU to 0 -> immediately stillValid == false!
+        // 5b: Draining Comm Base Station FE to 0 -> immediately stillValid == false!
         SmartPortMenu liveMenu2 = new SmartPortMenu(404, player.getInventory(), smartPort, COMM_MAIN, terminalId);
         boolean validBeforeDrain = liveMenu2.stillValid(player);
-        commMain.setStoredEu(0.0);
+        FeFixture.set(commMain, 0L);
         boolean invalidAfterDrain = !liveMenu2.stillValid(player);
-        commMain.setStoredEu(2_000.0);
+        FeFixture.set(commMain, 8000L);
         checks.check("s9.disconnect.draining_comm_eu_closes_remote_menu",
                 validBeforeDrain && invalidAfterDrain,
                 "before=" + validBeforeDrain + ", invalidAfter=" + invalidAfterDrain);

@@ -1,10 +1,5 @@
 package com.transitera.trera.blockentity;
 
-import com.machinera.mhera.energy.graph.EnergyGraph.Ports;
-import com.machinera.mhera.platform.CapabilityFacade.Face;
-import com.machinera.mhera.power.EuBuffer;
-import com.machinera.mhera.power.WorldEnergy;
-import com.machinera.mhera.power.WorldPowerPort;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.remote.RemoteStationSnapshot;
@@ -13,6 +8,7 @@ import com.transitera.trera.block.CommBaseStationBlock;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.LogisticsConstants;
+import com.transitera.trera.core.FeInput;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TerminalTargetResolver;
 import com.transitera.trera.platform.TreraNative;
@@ -38,26 +34,18 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * Communication Base Station block entity ({@code trera:comm_base_station}):
- * <ul>
- *   <li>Dual EU ({@link WorldPowerPort} / {@link EuBuffer}) &amp; FE energy sink (LV 32 EU/t = 128 FE/t,
- *       capacity 4,000 EU = 16,000 FE)</li>
- *   <li>Standby drain of 2 EU/t (8 FE/t); syncs {@code active} blockstate for live visual status</li>
- *   <li>Discovers face-adjacent {@link SmartPortBlockEntity} and {@link CargoStationBlockEntity} blocks</li>
- * </ul>
- */
-public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBase
-        implements WorldPowerPort, EuBuffer {
+/** Communication relay powered by a shared 128 FE/t input on its six faces. */
+public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBase {
 
-    private static final Ports SINK_ALL_FACES = new Ports(EnumSet.allOf(Face.class), Set.of(), false);
     private static final NonNullList<ItemStack> EMPTY_INVENTORY = NonNullList.withSize(0, ItemStack.EMPTY);
 
-    private double storedEu = 0.0;
+    private long storedFe;
+    private final FeInput input = new FeInput(() -> storedFe, amount -> storedFe = amount,
+            () -> LogisticsConstants.COMM_BASE_CAPACITY_FE, () -> LogisticsConstants.COMM_BASE_INPUT_FE_PER_TICK);
+    /** All six faces delegate to one ledger and one transaction journal. */
+    public final TreraNative.FePort fePort = new TreraNative.FePort(input, this);
     private boolean online = false;
-    private int lastServerTick = Integer.MIN_VALUE;
     private boolean removalProcessed = false;
-    private Object platformEnergyHandler;
 
     public CommBaseStationBlockEntity(BlockPos pos, BlockState state) {
         super(TreraRegistries.COMM_BASE_STATION_BE.get(), pos, state);
@@ -69,48 +57,22 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
     }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level instanceof ServerLevel) {
-            WorldEnergy.connect(this);
-        }
-    }
-
-    @Override
-    public void setRemoved() {
-        if (level instanceof ServerLevel) {
-            WorldEnergy.disconnect(this);
-        }
-        super.setRemoved();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        if (level instanceof ServerLevel) {
-            WorldEnergy.disconnect(this);
-        }
-        super.onChunkUnloaded();
-    }
-
-    @Override
     protected void onBeforeRemove(ServerLevel level, BlockPos pos) {
         if (removalProcessed) {
             return;
         }
         removalProcessed = true;
-        WorldEnergy.disconnect(this);
     }
 
-    private static double standbyEuPerTick() {
-        return TransiteraApi.config().commBaseStandbyEuPerTick();
+    private static double standbyFePerTick() {
+        return TransiteraApi.config().commBaseStandbyFePerTick();
     }
 
     /** Server tick draining standby power and synchronizing the {@code active} blockstate. */
     public void serverTick(ServerLevel level) {
-        lastServerTick = level.getServer().getTickCount();
-        double standby = standbyEuPerTick();
-        if (storedEu + EnergyUnits.EPSILON >= standby) {
-            storedEu = Math.max(0.0, storedEu - standby);
+        long standby = EnergyUnits.wholeFe(standbyFePerTick());
+        if (storedFe >= standby) {
+            storedFe = Math.max(0L, storedFe - standby);
             online = true;
             setChanged();
         } else {
@@ -127,85 +89,17 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
 
     /**
      * Returns {@code true} when this Communication Base Station is actively powered and online
-     * (either paid standby this tick or freshly supplied with at least one standby tick of EU).
+     * (either paid standby this tick or freshly supplied with at least one standby tick of FE).
      */
     public boolean isOnline() {
         return !isRemoved()
-                && (online || storedEu + EnergyUnits.EPSILON >= standbyEuPerTick());
+                && (online || storedFe >= standbyFePerTick());
     }
 
-    /** Returns the stored EU in the internal buffer ({@code 0..4,000}). */
-    public double getStoredEu() {
-        return storedEu;
-    }
+    /** Returns the stored FE in the internal buffer ({@code 0..4,000}). */
+    public int getStoredFe() { return EnergyUnits.display(storedFe); }
 
-    /** Returns the maximum EU capacity ({@code 4,000}). */
-    public double getMaxEu() {
-        return LogisticsConstants.COMM_BASE_CAPACITY_EU;
-    }
-
-    /** Returns the current stored energy converted to FE (floor). */
-    public int getStoredFe() {
-        return EnergyUnits.euToFeFloor(storedEu);
-    }
-
-    /** Returns the maximum energy capacity converted to FE ({@code 16,000}). */
-    public int getMaxFe() {
-        return EnergyUnits.euToFeFloor(LogisticsConstants.COMM_BASE_CAPACITY_EU);
-    }
-
-    /** Sets the internal EU buffer directly (clamped to valid range) and marks dirty. */
-    public void setStoredEu(double eu) {
-        double clamped = Double.isFinite(eu)
-                ? Math.clamp(eu, 0.0, LogisticsConstants.COMM_BASE_CAPACITY_EU)
-                : 0.0;
-        this.storedEu = clamped;
-        this.online = clamped + EnergyUnits.EPSILON >= standbyEuPerTick();
-        setChanged();
-    }
-
-    /** Updates the internal EU buffer inside a NeoForge 26.x transfer transaction without flushing yet. */
-    public void setStoredEuFromTransaction(double eu) {
-        this.storedEu = Double.isFinite(eu)
-                ? Math.clamp(eu, 0.0, LogisticsConstants.COMM_BASE_CAPACITY_EU)
-                : 0.0;
-    }
-
-    /** Marks the block entity dirty after an energy change or root transaction commit. */
-    public void markEnergyChanged() {
-        if (storedEu + EnergyUnits.EPSILON >= standbyEuPerTick()) {
-            this.online = true;
-        }
-        setChanged();
-    }
-
-    /** Receives Forge/NeoForge Energy (FE) converted at {@code 4 FE = 1 EU}, capped at LV 128 FE/t. */
-    public int receiveFe(int offeredFe, boolean simulate) {
-        if (offeredFe <= 0 || isRemoved()) {
-            return 0;
-        }
-        EnergyUnits.FeTransferResult result = EnergyUnits.receiveFeIntoEuBuffer(
-                storedEu,
-                LogisticsConstants.COMM_BASE_CAPACITY_EU,
-                LogisticsConstants.COMM_BASE_PACKET_LIMIT_EU,
-                offeredFe,
-                simulate
-        );
-        if (!simulate && result.acceptedFe() > 0) {
-            this.storedEu = result.newStoredEu();
-            markEnergyChanged();
-        }
-        return result.acceptedFe();
-    }
-
-    /** Returns or lazily initializes the cached platform-specific energy handler attachment. */
-    @SuppressWarnings("unchecked")
-    public <T> T getOrCreatePlatformEnergyHandler(Supplier<T> factory) {
-        if (platformEnergyHandler == null) {
-            platformEnergyHandler = factory.get();
-        }
-        return (T) platformEnergyHandler;
-    }
+    public int getMaxFe() { return LogisticsConstants.COMM_BASE_CAPACITY_FE; }
 
     /** Scans all 6 face-adjacent positions in entity-ticking chunks for live Smart Ports and Cargo Stations. */
     public List<TerminalTargetResolver.AdjacentStationInfo> findAdjacentStations(ServerLevel level) {
@@ -307,64 +201,17 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
         return comp == null ? "" : comp.getString();
     }
 
-    // --- Machinera WorldPowerPort & EuBuffer ---
-
-    @Override
-    public boolean ranThisTick(ServerLevel level) {
-        return lastServerTick == level.getServer().getTickCount();
-    }
-
-    @Override
-    public Ports energyPorts() {
-        return SINK_ALL_FACES;
-    }
-
-    @Override
-    public boolean source() {
-        return false;
-    }
-
-    @Override
-    public double receive(double offered) {
-        if (offered <= 0.0 || isRemoved()) {
-            return 0.0;
-        }
-        EnergyUnits.EuTransferResult result = EnergyUnits.receiveEuIntoBuffer(
-                storedEu,
-                LogisticsConstants.COMM_BASE_CAPACITY_EU,
-                offered
-        );
-        if (result.acceptedEu() > 0.0) {
-            this.storedEu = result.newStoredEu();
-            markEnergyChanged();
-        }
-        return result.acceptedEu();
-    }
-
-    @Override
-    public double packetLimit() {
-        return LogisticsConstants.COMM_BASE_PACKET_LIMIT_EU;
-    }
-
-    @Override
-    public Reading bufferedEu() {
-        return new Reading(storedEu, LogisticsConstants.COMM_BASE_CAPACITY_EU);
-    }
-
     // --- Persistence ---
 
     @Override
     protected void saveStationTag(CompoundTag tag) {
-        tag.putDouble("eu", storedEu);
+        tag.putLong("fe", storedFe);
         tag.putBoolean("online", online);
     }
 
     @Override
     protected void loadStationTag(CompoundTag tag) {
-        double loadedEu = TreraNbt.getDouble(tag, "eu", 0.0);
-        this.storedEu = Double.isFinite(loadedEu)
-                ? Math.clamp(loadedEu, 0.0, LogisticsConstants.COMM_BASE_CAPACITY_EU)
-                : 0.0;
+        this.storedFe = Math.max(0L, TreraNbt.getLong(tag, "fe", 0L));
         this.online = TreraNbt.getBoolean(tag, "online", false);
     }
 
