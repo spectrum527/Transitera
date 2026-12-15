@@ -593,6 +593,8 @@ public class SmartPortBlockEntity extends AbstractLogisticsStationBlockEntity {
                 berth != null,
                 waterConnected,
                 0,
+                0,
+                "",
                 this.statusKey,
                 buildTargetSummaries(level)
         );

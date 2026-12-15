@@ -145,6 +145,19 @@ public final class Suite3Airway {
                 !chip1Range.isSuccess() && chip1Range.failure() == DispatchFailure.OUT_OF_RF_RANGE,
                 "failure=" + chip1Range.failure());
 
+        int slot = CargoStationBlockEntity.UPGRADE_START;
+        ItemStack amplifiers = new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_SIGNAL_AMPLIFIER), 4);
+        origin.setItem(slot, amplifiers.copy());
+        var amplified = origin.buildSyncPayload(level);
+        checks.check("s3.rf.amplifier_limit_and_range", amplified.rfRange() == 4096
+                && amplified.selectedTargetInfo().reachableFlag()
+                && !origin.canPlaceItem(slot + 1, amplifiers));
+        var boosted = origin.tryDispatch(level, true);
+        checks.check("s3.rf.amplified_cost", boosted.isSuccess() && origin.getStoredFe() == 4000);
+        LogisticsLevelManager.cancelAndTakeCargo(level, boosted.transit().id());
+        origin.setItem(slot, ItemStack.EMPTY);
+        origin.setItem(CargoStationBlockEntity.DRONE_BAY_START, droneStack(false));
+
         // 3. rf_chip_2 (512m) accepts 300m -> exact 2000/4000 FE & 2/4 batteries, rejects 600m!
         origin.setItem(CargoStationBlockEntity.RF_CHIP_SLOT, new ItemStack(QaChecks.item(LogisticsConstants.RF_CHIP_2_ID)));
         origin.setTargetPos(ST_FAR);

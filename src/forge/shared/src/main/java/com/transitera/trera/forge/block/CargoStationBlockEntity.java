@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.block;
 
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.api.catalog.VehicleSpec;
@@ -161,9 +162,11 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 default -> null;
             };
         }
-        return VehicleKind.fromItemId(TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bayIndex)))
-                .filter(VehicleKind::isDrone)
-                .orElse(null);
+        String itemId = TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bayIndex));
+        return VehicleKind.fromItemId(itemId).filter(VehicleKind::isDrone).orElseGet(() ->
+                TransiteraApi.vehicles().findByItemId(itemId).filter(VehicleSpec::airborne)
+                        .map(spec -> spec.cargoSlots() > LogisticsConstants.STANDARD_DRONE_CARGO_SLOTS
+                                ? VehicleKind.HEAVY_DRONE : VehicleKind.STANDARD_DRONE).orElse(null));
     }
 
     /** Computes the 6-bit mask of physically docked drones across bays {@code 0..5}. */
@@ -178,7 +181,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
         return mask;
     }
 
-    /** Finds the first bay index ({@code 0..5}) containing a ready drone, or {@code -1} if none. */
+    /** Returns the first ready drone's catalog ID, or an empty string for an empty station. */
     public String readyVehicleId() {
         int bay = findReadyDroneBay();
         if (bay < 0) {
@@ -209,6 +212,11 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                         ? TreraRegistries.HEAVY_TRANSPORT_DRONE_ITEM.get()
                         : TreraRegistries.TRANSPORT_DRONE_ITEM.get()
         );
+        dockReturnedDrone(level, droneItem, preferredBay);
+    }
+
+    /** Dock the exact item removed from the origin, including addon state. */
+    public void dockReturnedDrone(ServerLevel level, ItemStack droneItem, int preferredBay) {
         int targetBay = -1;
         if (preferredBay >= 0 && preferredBay < DRONE_BAY_COUNT
                 && this.items.get(SLOT_DRONE_BAY_START + preferredBay).isEmpty()) {
@@ -332,7 +340,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
     @Override
     public boolean tryDispatch(ServerLevel level, boolean manualTrigger, boolean remoteTriggered) {
-        return dispatchDroneInternal(level, manualTrigger, remoteTriggered, this.targetPos, this.autoReturn, null).success();
+        return dispatchDroneInternal(level, manualTrigger, remoteTriggered, this.targetPos, this.targetDimension, this.autoReturn, null).success();
     }
 
     @Override
@@ -348,6 +356,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 request.ignoreRedstone(),
                 request.remoteTriggered(),
                 resolvedTarget,
+                request.targetPos() == null ? this.targetDimension : "",
                 resolvedAutoReturn,
                 request.vehicleId()
         );
@@ -358,6 +367,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
             boolean manualTrigger,
             boolean remoteTriggered,
             @Nullable BlockPos effectiveTargetPos,
+            String dimension,
             boolean effectiveAutoReturn,
             @Nullable String preferredVehicleId
     ) {
@@ -386,12 +396,13 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
         String bayItemId = TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bay));
         VehicleSpec vehicleSpec = TransiteraApi.vehicles().findByItemId(bayItemId).orElse(null);
-        VehicleKind kind = VehicleKind.fromItemId(bayItemId)
-                .filter(VehicleKind::isDrone)
-                .orElse(VehicleKind.STANDARD_DRONE);
-        int cargoSlots = vehicleSpec != null
-                ? vehicleSpec.cargoSlots()
-                : TransiteraApi.vehicles().fromVehicleKind(kind).cargoSlots();
+        VehicleKind kind = getBayDroneKind(bay);
+        String payload = com.transitera.trera.world.DroneStacks.capture(level, items.get(SLOT_DRONE_BAY_START + bay));
+        if (vehicleSpec == null || kind == null || payload.isEmpty()) {
+            setStatusKey(DispatchFailure.INVALID_VEHICLE_FOR_STATION.translationKey());
+            return NetworkDispatchOutcome.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
+        }
+        int cargoSlots = vehicleSpec.cargoSlots();
 
         BlockPos3i originCore = TreraCoords.toCore(this.worldPosition);
         BlockPos3i targetCore = effectiveTargetPos == null ? null : TreraCoords.toCore(effectiveTargetPos);
@@ -409,11 +420,13 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 this.storedFe,
                 getBatteryCount(),
                 this.energyPriority,
-                LogisticsLevelManager.heightSampler(level)
+                LogisticsLevelManager.heightSampler(level), vehicleSpec.vehicleId(), payload
         );
 
         VirtualTransitEngine engine = LogisticsLevelManager.engine(level);
-        VirtualTransitEngine.DispatchResult result = engine.dispatchDrone(request, chipSpec, remoteTriggered);
+        ServerLevel landing = DroneLinks.resolve(level, dimension, LogisticsLevelManager::stations);
+        VirtualTransitEngine.DispatchResult result = engine.dispatchDrone(request, chipSpec, remoteTriggered,
+                landing == null ? null : LogisticsLevelManager.engine(landing));
         if (!result.isSuccess()) {
             String failureKey = result.failure().translationKey();
             if (result.failure() == DispatchFailure.EVENT_CANCELLED && !engine.lastCancellationReason().isBlank()) {
@@ -437,7 +450,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 cargo.add(stack.copy());
             }
         }
-        LogisticsLevelManager.bindDispatchedDrone(level, result.transit(), cargo);
+        LogisticsLevelManager.bindDispatchedDrone(level, landing, result.transit(), cargo);
 
         this.dispatchCooldown = 20;
         setStatusKey("status.trera.dispatched");
@@ -462,6 +475,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                     }
                 }
             }
+            return -1;
         }
         return findReadyDroneBay();
     }
@@ -499,6 +513,8 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 false,
                 false,
                 rfTierIndex,
+                getRfChipSpec().map(upgrades::amplify).map(RfChipSpec::maxRange).orElse(0),
+                targetDimension,
                 this.statusKey,
                 buildTargetSummaries(level)
         );

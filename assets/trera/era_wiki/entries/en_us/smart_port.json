@@ -23,7 +23,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:smart_port> is a tier 1 automated maritime dock that dispatches and receives §<link;trera:electric_cargo_boat#overview;Electric Smart Cargo Boats> across connected waterways in the same dimension. Its 59 internal slots comprise a 27-slot Outbound zone, a 27-slot Storage zone, 1 Single-Use Battery slot, and 4 machine upgrade slots."
+          "text": "The §<item;trera:smart_port> is an automated maritime dock (128 FE/t base input) that dispatches and receives §<link;trera:electric_cargo_boat#overview;Electric Smart Cargo Boats> across connected waterways in the same dimension. Its 59 internal slots hold a 27-slot Outbound zone, a 27-slot Storage zone, 1 Single-Use Battery slot, and 4 machine upgrade slots."
         },
         {
           "type": "table",
@@ -38,11 +38,11 @@
             ],
             [
               "Battery slot",
-              "1 slot accepting mhera:single_use_battery (stack size up to 64)"
+              "1 slot accepting §<item;mhera:single_use_battery> (stack size up to 64)"
             ],
             [
               "Cargo zones",
-              "27 Outbound slots (0 to 26) + 27 Storage slots (27 to 53)"
+              "27 Outbound slots on the left + 27 Storage slots on the right"
             ],
             [
               "Upgrade slots",
@@ -78,7 +78,7 @@
           "items": [
             "Place a Smart Port along the water's edge at both ends of a route with the front face toward navigable water (rotatable with a Machinera §<link;mhera:wrench#overview;Wrench>), then right-click the port or adjacent water with an §<item;trera:electric_cargo_boat> to dock.",
             "Save a station name in the GUI and select a same-dimension target port using the cycle arrows or X/Y/Z coordinates; the port runs A* water pathfinding (up to 64,000 nodes, including 1-block-wide canals) and displays Waterway Connected or Water Disconnected.",
-            "Click Launch Boat or apply a rising-edge redstone signal to dispatch; when Return: ON is enabled, the origin port prepays double energy at departure so the boat returns automatically after unloading.",
+            "Click Launch Boat or apply a rising-edge redstone signal to dispatch. When Return: ON is enabled, the origin port prepays the round-trip cost (24,000 FE or 4 Single-Use Batteries) at departure so the boat returns automatically after unloading.",
             "Ice, slabs, or solid blocks in the surface channel break water connectivity, so cold-biome canals need lighting or overhead cover to prevent freezing.",
             "When Monetera is installed, a §<link;mnera:cooperation_hub#overview;Village Cooperation Hub> and §<link;mnera:comm_terminal#overview;Commerce Comm Terminal> automatically detect nearby Smart Ports for village trade shipping."
           ]

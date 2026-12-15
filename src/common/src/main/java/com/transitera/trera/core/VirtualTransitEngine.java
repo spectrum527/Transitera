@@ -79,6 +79,23 @@ public final class VirtualTransitEngine {
          */
         boolean isChunkLoaded(int chunkX, int chunkZ);
 
+        /** False preserves the flight and reservation when an addon stack cannot be decoded. */
+        default boolean vehicleAvailable(TransitRecord flight) { return true; }
+
+        /** Resolves the original launch world for a rift return without loading any chunks. */
+        default VirtualTransitEngine riftEngine(String dimension) {
+            return null;
+        }
+
+        /** Only the launch column is outside the dimension owning the transit. */
+        default boolean isRiftAscentLoaded(TransitRecord flight) {
+            return false;
+        }
+
+        /** Remove the departure entity before attempting to materialize at the exit. */
+        default void crossRift(TransitRecord flight) {
+        }
+
         /**
          * Attempts to unload cargo from an arrived vehicle into its target station's adjacent
          * containers and internal buffer. Only invoked when the target station chunk is loaded.
@@ -227,6 +244,8 @@ public final class VirtualTransitEngine {
      * @param availableBatteries current single-use battery count at origin Cargo Station
      * @param energyPriority     origin Cargo Station's energy priority toggle
      * @param heightSampler      optional terrain height sampler for obstacle clearance
+     * @param vehicleId          authoritative vehicle catalog ID, empty for legacy built-in requests
+     * @param vehicleTag         opaque serialized item payload, empty for legacy requests
      */
     public record DroneDispatchRequest(
             UUID transitId,
@@ -241,8 +260,18 @@ public final class VirtualTransitEngine {
             double availableFe,
             int availableBatteries,
             EnergyPriority energyPriority,
-            AirspaceRouter.HeightSampler heightSampler
+            AirspaceRouter.HeightSampler heightSampler,
+            String vehicleId,
+            String vehicleTag
     ) {
+        /** Compatibility entry point for callers dispatching a built-in model. */
+        public DroneDispatchRequest(UUID transitId, VehicleKind vehicleKind, BlockPos3i originPos,
+                int originBay, BlockPos3i targetPos, boolean autoReturn, boolean redstoneTriggered,
+                RfChipTier rfChip, UpgradeSummary upgrades, double availableFe, int availableBatteries,
+                EnergyPriority energyPriority, AirspaceRouter.HeightSampler heightSampler) {
+            this(transitId, vehicleKind, originPos, originBay, targetPos, autoReturn, redstoneTriggered,
+                    rfChip, upgrades, availableFe, availableBatteries, energyPriority, heightSampler, "", "");
+        }
     }
 
     /**
@@ -540,6 +569,17 @@ public final class VirtualTransitEngine {
             RfChipSpec customChip,
             boolean remoteTriggered
     ) {
+        return dispatchDrone(req, customChip, remoteTriggered, this);
+    }
+
+    /**
+     * Dispatches from this engine to the landing engine. Keeping the flight and its cargo at the
+     * reserved bay's end of each leg lets the normal save loader reconstruct reservations locally.
+     */
+    public DispatchResult dispatchDrone(
+            DroneDispatchRequest req, RfChipSpec customChip, boolean remoteTriggered,
+            VirtualTransitEngine landing
+    ) {
         Objects.requireNonNull(req, "req");
         lastCancellationReason = "";
         if (req.vehicleKind() == null || !req.vehicleKind().isDrone()) {
@@ -555,10 +595,21 @@ public final class VirtualTransitEngine {
         if (req.targetPos() == null) {
             return DispatchResult.fail(DispatchFailure.NO_TARGET);
         }
-        if (req.originPos().equals(req.targetPos())) {
+        UpgradeSummary upgrades = req.upgrades() == null ? UpgradeSummary.EMPTY : req.upgrades();
+        boolean rift = landing != this;
+        if (rift && upgrades.dimensionRiftCount() == 0) {
+            return DispatchResult.fail(DispatchFailure.NO_DIMENSION_RIFT);
+        }
+        if (landing == null || (rift && stationRegistry.dimensionId().equals(landing.stationRegistry.dimensionId()))) {
+            return DispatchResult.fail(DispatchFailure.TARGET_NOT_FOUND);
+        }
+        if (!rift) {
+            effectiveChip = upgrades.amplify(effectiveChip);
+        }
+        if (!rift && req.originPos().equals(req.targetPos())) {
             return DispatchResult.fail(DispatchFailure.SAME_STATION);
         }
-        Optional<StationEntry> targetOpt = stationRegistry.get(req.targetPos());
+        Optional<StationEntry> targetOpt = landing.stationRegistry.get(req.targetPos());
         if (targetOpt.isEmpty() || targetOpt.get().type() != StationType.CARGO_STATION) {
             return DispatchResult.fail(DispatchFailure.TARGET_NOT_FOUND);
         }
@@ -570,28 +621,31 @@ public final class VirtualTransitEngine {
         }
 
         String dimId = stationRegistry.dimensionId();
-        VehicleSpec droneSpec = TransiteraApi.vehicles().fromVehicleKind(req.vehicleKind());
-        int distance = req.originPos().manhattanDistance(req.targetPos());
+        String requestedId = req.vehicleId() == null || req.vehicleId().isBlank()
+                ? VehicleSpecRegistry.vehicleIdFor(req.vehicleKind()) : req.vehicleId();
+        VehicleSpec droneSpec = TransiteraApi.vehicles().get(requestedId).orElse(null);
+        if (droneSpec == null || !droneSpec.airborne()
+                || !LogisticsConstants.CARGO_STATION_ID.equals(droneSpec.stationTypeId())) {
+            return DispatchResult.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
+        }
+        int distance = rift ? LogisticsConstants.DRONE_RANGE_BAND_3 : req.originPos().manhattanDistance(req.targetPos());
         FreightCostContext costContext = FreightCostContext.builder(droneSpec)
                 .dimensionId(dimId)
                 .endpoints(req.originPos(), req.targetPos())
+                .manhattanDistance(distance)
+                .metadata("trera:target_dimension", rift ? landing.stationRegistry.dimensionId() : null)
                 .rfChip(effectiveChip)
                 .autoReturn(req.autoReturn())
                 .remoteTriggered(remoteTriggered)
                 .build();
 
-        EnergyCostCalculator.CostCalculation calc = EnergyCostCalculator.droneCost(
-                droneSpec,
-                distance,
-                effectiveChip,
-                costContext,
-                activeCostPipeline()
-        );
+        EnergyCostCalculator.CostCalculation calc = rift
+                ? EnergyCostCalculator.CostCalculation.ok(EnergyCostCalculator.riftCost(costContext, activeCostPipeline()))
+                : EnergyCostCalculator.droneCost(droneSpec, distance, effectiveChip, costContext, activeCostPipeline());
         if (!calc.isValid()) {
             return DispatchResult.fail(calc.failure());
         }
 
-        UpgradeSummary upgrades = req.upgrades() == null ? UpgradeSummary.EMPTY : req.upgrades();
         double computedSpeed = droneSpec.baseSpeed()
                 * upgrades.speedMultiplier()
                 * TransiteraApi.config().speedMultiplier();
@@ -625,7 +679,7 @@ public final class VirtualTransitEngine {
         }
 
         UUID id = req.transitId() != null ? req.transitId() : UUID.randomUUID();
-        OptionalInt reservedBay = stationRegistry.tryReserveBay(req.targetPos(), id);
+        OptionalInt reservedBay = landing.stationRegistry.tryReserveBay(req.targetPos(), id);
         if (reservedBay.isEmpty()) {
             return DispatchResult.fail(DispatchFailure.TARGET_BAY_FULL);
         }
@@ -644,9 +698,12 @@ public final class VirtualTransitEngine {
                 req.heightSampler(),
                 false
         );
-        RoutePlanner.RoutePlanResult plan = activeRoutePlanners().planRoute(routeReq);
+        RoutePlanner.RoutePlanResult plan = rift
+                ? RoutePlanner.RoutePlanResult.ok(DroneFlight.riftPath(
+                        req.originPos(), req.originBay(), req.targetPos(), reservedBay.getAsInt()))
+                : activeRoutePlanners().planRoute(routeReq);
         if (!plan.success()) {
-            stationRegistry.releaseBayReservation(req.targetPos(), id);
+            landing.stationRegistry.releaseBayReservation(req.targetPos(), id);
             return DispatchResult.fail(
                     plan.failure() != null ? plan.failure() : DispatchFailure.TARGET_NOT_FOUND);
         }
@@ -666,7 +723,11 @@ public final class VirtualTransitEngine {
                 laneSlot,
                 plan.maxObstacleY()
         );
-        registerTransit(record);
+        record.bindVehicle(droneSpec.vehicleId(), req.vehicleTag() == null ? "" : req.vehicleTag());
+        if (rift) {
+            record.setRiftDeparture(dimId);
+        }
+        landing.registerTransit(record);
         activeEventBus().post(new DispatchEvent.Post(dimId, record, payment, remoteTriggered));
         return DispatchResult.ok(record, payment);
     }
@@ -792,10 +853,16 @@ public final class VirtualTransitEngine {
         List<UUID> completedIds = new ArrayList<>();
 
         for (TransitRecord record : currentList) {
+            if (record.vehicleKind().isDrone() && (!bridge.vehicleAvailable(record)
+                    || TransiteraApi.vehicles().get(record.vehicleId()).filter(VehicleSpec::airborne).isEmpty())) {
+                continue;
+            }
             switch (record.phase()) {
                 case EN_ROUTE_OUTBOUND, EN_ROUTE_RETURN -> {
                     dirty = true;
-                    boolean arrived = tickMovingTransit(record, currentList, waterGrid);
+                    boolean arrived = record.isRift() && record.waypointIndex() < 3
+                            ? DroneFlight.tickRift(record, bridge)
+                            : tickMovingTransit(record, currentList, waterGrid);
                     if (arrived) {
                         if (record.phase() == TransitPhase.EN_ROUTE_OUTBOUND) {
                             record.setPhase(TransitPhase.ARRIVED_UNLOADING);
@@ -970,7 +1037,9 @@ public final class VirtualTransitEngine {
             record.setLateralStarboardOffset(0.0);
         }
 
-        double stepDistance = record.baseSpeed() * decision.speedFactor();
+        double stepDistance = record.vehicleKind().isDrone() && waypoints.size() == 4
+                ? DroneFlight.step(record, decision.speedFactor())
+                : record.baseSpeed() * decision.speedFactor();
 
         if (stepDistance > 1e-9 && waypoints.size() >= 2) {
             double remaining = stepDistance;
@@ -1019,7 +1088,8 @@ public final class VirtualTransitEngine {
             Vec3d right = WaterPathfinder.starboardUnitVector(dir);
             record.setCurrentPos(record.nominalPos().add(right.scale(record.lateralStarboardOffset())));
         } else {
-            record.setCurrentPos(record.nominalPos().add(0.0, record.verticalAvoidanceOffset(), 0.0));
+            double fade = waypoints.size() == 4 ? DroneFlight.deployment(record) : 1;
+            record.setCurrentPos(record.nominalPos().add(0.0, record.verticalAvoidanceOffset() * fade, 0.0));
         }
         return false;
     }
@@ -1141,8 +1211,10 @@ public final class VirtualTransitEngine {
         if (record.vehicleKind().isDrone()) {
             // If origin station was destroyed/unregistered, dock cleanly at target station instead of
             // permanently locking a target bay in WAITING_RETURN_ENERGY.
-            boolean originGone = stationRegistry.get(record.originPos()).isEmpty()
-                    || (bridge.isChunkLoaded(record.originPos().chunkX(), record.originPos().chunkZ())
+            VirtualTransitEngine home = record.isRift() ? bridge.riftEngine(record.riftDeparture()) : this;
+            boolean originGone = home == null || home.stationRegistry.get(record.originPos())
+                    .filter(station -> station.type() == StationType.CARGO_STATION).isEmpty()
+                    || (!record.isRift() && bridge.isChunkLoaded(record.originPos().chunkX(), record.originPos().chunkZ())
                     && !bridge.isStationPresent(record.originPos(), StationType.CARGO_STATION));
             if (originGone) {
                 stationRegistry.releaseBayReservation(targetPos, record.id());
@@ -1154,31 +1226,30 @@ public final class VirtualTransitEngine {
                 return false;
             }
 
+            VehicleSpec droneSpec = TransiteraApi.vehicles().get(record.vehicleId()).orElse(null);
+            if (droneSpec == null || !droneSpec.airborne()) return false;
             // First atomically reserve a free bay at the origin station before debiting target energy
-            OptionalInt originReturnBay = stationRegistry.tryReserveBay(record.originPos(), record.id());
+            OptionalInt originReturnBay = home.stationRegistry.tryReserveBay(record.originPos(), record.id());
             if (originReturnBay.isEmpty()) {
                 return false;
             }
 
-            VehicleSpec droneSpec = TransiteraApi.vehicles().fromVehicleKind(record.vehicleKind());
             FreightCostContext returnCtx = FreightCostContext.builder(droneSpec)
                     .dimensionId(dimId)
                     .endpoints(targetPos, record.originPos())
+                    .manhattanDistance(record.isRift() ? LogisticsConstants.DRONE_RANGE_BAND_3
+                            : targetPos.manhattanDistance(record.originPos()))
+                    .metadata("trera:target_dimension", record.isRift() ? record.riftDeparture() : null)
                     .autoReturn(true)
                     .returnLeg(true)
                     .build();
-            EnergyCost baseReturnCost = EnergyCostCalculator.quoteCost(returnCtx, activeCostPipeline());
+            EnergyCost baseReturnCost = record.isRift()
+                    ? EnergyCostCalculator.riftCost(returnCtx, activeCostPipeline())
+                    : EnergyCostCalculator.quoteCost(returnCtx, activeCostPipeline());
             ReturnDepartEvent.Pre pre = activeEventBus().post(new ReturnDepartEvent.Pre(
                     dimId, record, targetPos, record.originPos(), false, baseReturnCost));
             if (pre.isCancelled()) {
-                stationRegistry.releaseBayReservation(record.originPos(), record.id());
-                return false;
-            }
-
-            boolean paid = bridge.tryPayReturnAtTarget(record, pre.returnCost());
-            if (!paid) {
-                // Target lacks energy: release origin bay reservation immediately so no bay is leaked
-                stationRegistry.releaseBayReservation(record.originPos(), record.id());
+                home.stationRegistry.releaseBayReservation(record.originPos(), record.id());
                 return false;
             }
 
@@ -1196,9 +1267,19 @@ public final class VirtualTransitEngine {
                     bridge.heightSampler(),
                     true
             );
-            RoutePlanner.RoutePlanResult returnPlan = activeRoutePlanners().planRoute(returnRouteReq);
+            RoutePlanner.RoutePlanResult returnPlan = record.isRift()
+                    ? RoutePlanner.RoutePlanResult.ok(DroneFlight.riftPath(
+                            targetPos, record.targetBay(), record.originPos(), returnBay))
+                    : activeRoutePlanners().planRoute(returnRouteReq);
             if (!returnPlan.success()) {
-                stationRegistry.releaseBayReservation(record.originPos(), record.id());
+                home.stationRegistry.releaseBayReservation(record.originPos(), record.id());
+                return false;
+            }
+
+            boolean paid = bridge.tryPayReturnAtTarget(record, pre.returnCost());
+            if (!paid) {
+                // Target lacks energy: release origin bay reservation immediately so no bay is leaked
+                home.stationRegistry.releaseBayReservation(record.originPos(), record.id());
                 return false;
             }
 
@@ -1208,6 +1289,13 @@ public final class VirtualTransitEngine {
             record.setWaypoints(returnPlan.waypoints());
             record.setPhase(TransitPhase.EN_ROUTE_RETURN);
             record.setTicksWaiting(0);
+            if (record.isRift()) {
+                // Cargo has been fully unloaded. Move only the empty return leg, once.
+                record.setRiftDeparture(dimId);
+                record.setPhysicalEntityLoaded(false);
+                activeTransits.remove(record.id());
+                home.registerTransit(record);
+            }
             returnDeparted.add(record);
             activeEventBus().post(new ReturnDepartEvent.Post(
                     dimId, record, targetPos, record.originPos(), false, pre.returnCost()));
@@ -1253,8 +1341,12 @@ public final class VirtualTransitEngine {
             List<TransitRecord> toDematerialize,
             List<TransitRecord> toSync
     ) {
+        if (!activeTransits.containsKey(record.id())) {
+            return; // Return leg already handed to its landing world.
+        }
         Vec3d pos = record.currentPos();
-        boolean loaded = bridge.isChunkLoaded(pos.chunkX(), pos.chunkZ());
+        boolean loaded = record.isRiftAscent() ? bridge.isRiftAscentLoaded(record)
+                : bridge.isChunkLoaded(pos.chunkX(), pos.chunkZ());
         if (loaded) {
             if (!record.physicalEntityLoaded()) {
                 record.setPhysicalEntityLoaded(true);

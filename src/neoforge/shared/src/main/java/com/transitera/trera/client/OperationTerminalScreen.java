@@ -306,7 +306,7 @@ public final class OperationTerminalScreen extends TerminalScreenBase {
 
         // Station badge 14x14 at (rx + 4, ry + 5)
         int badgeU;
-        if (!entry.hasStation()) {
+        if (!entry.hasStation() || entry.external()) {
             badgeU = 360;
         } else if (entry.stationType() == StationType.SMART_PORT) {
             badgeU = 328;

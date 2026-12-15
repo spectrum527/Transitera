@@ -4,6 +4,7 @@ import com.transitera.trera.core.RemoteDisconnectReason;
 import com.transitera.trera.forge.ForgeCompat;
 import com.transitera.trera.forge.item.OperationTerminalItem;
 import com.transitera.trera.forge.util.TerminalSessionService;
+import com.transitera.trera.world.AddonTerminals;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -122,6 +123,9 @@ public record C2STerminalActionPacket(
                 terminalId,
                 true
         );
+        if (reason == RemoteDisconnectReason.STATION_MISSING && found != null
+                && AddonTerminals.open(ForgeCompat.serverLevel(player), player, commPos, stationPos,
+                        OperationTerminalItem.getOrCreateTerminalId(found.stack()))) return;
         if (reason.isDisconnected()) {
             player.displayClientMessage(Component.translatable(reason.translationKey()), true);
             if (found != null) {

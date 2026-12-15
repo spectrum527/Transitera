@@ -13,7 +13,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * Server-to-client synchronization packet carrying live station telemetry, settings, status,
- * and same-dimension compatible target station list for Smart Port & Cargo Station screens.
+ * and compatible target station list for Smart Port & Cargo Station screens.
  */
 public record S2CStationSyncPacket(
         BlockPos stationPos,
@@ -31,6 +31,8 @@ public record S2CStationSyncPacket(
         boolean hasWaterBerth,
         boolean targetWaterConnected,
         int rfChipTierIndex,
+        int rfRange,
+        String targetDimension,
         String statusKey,
         List<TargetSummary> targets
 ) {
@@ -41,6 +43,7 @@ public record S2CStationSyncPacket(
     public record TargetSummary(
             BlockPos pos,
             String displayName,
+            String dimension,
             int manhattanDistance,
             int freeBays,
             int maxBays,
@@ -70,6 +73,8 @@ public record S2CStationSyncPacket(
         buf.writeBoolean(hasWaterBerth);
         buf.writeBoolean(targetWaterConnected);
         buf.writeVarInt(rfChipTierIndex);
+        buf.writeVarInt(rfRange);
+        buf.writeUtf(targetDimension, 256);
         buf.writeUtf(statusKey, 128);
 
         int count = Math.min(targets.size(), 256);
@@ -78,6 +83,7 @@ public record S2CStationSyncPacket(
             TargetSummary t = targets.get(i);
             buf.writeBlockPos(t.pos());
             buf.writeUtf(t.displayName(), 64);
+            buf.writeUtf(t.dimension(), 256);
             buf.writeVarInt(t.manhattanDistance());
             buf.writeVarInt(t.freeBays());
             buf.writeVarInt(t.maxBays());
@@ -101,6 +107,8 @@ public record S2CStationSyncPacket(
         boolean hasWaterBerth = buf.readBoolean();
         boolean targetWaterConnected = buf.readBoolean();
         int rfChipTierIndex = buf.readVarInt();
+        int rfRange = buf.readVarInt();
+        String targetDimension = buf.readUtf(256);
         String statusKey = buf.readUtf(128);
 
         int count = Math.min(Math.max(0, buf.readVarInt()), 256);
@@ -108,11 +116,12 @@ public record S2CStationSyncPacket(
         for (int i = 0; i < count; i++) {
             BlockPos tPos = buf.readBlockPos();
             String name = buf.readUtf(64);
+            String dimension = buf.readUtf(256);
             int dist = buf.readVarInt();
             int freeBays = buf.readVarInt();
             int maxBays = buf.readVarInt();
             boolean hasBerth = buf.readBoolean();
-            targets.add(new TargetSummary(tPos, name, dist, freeBays, maxBays, hasBerth));
+            targets.add(new TargetSummary(tPos, name, dimension, dist, freeBays, maxBays, hasBerth));
         }
 
         return new S2CStationSyncPacket(
@@ -131,6 +140,8 @@ public record S2CStationSyncPacket(
                 hasWaterBerth,
                 targetWaterConnected,
                 rfChipTierIndex,
+                rfRange,
+                targetDimension,
                 statusKey,
                 targets
         );

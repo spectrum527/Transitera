@@ -68,6 +68,8 @@ EXPECTED_RECIPES = (
     "rf_chip_2",
     "rf_chip_3",
     "chunk_loading_upgrade",
+    "dimension_rift_upgrade",
+    "signal_amplifier_upgrade",
 )
 
 TARGETS = [
@@ -229,6 +231,9 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
                             f"[{name}] Placeholder %s mismatch on '{key}': en={ev.count('%s')}, zh={zv.count('%s')}"
                         )
             for req_key in (
+                "item.trera.dimension_rift_upgrade",
+                "item.trera.signal_amplifier_upgrade",
+                "status.trera.failure.no_dimension_rift",
                 "status.trera.failure.event_cancelled",
                 "command.trera.status",
                 "command.trera.stations.header",
@@ -272,6 +277,15 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
             rpath = f"{recipe_dir}/{rec}.json"
             if rpath not in entries:
                 issues.append(f"[{name}] Missing recipe: {rpath}")
+        for upgrade in ("dimension_rift_upgrade", "signal_amplifier_upgrade"):
+            for resource in (
+                f"assets/trera/models/item/{upgrade}.json",
+                f"assets/trera/textures/item/{upgrade}.png",
+                f"assets/trera/era_wiki/entries/zh_cn/{upgrade}.json",
+                f"assets/trera/era_wiki/entries/en_us/{upgrade}.json",
+            ):
+                if resource not in entries:
+                    issues.append(f"[{name}] Missing upgrade resource: {resource}")
         for blk in ("smart_port", "cargo_station", "comm_base_station"):
             lpath = f"{loot_dir}/{blk}.json"
             if lpath not in entries:
@@ -335,8 +349,8 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
 
         if is_26x:
             items_26 = [e for e in entries if e.startswith("assets/trera/items/") and e.endswith(".json")]
-            if len(items_26) < 11:
-                issues.append(f"[{name}] Expected >=11 26.x item definitions under assets/trera/items/, found {len(items_26)}")
+            if len(items_26) < 13:
+                issues.append(f"[{name}] Expected >=13 26.x item definitions under assets/trera/items/, found {len(items_26)}")
 
         # 8. WTHIT, JEI, Jade, EMI, optional Monetera & Wikiera SPI checks
         if "wthit_plugins.json" not in entries:

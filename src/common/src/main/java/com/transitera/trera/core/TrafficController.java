@@ -203,7 +203,7 @@ public final class TrafficController {
         Vec3d selfLookahead = self.nominalPos().add(self.currentDirection().scale(self.baseSpeed() * DRONE_LOOKAHEAD_TICKS));
 
         for (TransitRecord other : allTransits) {
-            if (other == self || !other.vehicleKind().isDrone() || !isActivelyMoving(other)) {
+            if (other == self || !other.vehicleKind().isDrone() || other.isRiftAscent() || !isActivelyMoving(other)) {
                 continue;
             }
 

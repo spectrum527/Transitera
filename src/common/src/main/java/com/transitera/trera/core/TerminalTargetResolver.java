@@ -270,6 +270,17 @@ public final class TerminalTargetResolver {
             ));
         }
 
+        /** Existing terminal wire layout, using a reserved type ordinal for external rows. */
+        public TerminalTargetEntry toTerminalEntry() {
+            boolean external = hasStation && legacyStationType == null;
+            String label = external && stationName.isBlank() ? stationTypeId : stationName;
+            if (label.length() > 64) {
+                label = label.substring(0, Character.isHighSurrogate(label.charAt(63)) ? 63 : 64);
+            }
+            return new TerminalTargetEntry(commPos, dimensionId, hasStation, stationPos, legacyStationType,
+                    label, status, distance, external);
+        }
+
         private static boolean matchesPos(BlockPos3i pos, String needle) {
             if (pos == null) {
                 return false;

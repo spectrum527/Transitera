@@ -1,6 +1,12 @@
 package com.transitera.trera.qa;
 
 import com.machinera.mhera.wrench.WrenchTarget;
+import com.transitera.trera.api.TransiteraApi;
+import com.transitera.trera.api.catalog.VehicleSpec;
+import com.transitera.trera.api.remote.RemoteStationAction;
+import com.transitera.trera.api.remote.RemoteStationActionResult;
+import com.transitera.trera.api.remote.RemoteStationSnapshot;
+import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.CommBinding;
 import com.transitera.trera.core.CommStationStatus;
@@ -32,11 +38,13 @@ import com.transitera.trera.forge.gui.CargoStationMenu;
 import com.transitera.trera.forge.gui.SmartPortMenu;
 import com.transitera.trera.forge.item.OperationTerminalItem;
 import com.transitera.trera.forge.network.C2SStationActionPacket;
-import com.transitera.trera.forge.util.TreraCoords;
 import com.transitera.trera.forge.util.LogisticsChunkTickets;
 import com.transitera.trera.forge.util.TerminalSessionService;
+import com.transitera.trera.forge.util.TreraCoords;
 import com.transitera.trera.forge.world.LogisticsLevelManager;
 import com.transitera.trera.forge.world.LogisticsSavedData;
+import com.transitera.trera.world.AddonTerminals;
+import com.transitera.trera.world.DroneStacks;
 import java.io.Reader;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -259,6 +267,13 @@ final class TreraQaRunner {
     private static final long S7_EXPECTED_TERMINAL_FE = 17286L;
     private UUID s7BoatTransitId;
     private UUID s7DroneTransitId;
+    private UUID s7RiftId;
+    private final BlockPos riftHome = new BlockPos(-36, SURFACE_Y, -106);
+    private final BlockPos riftAway = new BlockPos(4608, 72, -106);
+
+    private ServerLevel riftLevel(ServerLevel level) {
+        return level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+    }
     private int s7ExpectedBoatItems = 320;
     private int s7ExpectedDroneItems = 256;
 
@@ -345,6 +360,8 @@ final class TreraQaRunner {
                 if (stageTicks < 2) {
                     return;
                 }
+                riftLevel(level).setChunkForced(riftAway.getX() >> 4, riftAway.getZ() >> 4, true);
+                riftLevel(level).getChunk(riftAway);
                 if ("write".equals(phase)) {
                     level.setDefaultSpawnPos(new BlockPos(0, -60, 0), 0.0F);
                     advance(Stage.S1_SETUP);
@@ -617,11 +634,12 @@ final class TreraQaRunner {
             ResourceLocation rl = TreraCoords.id(id);
             qa.check("s1.entity." + id, ForgeRegistries.ENTITY_TYPES.containsKey(rl), rl.toString());
         }
-        // 11 items + 11 live crafting recipes
+        // 13 items + 13 live crafting recipes
         List<String> allItems = List.of(
                 "smart_port", "cargo_station", "comm_base_station", "operation_terminal",
                 "electric_cargo_boat", "transport_drone", "heavy_transport_drone",
-                "rf_chip_1", "rf_chip_2", "rf_chip_3", "chunk_loading_upgrade"
+                "rf_chip_1", "rf_chip_2", "rf_chip_3", "chunk_loading_upgrade",
+                "dimension_rift_upgrade", "signal_amplifier_upgrade"
         );
         for (String id : allItems) {
             ResourceLocation rl = TreraCoords.id(id);
@@ -1055,6 +1073,14 @@ final class TreraQaRunner {
 
         // 3) rf_chip_2 (512m) accepts distance 300: 2000/4000 FE and 2/4 batteries
         rfOrig.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_2", 1));
+        TransiteraApi.vehicles().register(VehicleSpec.builder("qa:hauler", "minecraft:wooden_hoe",
+                "trera:cargo_station").airborne(true).baseSpeed(1.37).cargoSlots(24).energyMultiplier(3).build());
+        try {
+            probeDroneCost(level, rfOrig, rf300Pos, "minecraft:wooden_hoe", EnergyPriority.FE_FIRST,
+                    40000L, 0, 24000L, 0, "s3.addon");
+        } finally {
+            TransiteraApi.vehicles().unregister("qa:hauler");
+        }
         probeDroneCost(level, rfOrig, rf300Pos, "trera:transport_drone", EnergyPriority.FE_FIRST, 40000L, 0, 8000L, 0, "s3.rf2_300_std_eu");
         probeDroneCost(level, rfOrig, rf300Pos, "trera:heavy_transport_drone", EnergyPriority.FE_FIRST, 40000L, 0, 16000L, 0, "s3.rf2_300_heavy_eu");
         probeDroneCost(level, rfOrig, rf300Pos, "trera:transport_drone", EnergyPriority.BATTERY_FIRST, 40000L, 10, 0L, 2, "s3.rf2_300_std_bat");
@@ -1124,7 +1150,9 @@ final class TreraQaRunner {
         FeFixture.set(station, startEu);
         station.setItem(CargoStationBlockEntity.SLOT_BATTERY,
                 startBats > 0 ? TreraQaHelpers.itemStack("mhera:single_use_battery", startBats) : ItemStack.EMPTY);
-        station.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack(droneItemId, 1));
+        ItemStack vehicle = TreraQaHelpers.itemStack(droneItemId, 1);
+        if (vehicle.is(Items.WOODEN_HOE)) vehicle.getOrCreateTag().putInt("serial", 71);
+        station.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, vehicle);
 
         Set<UUID> before = new HashSet<>();
         for (TransitRecord r : LogisticsLevelManager.activeTransits(level)) {
@@ -1144,6 +1172,13 @@ final class TreraQaRunner {
             }
         }
         qa.check(keyPrefix + ".transit_created", created != null, "created=" + created);
+        if ("minecraft:wooden_hoe".equals(droneItemId)) {
+            var rec = LogisticsLevelManager.engine(level).getTransit(created).orElseThrow();
+            var returned = DroneStacks.restore(level, TransitRecord.fromSnapshot(rec.toSnapshot()));
+            qa.check("s3.addon.identity", "qa:hauler".equals(rec.vehicleId()) && rec.baseSpeed() == 1.37
+                    && returned.is(Items.WOODEN_HOE) && returned.getOrCreateTag().getInt("serial") == 71,
+                    returned.toString());
+        }
         LogisticsLevelManager.cancelTransitAndDrop(level, created, Vec3.ZERO, false);
         AABB box = AABB.ofSize(Vec3.atCenterOf(station.getBlockPos()), 12.0, 24.0, 12.0);
         for (CargoDroneEntity drone : level.getEntitiesOfClass(CargoDroneEntity.class, box)) {
@@ -2270,6 +2305,59 @@ final class TreraQaRunner {
         advance(Stage.S9_WAIT_REMOTE_DRONE_ARRIVAL);
     }
 
+    private void verifyAddonTerminal(ServerLevel level, FakePlayer player, String dim, ItemStack terminal, String id) {
+        var pos = TreraCoords.toCore(s9NonStationChestPos);
+        var actions = new AtomicInteger();
+        var target = new RemoteStationTarget() {
+            @Override public RemoteStationSnapshot snapshot() {
+                return new RemoteStationSnapshot(dim, pos, "qa:depot", "minecraft:chest", "Remote depot",
+                        true, "", 0, 0);
+            }
+            @Override public boolean allowsTerminalAccess(String actor) {
+                return player.getUUID().toString().equals(actor);
+            }
+            @Override public RemoteStationActionResult performAction(RemoteStationAction action) {
+                if (!allowsTerminalAccess(action.actorId())) return RemoteStationActionResult.fail("");
+                actions.incrementAndGet();
+                if (RemoteStationAction.ACTION_OPEN_UI.equals(action.actionId())) {
+                    player.containerMenu = net.minecraft.world.inventory.ChestMenu.threeRows(906, player.getInventory());
+                }
+                return RemoteStationActionResult.ok("", RemoteStationAction.ACTION_DISPATCH.equals(action.actionId()));
+            }
+        };
+        var before = player.containerMenu;
+        TransiteraApi.remoteStations().registerDirectTarget(dim, pos, target);
+        try {
+            var rows = TerminalSessionService.resolveTargets(player, terminal);
+            qa.check("s9.addon.list", rows.stream().anyMatch(row -> row.external() && row.isConnectable()
+                    && row.stationPos().equals(pos)), rows.toString());
+            qa.check("s9.addon.adjacency", !AddonTerminals.open(level, player, s9CommSecondPos, s9NonStationChestPos, id)
+                    && actions.get() == 0, "non-adjacent base");
+            qa.check("s9.addon.open", AddonTerminals.open(level, player, s9CommMainPos, s9NonStationChestPos, id)
+                    && actions.get() == 1, "open");
+            OperationTerminalItem.setStoredFe(terminal, 500);
+            qa.check("s9.addon.dispatch", AddonTerminals.command(level, player, s9NonStationChestPos,
+                    RemoteStationAction.ACTION_DISPATCH, java.util.Map.of()) && actions.get() == 2
+                    && OperationTerminalItem.getStoredFe(terminal) == 100, "billing");
+            AddonTerminals.command(level, player, s9NonStationChestPos,
+                    RemoteStationAction.ACTION_DISPATCH, java.util.Map.of());
+            qa.check("s9.addon.balance", actions.get() == 2, "insufficient balance must reject before dispatch");
+            OperationTerminalItem.setStoredFe(terminal, 500);
+            TransiteraApi.remoteStations().unregisterDirectTarget(dim, pos);
+            boolean blocked = AddonTerminals.command(level, player, s9NonStationChestPos,
+                    RemoteStationAction.ACTION_DISPATCH, java.util.Map.of());
+            boolean stillBound = AddonTerminals.command(level, player, s9NonStationChestPos,
+                    RemoteStationAction.ACTION_DISPATCH, java.util.Map.of());
+            qa.check("s9.addon.disconnect", blocked && !stillBound && actions.get() == 2
+                    && OperationTerminalItem.getStoredFe(terminal) == 500, "disconnect before dispatch");
+        } finally {
+            player.containerMenu = before;
+            TransiteraApi.remoteStations().unregisterDirectTarget(dim, pos);
+        }
+        qa.check("s9.addon.removed", !AddonTerminals.open(level, player, s9CommMainPos, s9NonStationChestPos, id),
+                "removed target");
+    }
+
     private void runScenario9AdjacencyRemoteAndDispatch(ServerLevel level) {
         FakePlayer player = FakePlayerFactory.getMinecraft(level);
         String dim = level.dimension().location().toString();
@@ -2353,6 +2441,7 @@ final class TreraQaRunner {
 
         // 3. Remote Read-Only Station Menus (SmartPortMenu & CargoStationMenu)
         player.getInventory().setItem(0, terminal);
+        verifyAddonTerminal(level, player, dim, terminal, terminalId);
         player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 16));
         player.getInventory().setItem(10, new ItemStack(Items.DIAMOND, 4));
 
@@ -2622,6 +2711,28 @@ final class TreraQaRunner {
         qa.check("s7.write_drone_dispatched", stA.tryDispatch(level, true), "stA=" + stA.getStatusKey());
         s7BoatTransitId = findLatestTransitFrom(level, s7PortAPos, VehicleKind.ELECTRIC_CARGO_BOAT).id();
         s7DroneTransitId = findLatestTransitFrom(level, s7StationAPos, VehicleKind.HEAVY_DRONE).id();
+
+        ServerLevel nether = riftLevel(level);
+        CargoStationBlockEntity home = TreraQaHelpers.placeCargoStation(level, riftHome, "Rift Home");
+        CargoStationBlockEntity away = TreraQaHelpers.placeCargoStation(nether, riftAway, "Rift Away");
+        home.setItem(CargoStationBlockEntity.SLOT_RF_CHIP, TreraQaHelpers.itemStack("trera:rf_chip_1", 1));
+        home.setItem(CargoStationBlockEntity.SLOT_DRONE_BAY_START, TreraQaHelpers.itemStack("trera:transport_drone", 1));
+        int slot = CargoStationBlockEntity.SLOT_UPGRADE_START;
+        ItemStack boosters = TreraQaHelpers.itemStack("trera:signal_amplifier_upgrade", 4);
+        home.setItem(slot, boosters.copy());
+        home.setItem(slot + 1, TreraQaHelpers.itemStack("trera:dimension_rift_upgrade", 1));
+        home.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 17));
+        home.setAutoReturn(true);
+        FeFixture.set(home, 57_000);
+        FeFixture.set(away, 57_000);
+        home.cycleTarget(level, -1);
+        var sync = home.buildSyncPacket(level);
+        qa.check("s7.rift.selection_and_limit", riftAway.equals(sync.targetPos()) && sync.rfRange() == 4096
+                && !home.canPlaceItem(slot + 2, boosters) && "minecraft:the_nether".equals(sync.targetDimension()),
+                "selected=" + sync.targetDimension() + " " + sync.targetPos());
+        qa.check("s7.rift.launch", home.tryDispatch(level, true) && home.getStoredFe() == 1000,
+                "status=" + home.getStatusKey());
+        s7RiftId = findLatestTransitFrom(nether, riftHome, VehicleKind.STANDARD_DRONE).id();
     }
 
     private void runScenario7WriteSaveAndHalt(MinecraftServer server, ServerLevel level) throws Exception {
@@ -2659,6 +2770,7 @@ final class TreraQaRunner {
         Map<String, String> extra = new LinkedHashMap<>();
         extra.put("persist.boat.id", s7BoatTransitId.toString());
         extra.put("persist.drone.id", s7DroneTransitId.toString());
+        extra.put("persist.rift.id", s7RiftId.toString());
         extra.put("persist.boat.expectedItems", Integer.toString(s7ExpectedBoatItems));
         extra.put("persist.drone.expectedItems", Integer.toString(s7ExpectedDroneItems));
         extra.put("persist.boat.savedX", Double.toString(boatOpt.get().currentPos().x()));
@@ -2687,6 +2799,13 @@ final class TreraQaRunner {
         }
         s7BoatTransitId = UUID.fromString(prev.getProperty("persist.boat.id"));
         s7DroneTransitId = UUID.fromString(prev.getProperty("persist.drone.id"));
+        s7RiftId = UUID.fromString(prev.getProperty("persist.rift.id"));
+        var landing = LogisticsLevelManager.data(riftLevel(level));
+        var flight = landing.transitEngine().getTransit(s7RiftId).orElseThrow();
+        qa.check("s7.rift.restore", flight.isRiftAscent() && flight.segmentProgress() > 0
+                && landing.getTransitCargo(s7RiftId).stream().mapToInt(ItemStack::getCount).sum() == 17
+                && landing.stationRegistry().reservedBayFor(flight.targetPos(), s7RiftId).isPresent(),
+                "progress=" + flight.segmentProgress());
         s7ExpectedBoatItems = Integer.parseInt(prev.getProperty("persist.boat.expectedItems"));
         s7ExpectedDroneItems = Integer.parseInt(prev.getProperty("persist.drone.expectedItems"));
         double savedCommEu = Double.parseDouble(prev.getProperty("persist.comm.fe"));
@@ -2748,7 +2867,9 @@ final class TreraQaRunner {
         if (stageTicks > 650) {
             throw new AssertionError("Scenario 7 persisted transits did not complete within 650 ticks after cold restart");
         }
-        if (LogisticsLevelManager.isTransitActive(level, s7BoatTransitId)
+        if (LogisticsLevelManager.engine(riftLevel(level)).getTransit(s7RiftId).isPresent()
+                || LogisticsLevelManager.engine(level).getTransit(s7RiftId).isPresent()
+                || LogisticsLevelManager.isTransitActive(level, s7BoatTransitId)
                 || LogisticsLevelManager.isTransitActive(level, s7DroneTransitId)) {
             return;
         }
@@ -2761,6 +2882,13 @@ final class TreraQaRunner {
         qa.checkEquals("s7.read_boat_delivered_all_items", s7ExpectedBoatItems, TreraQaHelpers.totalItemCount(boatDelivered));
         qa.checkEquals("s7.read_drone_delivered_all_items", s7ExpectedDroneItems, TreraQaHelpers.totalItemCount(droneDelivered));
 
+        CargoStationBlockEntity home = (CargoStationBlockEntity) level.getBlockEntity(riftHome);
+        CargoStationBlockEntity away = (CargoStationBlockEntity) riftLevel(level).getBlockEntity(riftAway);
+        qa.check("s7.rift.deliver_once_and_return", home.getStoredFe() == 1000 && away.getStoredFe() == 1000
+                && "minecraft:the_nether".equals(home.getTargetDimension())
+                && Integer.bitCount(home.getDockedBayMask()) == 1 && away.getDockedBayMask() == 0
+                && TreraQaHelpers.countStationStorage(away).getOrDefault(Items.AMETHYST_SHARD, 0) == 17,
+                "home=" + home.getStoredFe() + ", away=" + away.getStoredFe());
         qa.check("s7.read_boat_docked_at_target", portB.findDockedBoat(level) != null, "boat docked cleanly");
         AABB canalBox = new AABB(-45, WATER_Y - 2, -95, 45, WATER_Y + 4, -85);
         int boatCount = level.getEntitiesOfClass(ElectricCargoBoatEntity.class, canalBox).size();

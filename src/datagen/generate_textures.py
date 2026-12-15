@@ -3,7 +3,7 @@
 
 Generates all original CC BY-SA 4.0 textures under assets/trera/textures/:
   - 16 block textures (16x16): Smart Port (5), Cargo Station (5), Comm Base Station (6)
-  - 8 item textures (16x16): Boat, Drones (2), RF Chips (3), Chunk Loader, Operation Terminal
+  - 10 item textures (16x16): Boat, Drones (2), RF Chips (3), Upgrades (3), Operation Terminal
   - 3 entity textures (128x128 ChestBoat UV + two 64x64 CargoDrone UVs)
   - 3 GUI textures (512x256 atlases: 392x234 2-zone machine panels + 320x224 Operation Terminal)
 
@@ -966,6 +966,51 @@ def make_item_rf_chip(tier: int) -> Image.Image:
             "D": rgba("#FFFFFF"),  # pure white lapotron core
         }
         return render_grid(grid, pal)
+
+
+def make_drone_upgrade(rift: bool) -> Image.Image:
+    """Machinera module frame with a split violet aperture or a pair of cyan signal waves."""
+    palette = {
+        "B": "#181E26", "D": "#DCE6F0", "E": "#B3C0CF", "F": "#0C1017",
+        "G": "#8391A1", "I": "#121720", "K": "#4E5A69", "L": "#1A1F28",
+        "M": "#B27214", "N": "#FFF8CC", "O": "#E6A822",
+        "C": "#DB82FF" if rift else "#31F6DF",
+        "H": "#FFF3FF" if rift else "#D9FFFF",
+        "S": "#8541DE" if rift else "#099FAF",
+        "P": "#4B237F" if rift else "#12546D",
+    }
+    glyph = [
+        "IIISPIHCI",
+        "IISCIHCSH",
+        "ISCIPHCIP",
+        "PCIICCSIS",
+        "SCISHCIPC",
+        "CISPCHICS",
+        "PICHIPCSI",
+        "SHCIIHSII",
+        "ICIIPPIII",
+    ] if rift else [
+        "IHIIIIIHI",
+        "HCISHISCH",
+        "CISIIISIC",
+        "CICIHICIC",
+        "SISIHISIS",
+        "PSIPCPISP",
+        "IIIICIIII",
+        "IIICSCIII",
+        "IICHSHCII",
+    ]
+    rows = [
+        "..BBBBBBBBBBBB..",
+        ".BCDDDDDDDDDDCB.",
+        ".BEFFFFFFFFFFGB.",
+        *[".BEF" + row + "GB." for row in glyph],
+        ".BKKKKKKKKKKKBB.",
+        ".BLMLLLMLLLMLLB.",
+        "..BNOBBNOBBNOB..",
+        "..BBBBBBBBBBBB..",
+    ]
+    return render_grid(rows, {k: rgba(v) for k, v in palette.items()})
 
 
 def make_item_chunk_loading_upgrade() -> Image.Image:
@@ -2449,7 +2494,7 @@ def generate_preview(out_path: Path, generated: dict[str, Image.Image]):
     items = [
         "item/electric_cargo_boat", "item/transport_drone", "item/heavy_transport_drone",
         "item/rf_chip_1", "item/rf_chip_2", "item/rf_chip_3", "item/chunk_loading_upgrade",
-        "item/operation_terminal",
+        "item/operation_terminal", "item/dimension_rift_upgrade", "item/signal_amplifier_upgrade",
     ]
     entities = [
         "entity/boat/electric_cargo_boat",
@@ -2485,18 +2530,20 @@ def generate_preview(out_path: Path, generated: dict[str, Image.Image]):
         draw.text((cx + 86, cy + 28), line1, fill=text_col)
         draw.text((cx + 86, cy + 44), line2, fill=rgba("#9FB2C8"))
 
-    # Section 2: Items (1 row of 8)
+    # Section 2: Items (1 row of 10)
     y += 428
     draw.text((20, y), "ITEMS (16x16 @ 4x = 64x64)", fill=hdr_col)
     y += 18
     for idx, key in enumerate(items):
-        cx = 20 + idx * 143
+        cx = 20 + idx * 114
         cy = y
-        draw.rectangle([cx, cy, cx + 135, cy + 106], fill=card_bg, outline=border)
+        draw.rectangle([cx, cy, cx + 109, cy + 106], fill=card_bg, outline=border)
         tile = generated[key].resize((16 * scale, 16 * scale), Image.NEAREST)
-        sheet.alpha_composite(tile, (cx + 36, cy + 10))
+        sheet.alpha_composite(tile, (cx + 23, cy + 10))
         label = key.split("/", 1)[1]
-        draw.text((cx + 6, cy + 82), label[:20], fill=text_col)
+        parts = label.rsplit("_", 1) if len(label) > 16 else [label]
+        for line, text in enumerate(parts):
+            draw.text((cx + 6, cy + 78 + line * 12), text, fill=text_col)
 
     # Section 3: Entity UV Maps (Boat 128x128 @ 3x = 384x384; Drones 64x64 @ 4x = 256x256)
     y += 124
@@ -2738,6 +2785,8 @@ def main():
         "item/rf_chip_2": lambda: make_item_rf_chip(2),
         "item/rf_chip_3": lambda: make_item_rf_chip(3),
         "item/chunk_loading_upgrade": make_item_chunk_loading_upgrade,
+        "item/dimension_rift_upgrade": lambda: make_drone_upgrade(True),
+        "item/signal_amplifier_upgrade": lambda: make_drone_upgrade(False),
         "item/operation_terminal": make_item_operation_terminal,
         "entity/boat/electric_cargo_boat": make_entity_electric_cargo_boat,
         "entity/drone/transport_drone": lambda: make_entity_drone(False),

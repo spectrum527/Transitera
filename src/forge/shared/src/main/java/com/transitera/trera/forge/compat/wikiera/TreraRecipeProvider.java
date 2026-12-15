@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Optional Wikiera ({@code wikiera}) {@link EraRecipeProvider} Java SPI exposing Transitera's
- * 11 canonical crafting recipes to Wikiera's in-game recipe and "Uses" viewer.
+ * 13 canonical crafting recipes to Wikiera's in-game recipe and "Uses" viewer.
  *
  * <p>Registered via {@code META-INF/services/com.wikiera.core.api.EraRecipeProvider} and strictly
  * isolated inside {@code compat/wikiera/}.
@@ -62,7 +62,7 @@ public final class TreraRecipeProvider implements EraRecipeProvider {
     }
 
     private static List<WikiMachineRecipe> buildRecipes() {
-        List<WikiMachineRecipe> list = new ArrayList<>(11);
+        List<WikiMachineRecipe> list = new ArrayList<>(13);
         // 1. Smart Port
         list.add(crafting(
                 LogisticsConstants.SMART_PORT_ID,
@@ -188,6 +188,12 @@ public final class TreraRecipeProvider implements EraRecipeProvider {
                         "mhera:re_battery", 1
                 )
         ));
+        list.add(crafting(LogisticsConstants.UPGRADE_DIMENSION_RIFT, mapOf(
+                "mhera:alloy", 4, "minecraft:ender_eye", 1, "mhera:advanced_circuit", 2,
+                LogisticsConstants.RF_CHIP_3_ID, 1, "mhera:lapotron_crystal", 1)));
+        list.add(crafting(LogisticsConstants.UPGRADE_SIGNAL_AMPLIFIER, mapOf(
+                "mhera:insulated_gold_cable", 4, "mhera:frequency_transmitter", 2,
+                "mhera:gold_plate", 2, "mhera:advanced_circuit", 1)));
         return List.copyOf(list);
     }
 

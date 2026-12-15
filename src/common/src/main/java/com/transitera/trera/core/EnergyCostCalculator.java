@@ -169,6 +169,12 @@ public final class EnergyCostCalculator {
         return TransiteraApi.costPipeline().evaluate(ctx, rawDroneDistanceCost(vehicle, manhattanDistance));
     }
 
+    /** One rift crossing pays twice the third band, regardless of either dimension's coordinates. */
+    static EnergyCost riftCost(FreightCostContext context, FreightCostPipeline pipeline) {
+        EnergyCost base = rawDroneDistanceCost(context.vehicleSpec(), LogisticsConstants.DRONE_RANGE_BAND_3);
+        return pipeline.evaluate(context, FreightCostPipeline.scaleCost(base, 2.0));
+    }
+
     private static EnergyCost rawDroneDistanceCost(VehicleSpec vehicle, int manhattanDistance) {
         LogisticsConfig cfg = TransiteraApi.config();
         double baseFe;

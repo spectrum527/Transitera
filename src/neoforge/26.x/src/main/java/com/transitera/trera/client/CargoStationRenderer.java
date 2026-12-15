@@ -1,5 +1,6 @@
 package com.transitera.trera.client;
 
+import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
 import com.transitera.trera.core.AirspaceRouter;
 import com.transitera.trera.core.Vec3d;
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CargoStationRenderer
         implements BlockEntityRenderer<CargoStationBlockEntity, CargoStationRenderer.StationRenderState> {
 
-    private static final float ROOF_DRONE_BASE_SCALE = 0.28F;
+    private static final float ROOF_DRONE_BASE_SCALE = DroneFlight.PARKED_SCALE;
 
     private final CargoDroneModel model;
 
@@ -84,7 +85,7 @@ public final class CargoStationRenderer
             CargoDroneModel.RenderState droneState = new CargoDroneModel.RenderState();
             droneState.heavy = heavy;
             droneState.airborne = false;
-            droneState.ageInTicks = 0.0F;
+            droneState.rotorTime = 0.0F;
             droneState.lightCoords = state.roofLightCoords;
 
             poseStack.pushPose();

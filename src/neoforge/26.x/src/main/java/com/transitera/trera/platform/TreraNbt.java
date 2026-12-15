@@ -18,6 +18,11 @@ public final class TreraNbt {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TreraNbt.class);
 
+    /** Decode the stored drone compound using this release's SNBT syntax. */
+    public static CompoundTag parseDroneTag(String data) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return net.minecraft.nbt.TagParser.parseCompoundFully(data);
+    }
+
     private TreraNbt() {
     }
 

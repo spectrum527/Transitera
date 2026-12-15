@@ -1,7 +1,5 @@
 package com.transitera.trera.forge.util;
 
-import com.transitera.trera.core.BlockPos3i;
-import com.transitera.trera.core.CommBinding;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.RemoteDisconnectReason;
 import com.transitera.trera.core.TerminalTargetEntry;
@@ -15,8 +13,9 @@ import com.transitera.trera.forge.compat.TreraCuriosCompat;
 import com.transitera.trera.forge.gui.CargoStationMenu;
 import com.transitera.trera.forge.gui.SmartPortMenu;
 import com.transitera.trera.forge.item.OperationTerminalItem;
-import com.transitera.trera.forge.network.TreraNetwork;
 import com.transitera.trera.forge.network.S2CTerminalSyncPacket;
+import com.transitera.trera.forge.network.TreraNetwork;
+import com.transitera.trera.world.AddonTerminals;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -123,25 +122,8 @@ public final class TerminalSessionService {
      * deduplicated list of {@link TerminalTargetEntry} rows without forcing any chunk loads.
      */
     public static List<TerminalTargetEntry> resolveTargets(ServerPlayer player, ItemStack terminalStack) {
-        ServerLevel level = ForgeCompat.serverLevel(player);
-        String playerDim = level.dimension().location().toString();
-        BlockPos3i playerPos = TreraCoords.toCore(player.blockPosition());
-        List<CommBinding> bindings = OperationTerminalItem.getBindings(terminalStack);
-
-        return TerminalTargetResolver.resolve(playerDim, playerPos, bindings, binding -> {
-            BlockPos commPos = TreraCoords.toMc(binding.pos());
-            if (!isChunkLoadedAndTicking(level, commPos)) {
-                return TerminalTargetResolver.CommProbeResult.unloaded();
-            }
-            BlockEntity be = level.getBlockEntity(commPos);
-            if (!(be instanceof CommBaseStationBlockEntity comm)) {
-                return TerminalTargetResolver.CommProbeResult.missing();
-            }
-            return TerminalTargetResolver.CommProbeResult.present(
-                    comm.isOnline(),
-                    comm.findAdjacentStations(level)
-            );
-        });
+        return AddonTerminals.entries(ForgeCompat.serverLevel(player), player,
+                OperationTerminalItem.getBindings(terminalStack));
     }
 
     /**

@@ -1,7 +1,5 @@
 package com.transitera.trera.api;
 
-import com.transitera.trera.api.event.LogisticsEventBus;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -33,14 +31,10 @@ import java.util.function.BiConsumer;
  */
 public final class TransiteraExtensions {
 
-    private static final Comparator<TransiteraExtensionProvider> ORDER = Comparator
-            .comparingInt(TransiteraExtensionProvider::priority)
-            .thenComparing(p -> normalizeId(p.providerId()));
-
     private static final Object LOCK = new Object();
     private static final Set<String> LOADED_IDS = new LinkedHashSet<>();
     private static final Map<String, TransiteraExtensionProvider> PROGRAMMATIC_PROVIDERS = new LinkedHashMap<>();
-    private static final List<LogisticsEventBus.Subscription> SPI_SUBSCRIPTIONS = new ArrayList<>();
+    private static final Map<String, RegistrationScope> SCOPES = new LinkedHashMap<>();
     private static volatile boolean defaultDiscovered = false;
 
     private TransiteraExtensions() {
@@ -70,7 +64,7 @@ public final class TransiteraExtensions {
             }
             defaultDiscovered = true;
             List<TransiteraExtensionProvider> discovered = collectFromDefaultLoaders(errorHandler);
-            discovered.sort(ORDER);
+            sortProviders(discovered, errorHandler);
             int newlyRegistered = 0;
             for (TransiteraExtensionProvider provider : discovered) {
                 if (invokeSingle(provider, errorHandler, false)) {
@@ -95,7 +89,7 @@ public final class TransiteraExtensions {
                     ? classLoader
                     : TransiteraExtensionProvider.class.getClassLoader();
             List<TransiteraExtensionProvider> discovered = scanClassLoader(effective, errorHandler);
-            discovered.sort(ORDER);
+            sortProviders(discovered, errorHandler);
             int newlyRegistered = 0;
             for (TransiteraExtensionProvider provider : discovered) {
                 if (invokeSingle(provider, errorHandler, false)) {
@@ -134,6 +128,7 @@ public final class TransiteraExtensions {
             if (id.isEmpty()) {
                 return false;
             }
+            if (LOADED_IDS.contains(id)) return false;
             PROGRAMMATIC_PROVIDERS.put(id, provider);
             return invokeSingle(provider, errorHandler, false);
         }
@@ -151,6 +146,9 @@ public final class TransiteraExtensions {
             return false;
         }
         synchronized (LOCK) {
+            if (!PROGRAMMATIC_PROVIDERS.containsKey(id)) return false;
+            var scope = SCOPES.remove(id);
+            if (scope != null) scope.rollback();
             LOADED_IDS.remove(id);
             return PROGRAMMATIC_PROVIDERS.remove(id) != null;
         }
@@ -178,7 +176,7 @@ public final class TransiteraExtensions {
      */
     public static int reloadAll(BiConsumer<String, Throwable> errorHandler) {
         synchronized (LOCK) {
-            clearTrackedSubscriptions();
+            clearContributions();
             LOADED_IDS.clear();
             defaultDiscovered = true;
 
@@ -194,7 +192,7 @@ public final class TransiteraExtensions {
             }
 
             List<TransiteraExtensionProvider> ordered = new ArrayList<>(mergedById.values());
-            ordered.sort(ORDER);
+            sortProviders(ordered, errorHandler);
 
             int applied = 0;
             for (TransiteraExtensionProvider provider : ordered) {
@@ -225,7 +223,7 @@ public final class TransiteraExtensions {
     /** Resets all discovery state, programmatic providers, and SPI subscriptions (for test isolation). */
     public static void resetForTest() {
         synchronized (LOCK) {
-            clearTrackedSubscriptions();
+            clearContributions();
             LOADED_IDS.clear();
             PROGRAMMATIC_PROVIDERS.clear();
             defaultDiscovered = false;
@@ -280,13 +278,20 @@ public final class TransiteraExtensions {
         if (!forceReload && LOADED_IDS.contains(id)) {
             return false;
         }
-        TransiteraExtensionContext scopedContext =
-                TransiteraExtensionContext.trackingSubscriptions(SPI_SUBSCRIPTIONS);
+        // Initialize built-in cost modifiers before tracking registrations by an addon.
+        TransiteraApi.costPipeline();
+        var scope = new RegistrationScope();
         try {
-            provider.register(scopedContext);
+            try {
+                provider.register(TransiteraExtensionContext.GLOBAL);
+            } finally {
+                scope.end();
+            }
+            SCOPES.put(id, scope);
             LOADED_IDS.add(id);
             return true;
         } catch (Throwable t) {
+            scope.rollback();
             reportError(errorHandler, id, t);
             return false;
         }
@@ -314,15 +319,28 @@ public final class TransiteraExtensions {
         return id;
     }
 
-    private static void clearTrackedSubscriptions() {
-        for (LogisticsEventBus.Subscription sub : SPI_SUBSCRIPTIONS) {
+    private static void clearContributions() {
+        var previous = new ArrayList<>(SCOPES.values());
+        SCOPES.clear();
+        for (int i = previous.size() - 1; i >= 0; i--) previous.get(i).rollback();
+    }
+
+    private static void sortProviders(List<TransiteraExtensionProvider> providers,
+                                      BiConsumer<String, Throwable> errors) {
+        record Ranked(TransiteraExtensionProvider provider, String id, int priority) {}
+        List<Ranked> ranked = new ArrayList<>();
+        for (var provider : providers) {
+            String id = safeProviderId(provider, errors);
+            if (id.isEmpty()) continue;
             try {
-                sub.unsubscribe();
-            } catch (Throwable ignored) {
-                // Keep cleanup resilient across partial failures.
+                ranked.add(new Ranked(provider, id, provider.priority()));
+            } catch (Throwable failure) {
+                reportError(errors, id, failure);
             }
         }
-        SPI_SUBSCRIPTIONS.clear();
+        ranked.sort(Comparator.comparingInt(Ranked::priority).thenComparing(Ranked::id));
+        providers.clear();
+        for (var candidate : ranked) providers.add(candidate.provider());
     }
 
     private static void reportError(

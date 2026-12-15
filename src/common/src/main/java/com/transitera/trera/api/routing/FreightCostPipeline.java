@@ -1,5 +1,6 @@
 package com.transitera.trera.api.routing;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.core.EnergyCost;
@@ -116,9 +117,7 @@ public final class FreightCostPipeline {
         if (normId.isEmpty()) {
             throw new IllegalArgumentException("FreightCostModifier.modifierId() must not be blank");
         }
-        modifiers.removeIf(existing -> normalizeId(existing.modifierId()).equals(normId));
-        modifiers.add(modifier);
-        modifiers.sort(ORDER);
+        RegistrationScope.replace(this, modifiers, normId, existing -> normalizeId(existing.modifierId()).equals(normId), modifier, ORDER);
     }
 
     /**

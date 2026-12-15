@@ -27,6 +27,9 @@ public enum DispatchFailure {
     /** Cargo Station has no RF Chip installed in its RF chip slot. */
     NO_RF_CHIP("status.trera.failure.no_rf_chip"),
 
+    /** Cross-dimensional cargo requires a rift module at dispatch. */
+    NO_DIMENSION_RIFT("status.trera.failure.no_dimension_rift"),
+
     /** Target Cargo Station exceeds the installed RF Chip's maximum Manhattan range. */
     OUT_OF_RF_RANGE("status.trera.failure.out_of_rf_range"),
 

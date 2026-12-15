@@ -22,7 +22,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:rf_chip_2> upgrades §<link;trera:rf_chip_1#overview;RF Chip I> with insulated gold cables, advanced circuits, gold plates, and ender pearls, raising a §<link;trera:cargo_station#overview;Cargo Station>'s maximum dispatch range to 512 blocks (3D Manhattan distance). It is also an ingredient in §<link;trera:rf_chip_3#overview;RF Chip III>. Flight energy depends on actual distance instead of chip tier, so routes within 256 blocks still pay Band 1 rates."
+          "text": "§<item;trera:rf_chip_2> upgrades §<link;trera:rf_chip_1#overview;RF Chip I> with insulated gold cables, advanced circuits, gold plates, and ender pearls, raising a §<link;trera:cargo_station#overview;Cargo Station>'s maximum dispatch range to 512 blocks (3D Manhattan distance). It is also an ingredient in §<link;trera:rf_chip_3#overview;RF Chip III>. Flight energy depends on actual route distance, so routes within 256 blocks still pay Band 1 rates (3,200 / 6,400 FE) even with RF Chip II installed."
         },
         {
           "type": "table",

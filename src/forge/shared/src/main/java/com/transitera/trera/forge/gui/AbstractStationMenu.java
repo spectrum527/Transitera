@@ -206,6 +206,14 @@ public abstract class AbstractStationMenu extends AbstractContainerMenu {
         }
 
         @Override
+        public void setChanged() {
+            if (serverBlockEntity != null && getSlotIndex() >= serverBlockEntity.upgradeStartIndex()) {
+                serverBlockEntity.invalidateUpgrades();
+            }
+            super.setChanged();
+        }
+
+        @Override
         public boolean mayPlace(ItemStack stack) {
             if (remoteMode) {
                 return false;

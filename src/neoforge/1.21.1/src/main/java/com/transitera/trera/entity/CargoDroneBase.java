@@ -12,6 +12,26 @@ import net.minecraft.world.level.Level;
  */
 public abstract class CargoDroneBase extends Entity {
 
+    private double targetX, targetY, targetZ;
+    private float targetYaw;
+    private int remaining;
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        targetX = x;
+        targetY = y;
+        targetZ = z;
+        targetYaw = yaw;
+        remaining = Math.max(1, Math.min(steps, 2));
+    }
+
+    /** Keep one tick of interpolation while tracking a server-authored route. */
+    protected void interpolateFlight() {
+        if (remaining > 0) {
+            lerpPositionAndRotationStep(remaining--, targetX, targetY, targetZ, targetYaw, 0);
+        }
+    }
+
     protected CargoDroneBase(EntityType<?> type, Level level) {
         super(type, level);
     }

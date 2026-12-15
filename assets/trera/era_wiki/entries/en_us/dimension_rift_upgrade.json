@@ -1,0 +1,62 @@
+{
+  "id": "dimension_rift_upgrade",
+  "category": "components",
+  "order": 60,
+  "title": "Dimension Rift Upgrade",
+  "summary": "Drones cross to a Cargo Station in another dimension 3 seconds after launch, regardless of distance.",
+  "icon": "trera:dimension_rift_upgrade",
+  "tags": [
+    "trera",
+    "dimension_rift_upgrade",
+    "drone",
+    "upgrade",
+    "Dimension Rift Upgrade"
+  ],
+  "item_bindings": [
+    "trera:dimension_rift_upgrade"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Installation and cost",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Install one Dimension Rift Upgrade and an RF Chip of any tier in the departing §<link;trera:cargo_station#overview;Cargo Station>, then use the target arrows to pick a station marked with a dimension name. Entering coordinates manually always selects a station in the current dimension."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Drone",
+            "FE per leg",
+            "Single-use batteries"
+          ],
+          "rows": [
+            [
+              "§<link;trera:transport_drone#overview;Transport Drone>",
+              "56,000 FE",
+              "10"
+            ],
+            [
+              "§<link;trera:heavy_transport_drone#overview;Heavy Transport Drone>",
+              "112,000 FE",
+              "20"
+            ]
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "The departing station still reserves an open landing bay before takeoff. If the destination chunk is unloaded, cargo waits in transit and unloads once the chunk loads.",
+            "The receiving station pays for automatic return without needing an RF Chip or another Dimension Rift Upgrade. Paying for a Heavy Transport Drone in FE requires at least two Energy Storage Upgrades in the paying station."
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:dimension_rift_upgrade",
+          "title": "Dimension Rift Upgrade recipe"
+        }
+      ]
+    }
+  ]
+}

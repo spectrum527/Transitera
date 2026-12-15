@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Optional Wikiera {@link EraRecipeProvider} Java SPI exposing all 11 Transitera crafting recipes
+ * Optional Wikiera {@link EraRecipeProvider} Java SPI exposing all 13 Transitera crafting recipes
  * dynamically to the in-game encyclopedia. Strictly isolated inside {@code compat/wikiera/}.
  */
 public final class TreraRecipeProvider implements EraRecipeProvider {
@@ -105,7 +105,20 @@ public final class TreraRecipeProvider implements EraRecipeProvider {
                     item("mhera:chunk_loader", 1),
                     item("minecraft:ender_eye", 1)
             )),
-            // 10. Communication Base Station: ["CFC", "IMI", "WBW"]
+            new CraftingRecipeDef("trera:dimension_rift_upgrade", 1, List.of(
+                    item("mhera:alloy", 4),
+                    item("minecraft:ender_eye", 1),
+                    tag("circuits/advanced", "mhera:advanced_circuit", 2),
+                    item("trera:rf_chip_3", 1),
+                    item("mhera:lapotron_crystal", 1)
+            )),
+            new CraftingRecipeDef("trera:signal_amplifier_upgrade", 1, List.of(
+                    item("mhera:insulated_gold_cable", 4),
+                    item("mhera:frequency_transmitter", 2),
+                    tag("plates/gold", "mhera:gold_plate", 2),
+                    tag("circuits/advanced", "mhera:advanced_circuit", 1)
+            )),
+            // 12. Communication Base Station: ["CFC", "IMI", "WBW"]
             new CraftingRecipeDef("trera:comm_base_station", 1, List.of(
                     tag("circuits/basic", "mhera:circuit", 2),
                     item("mhera:frequency_transmitter", 1),
@@ -114,7 +127,7 @@ public final class TreraRecipeProvider implements EraRecipeProvider {
                     item("mhera:insulated_copper_cable", 2),
                     item("mhera:re_battery", 1)
             )),
-            // 11. Operation Terminal: ["IGI", "CFC", "WBW"]
+            // 13. Operation Terminal: ["IGI", "CFC", "WBW"]
             new CraftingRecipeDef("trera:operation_terminal", 1, List.of(
                     tag("plates/iron", "mhera:iron_plate", 2),
                     tag("glass_panes", "minecraft:glass_pane", 1),

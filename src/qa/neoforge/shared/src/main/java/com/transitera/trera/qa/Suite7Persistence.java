@@ -70,9 +70,25 @@ public final class Suite7Persistence {
     private int writeLaunchTick = 0;
     private UUID boatId;
     private UUID droneId;
+    private UUID riftId;
+    private boolean sawRiftLanding;
+
+    private static ServerLevel nether(ServerLevel level) {
+        return level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+    }
 
     private int readStartTick = -1;
     private boolean readDone = false;
+
+    private static ItemStack addonDrone() {
+        com.transitera.trera.api.TransiteraApi.vehicles().register(
+                com.transitera.trera.api.catalog.VehicleSpec.builder("qa:hauler", "minecraft:wooden_hoe",
+                        "trera:cargo_station").airborne(true).baseSpeed(0.80).cargoSlots(24).energyMultiplier(3).build());
+        var stack = new ItemStack(Items.WOODEN_HOE);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                net.minecraft.network.chat.Component.literal("Hauler #71"));
+        return stack;
+    }
 
     /** Runs write-phase setup + mid-flight launch + NBT round-trip + state dump before server halt. */
     public boolean tickWrite(ServerLevel level, int tick, QaChecks checks) {
@@ -83,13 +99,15 @@ public final class Suite7Persistence {
             return false;
         }
         if (!writePlaced) {
-            boolean chunksReady = TreraNative.isChunkEntityTicking(level, PERSIST_PORT_A.getX() >> 4, PERSIST_PORT_A.getZ() >> 4)
+            boolean chunksReady = TreraNative.isChunkEntityTicking(nether(level), 0, -3)
+                    && TreraNative.isChunkEntityTicking(level, PERSIST_PORT_A.getX() >> 4, PERSIST_PORT_A.getZ() >> 4)
                     && TreraNative.isChunkEntityTicking(level, PERSIST_PORT_B.getX() >> 4, PERSIST_PORT_B.getZ() >> 4)
                     && TreraNative.isChunkEntityTicking(level, PERSIST_AIR_A.getX() >> 4, PERSIST_AIR_A.getZ() >> 4)
                     && TreraNative.isChunkEntityTicking(level, PERSIST_AIR_B.getX() >> 4, PERSIST_AIR_B.getZ() >> 4);
             if (!chunksReady) {
                 if (tick - writeForceTick > 500) {
-                    throw new AssertionError("Timeout waiting for Suite 7 chunks to become entity-ticking");
+                    throw new AssertionError("Timeout waiting for Suite 7 chunks, Nether ticking="
+                            + TreraNative.isChunkEntityTicking(nether(level), 0, -3));
                 }
                 return false;
             }
@@ -103,6 +121,7 @@ public final class Suite7Persistence {
 
             var stBlock = QaChecks.block("trera:cargo_station").defaultBlockState();
             level.setBlockAndUpdate(PERSIST_AIR_A, stBlock);
+            nether(level).setBlockAndUpdate(PERSIST_AIR_A, stBlock);
             level.setBlockAndUpdate(PERSIST_AIR_B, stBlock);
             level.setBlockAndUpdate(PERSIST_AIR_B_CHEST, Blocks.CHEST.defaultBlockState());
 
@@ -140,8 +159,7 @@ public final class Suite7Persistence {
             airB.setStationName("Persist Air B");
             airA.setItem(CargoStationBlockEntity.RF_CHIP_SLOT,
                     new ItemStack(QaChecks.item(LogisticsConstants.RF_CHIP_1_ID), 1));
-            airA.setItem(CargoStationBlockEntity.DRONE_BAY_START,
-                    new ItemStack(QaChecks.item(LogisticsConstants.TRANSPORT_DRONE_ID), 1));
+            airA.setItem(CargoStationBlockEntity.DRONE_BAY_START, addonDrone());
             airA.setTargetPos(PERSIST_AIR_B);
             airA.setAutoReturn(false);
             airA.setEnergyPriority(EnergyPriority.FE_FIRST);
@@ -157,6 +175,26 @@ public final class Suite7Persistence {
                     "boatFail=" + bRes.failure() + ", droneFail=" + dRes.failure());
             boatId = bRes.transit().id();
             droneId = dRes.transit().id();
+            checks.check("s7.addon.price_and_identity", dRes.payment().feToSpend() == 9600
+                    && "qa:hauler".equals(dRes.transit().vehicleId()));
+            // Identical XYZ in different worlds must not be rejected as a self-dispatch.
+            ServerLevel other = nether(level);
+            CargoStationBlockEntity target = (CargoStationBlockEntity) other.getBlockEntity(PERSIST_AIR_A);
+            FeFixture.set(target, 57_000L);
+            FeFixture.set(airA, 57_000L);
+            airA.setItem(CargoStationBlockEntity.UPGRADE_START, new ItemStack(TreraRegistries.DIMENSION_RIFT_UPGRADE_ITEM.get()));
+            airA.setItem(CargoStationBlockEntity.DRONE_BAY_START + 1, new ItemStack(TreraRegistries.TRANSPORT_DRONE_ITEM.get()));
+            airA.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 17));
+            airA.setAutoReturn(true);
+            airA.setTargetPos(null);
+            airA.cycleTarget(level, -1);
+            var selected = airA.buildSyncPayload(level).selectedTargetInfo();
+            checks.check("s7.rift.target_selector", selected != null && selected.pos().equals(PERSIST_AIR_A)
+                    && selected.dimension().equals(TreraNative.dimensionId(other)) && selected.reachableFlag());
+            var rift = airA.tryDispatch(level, true);
+            checks.check("s7.rift.dispatch_once", rift.isSuccess() && airA.getStoredFe() == 1000
+                    && target.getStoredFe() == 57_000 && airA.countReadyDrones() == 0);
+            riftId = rift.transit().id();
             writeLaunched = true;
             writeLaunchTick = tick;
             return false;
@@ -217,6 +255,9 @@ public final class Suite7Persistence {
         Properties state = new Properties();
         state.setProperty("boatId", boatId.toString());
         state.setProperty("droneId", droneId.toString());
+        state.setProperty("riftId", riftId.toString());
+        checks.check("s7.rift.physical_ascent", LogisticsLevelManager.findLiveEntity(level, riftId) != null
+                && LogisticsLevelManager.findLiveEntity(nether(level), riftId) == null);
         state.setProperty("boatX", Double.toString(boat.currentPos().x()));
         state.setProperty("droneY", Double.toString(drone.currentPos().y()));
         state.setProperty("commEu", Double.toString(EXPECTED_COMM_FE));
@@ -232,6 +273,7 @@ public final class Suite7Persistence {
 
     /** Runs cold-restart read-phase startup assertions immediately after world load. */
     public void startRead(ServerLevel level, QaChecks checks) throws IOException {
+        addonDrone();
         QaChecks.setChunkRangeForced(level, 0, 4, -4, -3, true);
         Properties state = new Properties();
         try (var r = Files.newBufferedReader(STATE_FILE)) {
@@ -239,6 +281,14 @@ public final class Suite7Persistence {
         }
         boatId = UUID.fromString(state.getProperty("boatId"));
         droneId = UUID.fromString(state.getProperty("droneId"));
+        riftId = UUID.fromString(state.getProperty("riftId"));
+        QaChecks.setChunkRangeForced(nether(level), 0, 0, -3, -3, true);
+        var landing = LogisticsLevelManager.getData(nether(level));
+        var flight = landing.engine().getTransit(riftId).orElseThrow();
+        checks.check("s7.rift.restored", flight.isRiftAscent() && flight.segmentProgress() > 0
+                && landing.getCargo(riftId).stream().mapToInt(ItemStack::getCount).sum() == 17
+                && landing.stationRegistry().reservedBayFor(flight.targetPos(), riftId).isPresent()
+                && LogisticsLevelManager.getData(level).engine().getTransit(riftId).isEmpty());
         double savedBoatX = Double.parseDouble(state.getProperty("boatX"));
         double savedDroneY = Double.parseDouble(state.getProperty("droneY"));
         double savedCommEu = Double.parseDouble(state.getProperty("commEu"));
@@ -309,15 +359,32 @@ public final class Suite7Persistence {
             throw new AssertionError("Timeout waiting for cold-restarted mid-flight transits to finish");
         }
         var engine = LogisticsLevelManager.getData(level).engine();
-        if (engine.getTransit(boatId).isPresent() || engine.getTransit(droneId).isPresent()) {
+        ServerLevel other = nether(level);
+        var arrival = LogisticsLevelManager.getData(other).engine().getTransit(riftId);
+        if (arrival.isPresent() && !arrival.get().isRiftAscent()
+                && LogisticsLevelManager.findLiveEntity(other, riftId) != null
+                && LogisticsLevelManager.findLiveEntity(level, riftId) == null) {
+            sawRiftLanding = true;
+        }
+        if (arrival.isPresent() || engine.getTransit(riftId).isPresent()
+                || engine.getTransit(boatId).isPresent() || engine.getTransit(droneId).isPresent()) {
             return false;
         }
 
         SmartPortBlockEntity portA = (SmartPortBlockEntity) level.getBlockEntity(PERSIST_PORT_A);
         SmartPortBlockEntity portB = (SmartPortBlockEntity) level.getBlockEntity(PERSIST_PORT_B);
         CargoStationBlockEntity airB = (CargoStationBlockEntity) level.getBlockEntity(PERSIST_AIR_B);
+        CargoStationBlockEntity home = (CargoStationBlockEntity) level.getBlockEntity(PERSIST_AIR_A);
+        CargoStationBlockEntity away = (CargoStationBlockEntity) other.getBlockEntity(PERSIST_AIR_A);
+        checks.check("s7.rift.single_delivery_and_return", sawRiftLanding
+                && home.getTargetDimension().equals(TreraNative.dimensionId(other))
+                && home.getStoredFe() == 1000 && away.getStoredFe() == 1000
+                && home.countReadyDrones() == 1 && away.countReadyDrones() == 0
+                && QaChecks.countStorageItems(away).getOrDefault("minecraft:amethyst_shard", 0) == 17);
         var boatDelivered = QaChecks.countStorageItems(portB);
         var droneDelivered = QaChecks.countStorageItems(airB);
+        checks.check("s7.addon.cold_identity_and_components", ItemStack.isSameItemSameComponents(
+                addonDrone(), airB.getItem(CargoStationBlockEntity.DRONE_BAY_START)));
         var portAStorage = QaChecks.countStorageItems(portA);
 
         checks.check("s7.cold.restarted_boat_delivered_all_20_diamonds_to_storage",

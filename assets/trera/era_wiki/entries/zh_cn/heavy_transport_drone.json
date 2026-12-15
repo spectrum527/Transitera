@@ -23,7 +23,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:heavy_transport_drone> 由 §<link;trera:transport_drone#overview;运输无人机> 换装碳纤维转子叶片、高级电路板与高级合金装甲升级而成。其货舱容量扩充至 36 格（为标准无人机的 3 倍），单程能耗倍率为标准无人机的 2 倍，单位格位运输能耗降低三分之一。"
+          "text": "§<item;trera:heavy_transport_drone> 由 §<link;trera:transport_drone#overview;运输无人机> 换装碳纤维转子叶片、高级电路板与高级合金装甲升级而成。它的货舱扩大至 36 格（标准无人机的 3 倍），单程能耗是标准无人机的 2 倍，平均每格货物的运输能耗降低三分之一。"
         },
         {
           "type": "table",
@@ -68,8 +68,8 @@
         {
           "type": "bullets",
           "items": [
-            "重型无人机货舱（36 格）大于货运基站单侧待发货区或存储区（27 格）：在起点站加装 §<link;mhera:pulling_upgrade#overview;抽入升级> 可在发车时从相邻箱体补足其余 9 格舱位，在终点站加装 §<link;mhera:ejector_upgrade#overview;弹出升级> 可在卸货瞬间将超出 27 格的货物直接推入相邻容器。",
-            "远程档（513 至 1,024 格）单程耗电 56,000 FE，接近货运基站默认 57,600 FE 缓存上限；若站点同时装有持续耗电 8 FE/t 的 §<link;trera:chunk_loading_upgrade#overview;区块加载升级>，建议至少加装 1 张机电纪元 §<link;mhera:energy_storage_upgrade#overview;储能升级>（缓存提升至 97,600 FE），确保缓存随时够付单程电费。"
+            "重型无人机的 36 格货舱大于货运基站单侧 27 格的待发货区或存储区。在起点站装上 §<link;mhera:pulling_upgrade#overview;抽入升级>，可以在发车时从相邻箱子补足其余 9 格舱位；在终点站装上 §<link;mhera:ejector_upgrade#overview;弹出升级>，则能在卸货时把超出 27 格的货物直接推入相邻容器。",
+            "远程档（513 至 1,024 格）单程耗电 56,000 FE，接近货运基站默认的 57,600 FE 缓存上限。如果站点同时装有持续耗电 8 FE/t 的 §<link;trera:chunk_loading_upgrade#overview;区块加载升级>，建议至少加装 1 片机电纪元的 §<link;mhera:energy_storage_upgrade#overview;储能升级>（缓存提升至 97,600 FE），确保缓存随时够付单程电费。"
           ]
         }
       ]

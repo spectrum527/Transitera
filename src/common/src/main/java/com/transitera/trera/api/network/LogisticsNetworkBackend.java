@@ -1,5 +1,6 @@
 package com.transitera.trera.api.network;
 
+import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.api.catalog.VehicleSpec;
@@ -179,6 +180,10 @@ public interface LogisticsNetworkBackend {
             Optional<StationStatusView> originView = getStation(originPos);
             if (originView.isPresent() && !originView.get().rfChipId().isEmpty()) {
                 chipSpec = TransiteraApi.rfChips().findByItemId(originView.get().rfChipId()).orElse(null);
+                String count = originView.get().metadata().get("trera:signal_amplifiers");
+                if (count != null && count.matches("[1-4]")) {
+                    chipSpec = UpgradeSummary.amplify(chipSpec, Integer.parseInt(count));
+                }
             }
         }
 

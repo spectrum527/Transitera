@@ -44,6 +44,10 @@ public final class TreraEmiPlugin implements EmiPlugin {
         ), "info.trera.rf_chip");
         addInfo(registry, "chunk_loading_upgrade", List.of(EmiStack.of(TreraRegistries.CHUNK_LOADING_UPGRADE_ITEM.get())),
                 "info.trera.chunk_loading_upgrade");
+        addInfo(registry, "dimension_rift_upgrade", List.of(EmiStack.of(TreraRegistries.DIMENSION_RIFT_UPGRADE_ITEM.get())),
+                "info.trera.dimension_rift_upgrade");
+        addInfo(registry, "signal_amplifier_upgrade", List.of(EmiStack.of(TreraRegistries.SIGNAL_AMPLIFIER_UPGRADE_ITEM.get())),
+                "info.trera.signal_amplifier_upgrade");
     }
 
     private static void addInfo(EmiRegistry registry, String id, List<EmiStack> stacks, String key) {

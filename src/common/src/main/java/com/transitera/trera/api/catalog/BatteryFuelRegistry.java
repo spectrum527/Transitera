@@ -1,5 +1,6 @@
 package com.transitera.trera.api.catalog;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.RegistrationLayer;
 import com.transitera.trera.core.LogisticsConstants;
 
@@ -101,15 +102,15 @@ public final class BatteryFuelRegistry {
         Objects.requireNonNull(layer, "layer");
         Objects.requireNonNull(spec, "spec");
         switch (layer) {
-            case BUILT_IN -> builtIn.put(spec.fuelId(), spec);
-            case SPI_API -> spiAndApi.put(spec.fuelId(), spec);
+            case BUILT_IN -> RegistrationScope.put(this, builtIn, spec.fuelId(), spec);
+            case SPI_API -> RegistrationScope.put(this, spiAndApi, spec.fuelId(), spec);
             case DATAPACK -> {
-                datapackDisabled.remove(spec.fuelId());
-                datapack.put(spec.fuelId(), spec);
+                RegistrationScope.membership(this, datapackDisabled, spec.fuelId(), false);
+                RegistrationScope.put(this, datapack, spec.fuelId(), spec);
             }
             case CONFIG -> {
-                configDisabled.remove(spec.fuelId());
-                config.put(spec.fuelId(), spec);
+                RegistrationScope.membership(this, configDisabled, spec.fuelId(), false);
+                RegistrationScope.put(this, config, spec.fuelId(), spec);
             }
         }
     }
@@ -128,11 +129,11 @@ public final class BatteryFuelRegistry {
             return;
         }
         if (layer == RegistrationLayer.DATAPACK) {
-            datapack.remove(norm);
-            datapackDisabled.add(norm);
+            RegistrationScope.put(this, datapack, norm, null);
+            RegistrationScope.membership(this, datapackDisabled, norm, true);
         } else if (layer == RegistrationLayer.CONFIG) {
-            config.remove(norm);
-            configDisabled.add(norm);
+            RegistrationScope.put(this, config, norm, null);
+            RegistrationScope.membership(this, configDisabled, norm, true);
         } else {
             throw new IllegalArgumentException("Only DATAPACK or CONFIG layers may disable entries, got " + layer);
         }

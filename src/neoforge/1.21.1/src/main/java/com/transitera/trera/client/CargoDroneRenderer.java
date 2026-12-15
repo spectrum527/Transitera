@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 
 /**
  * NeoForge 1.21.1 renderer for {@link CargoDroneEntity} supporting both STANDARD and HEAVY variants.
@@ -48,15 +47,15 @@ public final class CargoDroneRenderer extends EntityRenderer<CargoDroneEntity> {
             int packedLight
     ) {
         poseStack.pushPose();
-        boolean heavy = entity.isHeavy();
-        float scale = heavy ? CargoDroneModelGeometry.HEAVY_RENDER_SCALE : 1.0F;
-        float yaw = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
-        poseStack.translate(0.0F, 1.501F * scale, 0.0F);
+        var flight = entity.flightPose(partialTick);
+        float scale = flight.scale();
+        poseStack.translate(0.0F, flight.lift() + 0.44F * scale, 0.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(flight.turn()));
+        poseStack.mulPose(Axis.XP.rotationDegrees(flight.pitch()));
+        poseStack.translate(0.0F, 1.061F * scale, 0.0F);
         poseStack.scale(-scale, -scale, scale);
-
-        float ageInTicks = entity.tickCount + partialTick;
-        model.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
+        boolean heavy = entity.isHeavy();
+        model.configurePose(heavy, entity.isAirborne(), flight.rotorTime());
 
         ResourceLocation texture = getTextureLocation(entity);
         VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(texture));

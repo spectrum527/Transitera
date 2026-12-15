@@ -21,7 +21,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:transport_drone> is the standard light-lift aerial vehicle for §<link;trera:cargo_station#overview;Cargo Stations>, carrying 12 cargo slots at a 16 blocks/s base cruise speed for frequent, low-latency deliveries over mountains and water. It is also the base airframe used to craft the §<link;trera:heavy_transport_drone#overview;Heavy Transport Drone>."
+          "text": "The §<item;trera:transport_drone> is the standard light-lift aerial vehicle for §<link;trera:cargo_station#overview;Cargo Stations>, carrying 12 cargo slots at a 16 blocks/s base cruise speed for frequent, quick deliveries over mountains and water. It is also the base airframe used to craft the §<link;trera:heavy_transport_drone#overview;Heavy Transport Drone>."
         },
         {
           "type": "table",
@@ -67,7 +67,7 @@
           "type": "bullets",
           "items": [
             "On launch, a drone climbs vertically to a cruise altitude at least 16 blocks above the higher of its endpoints and obstacles along the corridor, cruises horizontally, and descends vertically onto the target bay.",
-            "The airspace router assigns concurrent flights across 6 vertical lane layers spaced 3 blocks apart and shifts reverse headings by 4 blocks so opposing traffic stays separated.",
+            "Concurrent flights are assigned across 6 vertical lane layers spaced 3 blocks apart, and reverse headings shift by an extra 4 blocks so opposing traffic stays separated.",
             "If two drones come within 3.5 blocks in 3D space, the lower-priority drone climbs an extra 3 blocks until clear."
           ]
         }

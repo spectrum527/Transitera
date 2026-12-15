@@ -71,6 +71,13 @@ public final class LogisticsSavedData extends SavedData {
     private final StationRegistry stationRegistry;
     private final VirtualTransitEngine transitEngine;
     private final Map<UUID, List<ItemStack>> transitCargo = new HashMap<>();
+    // Keep the entire hold opaque if an addon item cannot be decoded in this runtime.
+    private final Map<UUID, ListTag> unavailableCargo = new HashMap<>();
+
+    /** A partially decoded shipment must not be delivered, cancelled or overwritten. */
+    boolean cargoAvailable(UUID id) {
+        return !unavailableCargo.containsKey(id);
+    }
     private final Map<WaterRouteKey, List<Vec3d>> cachedWaterRoutes = new LinkedHashMap<>();
     private final Set<BlockPos3i> chunkLoadedStations = new LinkedHashSet<>();
 
@@ -261,6 +268,10 @@ public final class LogisticsSavedData extends SavedData {
             CompoundTag tr = new CompoundTag();
             tr.putUUID("Id", snap.id());
             tr.putString("Kind", snap.vehicleKind().name());
+            tr.putString("vehicleId", snap.vehicleId());
+            if (!snap.vehicleTag().isEmpty()) {
+                tr.put("vehicleStack", com.transitera.trera.world.DroneStacks.stored(snap.vehicleTag()));
+            }
             writeBlockPos(tr, "Origin", snap.originPos());
             writeBlockPos(tr, "Target", snap.targetPos());
             tr.putInt("OriginBay", snap.originBay());
@@ -282,9 +293,14 @@ public final class LogisticsSavedData extends SavedData {
             tr.putInt("LaneSlot", snap.laneSlot());
             tr.putInt("MaxObstacleY", snap.maxObstacleY());
             tr.putInt("EntityGen", snap.entityGeneration());
+            if (!snap.riftDeparture().isEmpty()) {
+                tr.putString("RiftDeparture", snap.riftDeparture());
+            }
 
             List<ItemStack> cargo = transitCargo.get(snap.id());
-            if (cargo != null && !cargo.isEmpty()) {
+            if (!cargoAvailable(snap.id())) {
+                tr.put("Cargo", unavailableCargo.get(snap.id()).copy());
+            } else if (cargo != null && !cargo.isEmpty()) {
                 ListTag cargoList = new ListTag();
                 for (ItemStack stack : cargo) {
                     if (!stack.isEmpty()) {
@@ -412,20 +428,22 @@ public final class LogisticsSavedData extends SavedData {
                         latStarboard,
                         laneSlot,
                         maxObstacleY,
-                        entityGen
+                        entityGen,
+                        tr.getString("RiftDeparture"), tr.getString("vehicleId"),
+                        tr.contains("vehicleStack") ? tr.getCompound("vehicleStack").toString() : ""
                 );
                 snapshots.add(snapshot);
 
                 if (tr.contains("Cargo", Tag.TAG_LIST)) {
                     ListTag cargoList = tr.getList("Cargo", Tag.TAG_COMPOUND);
                     List<ItemStack> cargo = new ArrayList<>(cargoList.size());
+                    if (snapshot.vehicleKind().isDrone()) data.unavailableCargo.put(id, cargoList.copy());
                     for (int c = 0; c < cargoList.size(); c++) {
                         ItemStack stack = ItemStack.of(cargoList.getCompound(c));
-                        if (!stack.isEmpty()) {
-                            cargo.add(stack);
-                        }
+                        if (!stack.isEmpty()) cargo.add(stack);
                     }
-                    data.transitCargo.put(id, cargo);
+                    if (cargo.size() == cargoList.size()) data.unavailableCargo.remove(id);
+                    if (data.cargoAvailable(id)) data.transitCargo.put(id, cargo);
                 }
             } catch (IllegalArgumentException ignored) {
                 // Skip malformed entry gracefully

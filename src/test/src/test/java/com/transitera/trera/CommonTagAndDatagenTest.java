@@ -53,6 +53,8 @@ class CommonTagAndDatagenTest {
             Map.entry("rf_chip_1", List.of("circuits/basic", "dusts/redstone", "plates/copper")),
             Map.entry("rf_chip_2", List.of("circuits/advanced", "plates/gold", "ender_pearls")),
             Map.entry("rf_chip_3", List.of("circuits/advanced")),
+            Map.entry("dimension_rift_upgrade", List.of("circuits/advanced")),
+            Map.entry("signal_amplifier_upgrade", List.of("circuits/advanced", "plates/gold")),
             Map.entry("chunk_loading_upgrade", List.of("circuits/advanced")),
             Map.entry("comm_base_station", List.of("circuits/basic", "plates/iron")),
             Map.entry("operation_terminal", List.of("plates/iron", "glass_panes", "circuits/basic"))
@@ -139,7 +141,7 @@ class CommonTagAndDatagenTest {
                 assertTrue(packMeta.contains("\"pack_format\": 15"), target + " must emit pack_format 15");
             }
 
-            // 4. All 11 recipes: common tags present, exact version schema, no legacy hardcoded IDs or wrong namespace
+            // 4. All 13 recipes: common tags present, exact version schema, no legacy hardcoded IDs or wrong namespace
             int totalTagMatches = 0;
             Pattern tagSyntax = newest
                     ? Pattern.compile("\"#([a-z0-9_]+:[a-z0-9_/]+)\"")
@@ -169,7 +171,7 @@ class CommonTagAndDatagenTest {
                     totalTagMatches++;
                 }
             }
-            assertEquals(24, totalTagMatches, target + " expected exact 24 common tag bindings across 11 recipes");
+            assertEquals(27, totalTagMatches, target + " expected exact 27 common tag bindings across 13 recipes");
         }
     }
 

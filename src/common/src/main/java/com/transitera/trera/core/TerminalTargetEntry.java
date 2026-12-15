@@ -7,7 +7,7 @@ import java.util.Objects;
  * Immutable flat row displayed in the Operation Terminal target selection screen.
  * <p>
  * When {@code hasStation} is {@code true}, this row represents a reachable or unpowered adjacent
- * logistics station ({@link StationType#SMART_PORT} or {@link StationType#CARGO_STATION}) paired
+ * logistics station (native or third-party) paired
  * with the {@code commPos} Communication Base Station providing its uplink. When {@code hasStation}
  * is {@code false}, this row represents a non-station binding diagnostic entry (unloaded, missing,
  * wrong dimension, unpowered bare base station, or no adjacent station).
@@ -16,10 +16,11 @@ import java.util.Objects;
  * @param dimensionId dimension resource key string of the binding
  * @param hasStation  {@code true} if this row refers to a resolved adjacent logistics station
  * @param stationPos  target logistics station block position (non-null when {@code hasStation} is {@code true})
- * @param stationType target logistics station type (non-null when {@code hasStation} is {@code true})
+ * @param stationType native station type, null for third-party stations and diagnostic rows
  * @param stationName custom name of the logistics station (normalized to empty string when absent)
  * @param status      connectivity status of this row
  * @param distance    3D Manhattan distance from the player in blocks, or {@code -1} for another dimension
+ * @param external    third-party station represented by a label and position
  */
 public record TerminalTargetEntry(
         BlockPos3i commPos,
@@ -29,8 +30,15 @@ public record TerminalTargetEntry(
         StationType stationType,
         String stationName,
         CommStationStatus status,
-        int distance
+        int distance,
+        boolean external
 ) {
+    /** Retains the original constructor and its non-null native station type invariant. */
+    public TerminalTargetEntry(BlockPos3i commPos, String dimensionId, boolean hasStation,
+            BlockPos3i stationPos, StationType stationType, String stationName,
+            CommStationStatus status, int distance) {
+        this(commPos, dimensionId, hasStation, stationPos, stationType, stationName, status, distance, false);
+    }
 
     /**
      * Compact constructor validating non-null invariants, station field consistency, and distance bounds.
@@ -44,9 +52,12 @@ public record TerminalTargetEntry(
         }
         Objects.requireNonNull(status, "status");
         stationName = stationName == null ? "" : stationName;
+        if (external && (!hasStation || stationType != null)) {
+            throw new IllegalArgumentException("External stations require a position and no native station type");
+        }
         if (hasStation) {
             Objects.requireNonNull(stationPos, "stationPos");
-            Objects.requireNonNull(stationType, "stationType");
+            if (!external) Objects.requireNonNull(stationType, "stationType");
         }
         if (distance < -1) {
             throw new IllegalArgumentException("distance must be >= -1, got " + distance);

@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.block;
 
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.api.network.NetworkDispatchOutcome;
 import com.transitera.trera.api.network.NetworkDispatchRequest;
 import com.transitera.trera.api.remote.RemoteStationAction;
@@ -57,7 +58,7 @@ import net.minecraftforge.items.wrapper.SidedInvWrapper;
 
 /**
  * Shared base {@link BlockEntity} for {@link SmartPortBlockEntity} and {@link CargoStationBlockEntity}.
- * Integrates native FE, all 9 supported Machinera/Transitera machine
+ * Integrates native FE, supported Machinera/Transitera machine
  * upgrades, 3x3 chunk-loading tickets (2 FE/t), strict 2-zone Outbound ({@code 0..26}) / Storage
  * ({@code 27..53}) cargo separation with atomic swap and legacy NBT migration, non-hybrid FE/battery
  * payment, station naming/targeting, and GUI sync packet construction.
@@ -87,6 +88,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     protected String stationName = "";
     @Nullable
     protected BlockPos targetPos = null;
+    protected String targetDimension = "";
     protected boolean autoReturn = false;
     protected EnergyPriority energyPriority = EnergyPriority.FE_FIRST;
     protected String statusKey = "status.trera.ready";
@@ -374,6 +376,11 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
             }
         }
         return list;
+    }
+
+    /** Slot merges can change stack counts without calling the container's setItem method. */
+    public void invalidateUpgrades() {
+        upgradesDirty = true;
     }
 
     protected void refreshUpgradesIfNeeded() {
@@ -701,9 +708,23 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     }
 
     public void setTargetPos(@Nullable BlockPos target) {
-        BlockPos next = target == null ? null : target.immutable();
+        setTargetAddress(target, "");
+    }
+
+    /** Empty for coordinate-only, same-world targets. */
+    public String getTargetDimension() {
+        return targetDimension;
+    }
+
+    /** Stores one complete address so equal XYZ values in different worlds remain distinct. */
+    public void setTargetAddress(BlockPos pos, String dimension) {
+        BlockPos next = pos == null ? null : pos.immutable();
+        String nextDimension = next == null || dimension == null || stationType() != StationType.CARGO_STATION
+                ? "" : dimension;
         boolean changed = (this.targetPos == null) != (next == null)
                 || (this.targetPos != null && !this.targetPos.equals(next));
+        changed |= !targetDimension.equals(nextDimension);
+        targetDimension = nextDimension;
         this.targetPos = next;
         if (changed) {
             onTargetChanged();
@@ -718,43 +739,21 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
     protected void onTargetChanged() {
     }
 
+    /** The GUI and target arrows share the same ordered address list. */
+    protected List<DroneLinks.Target> compatibleTargets(ServerLevel level) {
+        return DroneLinks.targets(level, TreraCoords.toCore(worldPosition), stationType(),
+                getUpgrades().dimensionRiftCount() > 0, LogisticsLevelManager::stations);
+    }
+
+    /** Selects the previous or next compatible station. Typed coordinates always select a local target. */
     public void cycleTarget(ServerLevel level, int delta) {
-        List<StationEntry> targets = LogisticsLevelManager.stations(level)
-                .listCompatibleTargets(TreraCoords.toCore(this.worldPosition), stationType());
-        if (targets.isEmpty()) {
-            boolean hadTarget = this.targetPos != null;
-            this.targetPos = null;
-            if (hadTarget) {
-                onTargetChanged();
-            }
-            this.statusKey = DispatchFailure.TARGET_NOT_FOUND.translationKey();
-            setChanged();
+        DroneLinks.Target next = DroneLinks.cycle(compatibleTargets(level), targetPos, targetDimension, delta);
+        if (next == null) {
+            setTargetPos(null);
+            setStatusKey(DispatchFailure.TARGET_NOT_FOUND.translationKey());
             return;
         }
-        int currentIndex = -1;
-        if (this.targetPos != null) {
-            BlockPos3i cur = TreraCoords.toCore(this.targetPos);
-            for (int i = 0; i < targets.size(); i++) {
-                if (targets.get(i).pos().equals(cur)) {
-                    currentIndex = i;
-                    break;
-                }
-            }
-        }
-        int nextIndex;
-        if (currentIndex < 0) {
-            nextIndex = delta >= 0 ? 0 : targets.size() - 1;
-        } else {
-            nextIndex = Math.floorMod(currentIndex + delta, targets.size());
-        }
-        BlockPos nextTarget = TreraCoords.toMc(targets.get(nextIndex).pos());
-        boolean changed = this.targetPos == null || !this.targetPos.equals(nextTarget);
-        this.targetPos = nextTarget;
-        if (changed) {
-            onTargetChanged();
-        }
-        this.statusKey = "status.trera.target_updated";
-        setChanged();
+        setTargetAddress(next.pos(), next.dimension());
     }
 
     public boolean isAutoReturn() {
@@ -803,14 +802,15 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
 
     protected List<S2CStationSyncPacket.TargetSummary> buildTargetSummaries(ServerLevel level) {
         BlockPos3i origin = TreraCoords.toCore(this.worldPosition);
-        List<StationEntry> entries = LogisticsLevelManager.stations(level)
-                .listCompatibleTargets(origin, stationType());
+        List<DroneLinks.Target> entries = DroneLinks.forSync(compatibleTargets(level), targetPos, targetDimension);
         List<S2CStationSyncPacket.TargetSummary> list = new ArrayList<>(entries.size());
-        for (StationEntry entry : entries) {
+        for (DroneLinks.Target target : entries) {
+            StationEntry entry = target.entry();
             list.add(new S2CStationSyncPacket.TargetSummary(
                     TreraCoords.toMc(entry.pos()),
                     entry.displayName(),
-                    origin.manhattanDistance(entry.pos()),
+                    target.dimension(),
+                    target.distance(origin),
                     entry.freeBays(),
                     entry.maxDroneBays(),
                     entry.waterBerthPos() != null
@@ -921,7 +921,9 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         }
         int upgStart = upgradeStartIndex();
         if (slot >= upgStart && slot < upgStart + LogisticsConstants.MACHINE_UPGRADE_SLOTS) {
-            return UpgradeSummary.isSupportedUpgrade(TreraCoords.itemId(stack));
+            String id = TreraCoords.itemId(stack);
+            return UpgradeSummary.isSupportedUpgrade(id)
+                    && DroneLinks.canInstall(this, upgStart, slot, stack, id, stationType() == StationType.CARGO_STATION);
         }
         return false;
     }
@@ -1013,6 +1015,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         tag.putString("StatusKey", this.statusKey);
         if (this.targetPos != null) {
             tag.putBoolean("HasTarget", true);
+            tag.putString("TargetDimension", targetDimension);
             tag.putInt("TargetX", this.targetPos.getX());
             tag.putInt("TargetY", this.targetPos.getY());
             tag.putInt("TargetZ", this.targetPos.getZ());
@@ -1035,6 +1038,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends BlockEntity
         this.autoReturn = tag.getBoolean("AutoReturn");
         this.energyPriority = EnergyPriority.fromOrdinal(tag.getInt("EnergyPriority"));
         this.statusKey = tag.contains("StatusKey") ? tag.getString("StatusKey") : "status.trera.ready";
+        targetDimension = tag.getString("TargetDimension");
         if (tag.getBoolean("HasTarget")) {
             this.targetPos = new BlockPos(tag.getInt("TargetX"), tag.getInt("TargetY"), tag.getInt("TargetZ"));
         } else {

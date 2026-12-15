@@ -23,7 +23,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:transport_drone> 是部署于 §<link;trera:cargo_station#overview;货运基站> 停机位的标准轻型货运无人机，具备 12 格货舱与 16 格/秒的高巡航速度，适合高频次、中小批量的跨地形快速补给，同时也是合成 §<link;trera:heavy_transport_drone#overview;重型运输无人机> 的前置机体。"
+          "text": "§<item;trera:transport_drone> 部署在 §<link;trera:cargo_station#overview;货运基站> 的停机位中，拥有 12 格货舱与 16 格/秒的基础巡航速度，适合高频、中小批量的跨地形快速补给，同时也是合成 §<link;trera:heavy_transport_drone#overview;重型运输无人机> 的基础机体。"
         },
         {
           "type": "table",
@@ -69,7 +69,7 @@
           "type": "bullets",
           "items": [
             "起飞后无人机先垂直爬升至巡航高度（高于起终点与沿途最高障碍物至少 16 格），再沿水平航线平飞至目标货运基站上空垂直降落。",
-            "空域路由器将并发航线分配至 6 层高度走廊（层间步进 3 格），反向航向额外错开 4 格高度，避免对头航线同层相遇。",
+            "并发航班会被分配到 6 层巡航高度走廊（相邻层间隔 3 格），反向飞行的航线会额外错开 4 格高度，避免对头航线在同一高度相遇。",
             "两架无人机三维间距缩小至 3.5 格以内时，低优先级无人机会临时抬升 3 格高度完成避让。"
           ]
         }

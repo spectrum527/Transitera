@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.gui;
 
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.forge.TreraRegistries;
@@ -155,7 +156,9 @@ public class SmartPortMenu extends AbstractStationMenu {
                     return TreraCoords.isSingleUseBattery(stack);
                 }
                 if (slot >= SmartPortBlockEntity.SLOT_UPGRADE_START && slot < MACHINE_SLOTS) {
-                    return UpgradeSummary.isSupportedUpgrade(TreraCoords.itemId(stack));
+                    return UpgradeSummary.isSupportedUpgrade(TreraCoords.itemId(stack))
+                            && DroneLinks.canInstall(this, SmartPortBlockEntity.SLOT_UPGRADE_START, slot,
+                                    stack, TreraCoords.itemId(stack), false);
                 }
                 return false;
             }

@@ -1,5 +1,7 @@
 package com.transitera.trera.blockentity;
 
+import com.transitera.trera.core.DispatchFailure;
+import com.transitera.trera.world.DroneLinks;
 import com.machinera.mhera.world.MachineAutomation;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
@@ -56,7 +58,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  * <ul>
  *   <li>One FE input ledger across all six sides</li>
  *   <li>Single-use battery slot & non-hybrid energy priority payment</li>
- *   <li>All 9 supported Machinera + Transitera machine upgrades including 3x3 chunk loading at 2 FE/t</li>
+ *   <li>Supported Machinera + Transitera machine upgrades including 3x3 chunk loading at 8 FE/t</li>
  *   <li>Strict 2-zone inventory (Outbound {@code 0..26} / Storage {@code 27..53}) with atomic swap
  *       and loop-free Machinera pulling/ejector upgrade automation</li>
  * </ul>
@@ -101,6 +103,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     public final TreraNative.FePort fePort = new TreraNative.FePort(input, this);
     protected String stationName = "";
     protected BlockPos targetPos = null;
+    protected String targetDimension = "";
     protected boolean autoReturn = false;
     protected EnergyPriority energyPriority = EnergyPriority.FE_FIRST;
     protected String statusKey = "status.trera.ready";
@@ -973,9 +976,23 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     public void setTargetPos(BlockPos pos) {
+        setTargetAddress(pos, "");
+    }
+
+    /** Empty for coordinate-only, same-world targets. */
+    public String getTargetDimension() {
+        return targetDimension;
+    }
+
+    /** Stores one complete address so equal XYZ values in different worlds remain distinct. */
+    public void setTargetAddress(BlockPos pos, String dimension) {
         BlockPos next = pos == null ? null : pos.immutable();
+        String nextDimension = next == null || dimension == null || stationType() != StationType.CARGO_STATION
+                ? "" : dimension;
         boolean changed = (this.targetPos == null) != (next == null)
                 || (this.targetPos != null && !this.targetPos.equals(next));
+        changed |= !targetDimension.equals(nextDimension);
+        targetDimension = nextDimension;
         this.targetPos = next;
         if (changed) {
             onTargetChanged();
@@ -1015,33 +1032,21 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         setChanged();
     }
 
-    /** Cycles the configured target to the previous or next compatible station in this dimension. */
+    /** The GUI and target arrows share the same ordered address list. */
+    protected List<DroneLinks.Target> compatibleTargets(ServerLevel level) {
+        return DroneLinks.targets(level, LogisticsSavedData.toPos3i(worldPosition), stationType(),
+                getUpgrades().dimensionRiftCount() > 0, other -> LogisticsLevelManager.getData(other).stationRegistry());
+    }
+
+    /** Selects the previous or next compatible station. Typed coordinates always select a local target. */
     public void cycleTarget(ServerLevel level, int delta) {
-        LogisticsSavedData data = LogisticsLevelManager.getData(level);
-        BlockPos3i self = LogisticsSavedData.toPos3i(worldPosition);
-        var targets = data.stationRegistry().listCompatibleTargets(self, stationType());
-        if (targets.isEmpty()) {
+        DroneLinks.Target next = DroneLinks.cycle(compatibleTargets(level), targetPos, targetDimension, delta);
+        if (next == null) {
             setTargetPos(null);
-            setStatusKey("status.trera.failure.target_not_found");
+            setStatusKey(DispatchFailure.TARGET_NOT_FOUND.translationKey());
             return;
         }
-        int currentIndex = -1;
-        if (targetPos != null) {
-            BlockPos3i cur = LogisticsSavedData.toPos3i(targetPos);
-            for (int i = 0; i < targets.size(); i++) {
-                if (targets.get(i).pos().equals(cur)) {
-                    currentIndex = i;
-                    break;
-                }
-            }
-        }
-        int nextIndex;
-        if (currentIndex < 0) {
-            nextIndex = delta >= 0 ? 0 : targets.size() - 1;
-        } else {
-            nextIndex = Math.floorMod(currentIndex + delta, targets.size());
-        }
-        setTargetPos(LogisticsSavedData.toBlockPos(targets.get(nextIndex).pos()));
+        setTargetAddress(next.pos(), next.dimension());
     }
 
     // --- Persistence ---
@@ -1053,6 +1058,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         tag.putString("name", stationName);
         if (targetPos != null) {
             tag.putBoolean("hasTarget", true);
+            tag.putString("targetDimension", targetDimension);
             tag.putInt("tx", targetPos.getX());
             tag.putInt("ty", targetPos.getY());
             tag.putInt("tz", targetPos.getZ());
@@ -1071,6 +1077,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         refreshUpgrades();
         storedFe = Math.max(0L, TreraNbt.getLong(tag, "fe", 0L));
         stationName = TreraNbt.getString(tag, "name", "");
+        targetDimension = TreraNbt.getString(tag, "targetDimension", "");
         if (TreraNbt.getBoolean(tag, "hasTarget", false)) {
             targetPos = new BlockPos(
                     TreraNbt.getInt(tag, "tx", 0),
@@ -1140,6 +1147,9 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         }
         items.set(slot, stack);
         int limit = Math.min(getMaxStackSize(), getSlotMaxStackSize(slot));
+        if (slot >= upgradeSlotStart() && !stack.isEmpty()) {
+            limit = Math.min(limit, stack.getMaxStackSize());
+        }
         if (!stack.isEmpty() && stack.getCount() > limit) {
             stack.setCount(limit);
         }
@@ -1192,7 +1202,9 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
             return TreraNative.isSingleUseBattery(stack);
         }
         if (slot >= upgradeSlotStart() && slot < upgradeSlotStart() + LogisticsConstants.MACHINE_UPGRADE_SLOTS) {
-            return TreraNative.isSupportedUpgrade(stack);
+            return TreraNative.isSupportedUpgrade(stack)
+                    && DroneLinks.canInstall(this, upgradeSlotStart(), slot, stack, TreraNative.itemId(stack),
+                            stationType() == StationType.CARGO_STATION);
         }
         return false;
     }

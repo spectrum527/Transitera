@@ -16,6 +16,15 @@ public interface RemoteStationTarget {
     RemoteStationSnapshot snapshot();
 
     /**
+     * Server-side permission check for a terminal user. Re-evaluated for listing, opening,
+     * continued menu access and every command. The actor is the authenticated player's UUID.
+     * Implementations may also enforce their own menu-specific checks.
+     */
+    default boolean allowsTerminalAccess(String actorId) {
+        return true;
+    }
+
+    /**
      * Returns whether this station recognizes and accepts {@code actionId}.
      *
      * @param actionId canonical lowercase action ID

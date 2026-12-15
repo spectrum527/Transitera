@@ -1,6 +1,6 @@
 package com.transitera.trera.forge.client;
 
-import com.transitera.trera.core.RfChipTier;
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.forge.block.CargoStationBlockEntity;
 import com.transitera.trera.forge.gui.CargoStationMenu;
 import com.transitera.trera.forge.network.S2CStationSyncPacket;
@@ -27,11 +27,11 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
     @Override
     protected void renderExtraLabels(PoseStack poseStack, int mouseX, int mouseY) {
         // RF Range Mini-LCD box at (26, 56, 42, 18) -> centered around (29, 61)
-        RfChipTier chip = this.sync != null ? RfChipTier.fromTierIndex(this.sync.rfChipTierIndex()) : RfChipTier.NONE;
-        String rangeText = chip.isInstalled()
-                ? Component.translatable("gui.trera.rf_range", chip.maxRange()).getString()
+        int range = this.sync == null ? 0 : this.sync.rfRange();
+        String rangeText = range > 0
+                ? Component.translatable("gui.trera.rf_range", range == Integer.MAX_VALUE ? "∞" : Integer.toString(range)).getString()
                 : Component.translatable("gui.trera.rf_none").getString();
-        int rangeColor = chip.isInstalled() ? colorCyan() : colorRed();
+        int rangeColor = range > 0 ? colorCyan() : colorRed();
         int rawRangeW = this.font.width(rangeText);
         if (rawRangeW <= 38) {
             int rx = 26 + (42 - rawRangeW) / 2;
@@ -47,7 +47,7 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
 
         String rfStatusText = null;
         int rfStatusColor = colorMuted();
-        if (!chip.isInstalled()) {
+        if (range <= 0) {
             rfStatusText = Component.translatable("gui.trera.rf_none").getString();
             rfStatusColor = colorRed();
         } else if (this.sync != null && this.sync.hasTarget()) {
@@ -55,8 +55,11 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
             int dist = summary != null
                     ? summary.manhattanDistance()
                     : this.menu.getStationPos().distManhattan(this.sync.targetPos());
-            boolean inRange = chip.canReach(dist);
-            rfStatusText = Component.translatable(inRange ? "gui.trera.in_range" : "gui.trera.out_of_range").getString();
+            boolean inRange = this.sync.targetDimension().isEmpty() ? dist <= range : summary != null;
+            String status = this.sync.targetDimension().isEmpty()
+                    ? (inRange ? "gui.trera.in_range" : "gui.trera.out_of_range")
+                    : (inRange ? "gui.trera.rift" : "status.trera.failure.target_not_found");
+            rfStatusText = Component.translatable(status).getString();
             rfStatusColor = inRange ? colorCyan() : colorRed();
         }
 
@@ -96,11 +99,13 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
             return Component.translatable("gui.trera.no_target").getString();
         }
         S2CStationSyncPacket.TargetSummary summary = findSelectedTargetSummary();
+        String dimension = this.sync.targetDimension();
+        String prefix = DroneLinks.dimensionLabel(dimension);
         if (summary == null) {
-            return "(" + this.sync.targetPos().getX() + "," + this.sync.targetPos().getY() + "," + this.sync.targetPos().getZ() + ")";
+            return prefix + "(" + this.sync.targetPos().getX() + "," + this.sync.targetPos().getY() + "," + this.sync.targetPos().getZ() + ")";
         }
-        return summary.displayName()
-                + " " + summary.manhattanDistance() + "m"
+        return prefix + summary.displayName()
+                + (dimension.isEmpty() ? " " + summary.manhattanDistance() + "m" : "")
                 + " [" + summary.freeBays() + "/" + summary.maxBays() + "]";
     }
 
@@ -113,8 +118,8 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
         if (summary == null) {
             return colorAmber();
         }
-        RfChipTier chip = RfChipTier.fromTierIndex(this.sync.rfChipTierIndex());
-        if (!chip.isInstalled() || !chip.canReach(summary.manhattanDistance())) {
+        int range = this.sync.rfRange();
+        if (range <= 0 || summary.manhattanDistance() > range) {
             return colorRed();
         }
         if (summary.freeBays() <= 0) {
@@ -125,7 +130,7 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
 
     @Override
     protected boolean isStatusBadgeHealthy(S2CStationSyncPacket sync) {
-        return sync.vehicleReady() && RfChipTier.fromTierIndex(sync.rfChipTierIndex()).isInstalled();
+        return sync.vehicleReady() && sync.rfRange() > 0;
     }
 
     @Override

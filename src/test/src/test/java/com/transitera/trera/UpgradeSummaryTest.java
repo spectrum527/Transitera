@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class UpgradeSummaryTest {
 
     @Test
-    void allNineSupportedUpgradeIdsAreRecognized() {
+    void allBuiltInSupportedUpgradeIdsAreRecognized() {
         List<String> expectedIds = List.of(
                 "mhera:transformer_upgrade",
                 "mhera:energy_storage_upgrade",
@@ -25,25 +25,27 @@ class UpgradeSummaryTest {
                 "mhera:pulling_upgrade",
                 "mhera:advanced_pulling_upgrade",
                 "mhera:redstone_inverter_upgrade",
-                "trera:chunk_loading_upgrade"
+                "trera:chunk_loading_upgrade",
+                "trera:dimension_rift_upgrade",
+                "trera:signal_amplifier_upgrade"
         );
 
-        assertEquals(9, UpgradeSummary.supportedUpgradeIds().size());
+        assertEquals(11, UpgradeSummary.supportedUpgradeIds().size());
         for (String id : expectedIds) {
             assertTrue(UpgradeSummary.isSupportedUpgrade(id), "Expected supported upgrade: " + id);
         }
 
-        UpgradeSummary allNine = UpgradeSummary.fromItemIds(expectedIds);
-        assertEquals(1, allNine.transformerCount());
-        assertEquals(1, allNine.energyStorageCount());
-        assertEquals(1, allNine.overclockerCount());
-        assertEquals(1, allNine.ejectorCount());
-        assertEquals(1, allNine.advancedEjectorCount());
-        assertEquals(1, allNine.pullingCount());
-        assertEquals(1, allNine.advancedPullingCount());
-        assertEquals(1, allNine.redstoneInverterCount());
-        assertEquals(1, allNine.chunkLoadingCount());
-        assertEquals(9, allNine.totalUpgradeCount());
+        UpgradeSummary allBuiltIn = UpgradeSummary.fromItemIds(expectedIds);
+        assertEquals(1, allBuiltIn.transformerCount());
+        assertEquals(1, allBuiltIn.energyStorageCount());
+        assertEquals(1, allBuiltIn.overclockerCount());
+        assertEquals(1, allBuiltIn.ejectorCount());
+        assertEquals(1, allBuiltIn.advancedEjectorCount());
+        assertEquals(1, allBuiltIn.pullingCount());
+        assertEquals(1, allBuiltIn.advancedPullingCount());
+        assertEquals(1, allBuiltIn.redstoneInverterCount());
+        assertEquals(1, allBuiltIn.chunkLoadingCount());
+        assertEquals(11, allBuiltIn.totalUpgradeCount());
     }
 
     @Test

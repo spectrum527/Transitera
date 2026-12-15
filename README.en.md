@@ -4,7 +4,7 @@
 
 ![Transitera (物流纪元) project cover](assets/brand/cover.jpg)
 
-> `main` tracks 4.x. `Legacy` retains 3.9.9. Keep the original world intact and migrate a copy offline on the same Minecraft version and loader. A 4.x world cannot be downgraded.
+> `main` tracks 4.x. `Legacy` retains 3.9.9. Keep the original world and upgrade a copy on the same Minecraft and loader versions. Machinera 4.0.0 [backs up and migrates the copy](https://github.com/spectrum527/Machinera/blob/v4.0.0/tools/migration/README.md) on first opening a 3.2.5 or 3.9.9 world. A 4.x world cannot be downgraded.
 
 Transitera (`trera`) is a logistics addon for [Machinera](https://github.com/spectrum527/Machinera). It adds autonomous electric cargo boats and transport drones that keep moving through unloaded chunks, along with a Communication Base Station and Operation Terminal for remote station control.
 
@@ -81,15 +81,19 @@ Drones fly straight over terrain and can run several routes at once. Each Cargo 
 
 1. Place a Cargo Station at each end with open air above it for vertical takeoff and landing. Open the GUI and install an RF Chip in the chip slot; the station will not launch without one.
 2. Put one or more Transport Drones (`trera:transport_drone`) or Heavy Transport Drones (`trera:heavy_transport_drone`) into the 6 bay slots in the GUI. Parked drones render on top of the block.
-3. Select a target Cargo Station within RF range in the same dimension, supply FE or single-use batteries, load items into Outbound, and click Launch or apply a redstone signal. The station checks for a free bay at the destination and reserves it on takeoff. If all 6 target bays are full, the drone will not take off.
+3. Select a Cargo Station within RF range or use a Dimension Rift Upgrade to select one in another dimension, supply FE or single-use batteries, load items into Outbound, and click Launch or apply a redstone signal. The station checks for a free bay at the destination and reserves it on takeoff. If all 6 target bays are full, the drone will not take off.
 
-One-way energy cost depends on the Manhattan distance (`|dx| + |dy| + |dz|`) between stations. Heavy drones carry three times as much cargo at twice the energy cost.
+The base cost of a local flight depends on the Manhattan distance (`|dx| + |dy| + |dz|`) between stations. Heavy drones carry three times as much cargo at twice the energy cost.
 
 | RF Chip | Max range | Transport Drone (12 slots, 16 blocks/s) | Heavy Transport Drone (36 slots, 10 blocks/s) |
 | --- | ---: | --- | --- |
 | RF Chip I (`rf_chip_1`) | 256 blocks | 3,200 FE or 1 battery | 6,400 FE or 2 batteries |
 | RF Chip II (`rf_chip_2`) | 512 blocks | 8,000 FE or 2 batteries | 16,000 FE or 4 batteries |
 | RF Chip III (`rf_chip_3`) | 1,024 blocks | 28,000 FE or 5 batteries | 56,000 FE or 10 batteries |
+
+Install a **Dimension Rift Upgrade** (`trera:dimension_rift_upgrade`) and an RF Chip at the departing station. Use the arrows to select a station marked with a dimension name. Typed coordinates stay local. The drone crosses after 3 seconds and lands on its reserved pad, regardless of distance. Each leg costs 56,000 FE or 10 single-use batteries, doubled for heavy drones. A station paying for a heavy crossing in FE needs at least two Energy Storage Upgrades. Receiving cargo and sending the drone back automatically require no additional upgrade or chip.
+
+Stack up to four **Signal Amplifier Upgrades** (`trera:signal_amplifier_upgrade`) in one slot. Each doubles local RF range and adds 25% of the base dispatch cost. Four give 16× range at twice the cost. Beyond 1,024 blocks, every additional 1,024 blocks or part thereof adds 14,000 FE or 3 batteries to the standard base cost. Battery counts round up. Automatic returns and rift flights incur no amplifier surcharge.
 
 With auto-return turned on for a drone route, the origin station pays for the outbound flight and the destination station pays for the return trip after unloading. If the destination lacks energy or the origin has no free bay, the drone stays parked at the destination and retries once power and a bay open up. Opposing flights and overlapping routes cruise at separate altitudes, and drones change height if two paths come close.
 
@@ -123,6 +127,10 @@ Optional integrations (no hard dependencies, strictly isolated in `compat/`):
 - The One Probe, Jade and WTHIT can show stored FE, input limits, online status and linked stations. Addons can expose additional details through `TreraTelemetryProvider`.
 - **Curios**: Equip the Operation Terminal in `charm` or `belt` slots and open it anytime with **`G`**.
 - **JEI and EMI**: Full recipe lookup plus built-in info pages for the Communication Base Station and Operation Terminal.
+
+## Advancements
+
+Obtain a Transitera machine, vehicle or component to reveal 14 advancements. Boat and drone departures count when you dispatch them successfully. Use an Operation Terminal to launch a drone to another dimension to earn “Remote Dispatch” and “Special Delivery” together. Redstone launches do not count toward personal progress.
 
 ## Build from source
 

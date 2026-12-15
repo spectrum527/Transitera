@@ -23,7 +23,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:rf_chip_2> 由 §<link;trera:rf_chip_1#overview;射频芯片 I> 搭配绝缘金质导线与高级电路板，外加金板和末影珍珠升级制成，可将 §<link;trera:cargo_station#overview;货运基站> 的最大无人机调度距离扩展至 512 格，并可进一步升级为 §<link;trera:rf_chip_3#overview;射频芯片 III>。能耗按实际距离分档计算，安装二级芯片飞往 256 格以内的站点仍按第一档（3,200 / 6,400 FE）扣费。"
+          "text": "§<item;trera:rf_chip_2> 由 §<link;trera:rf_chip_1#overview;射频芯片 I> 搭配绝缘金质导线、高级电路板，外加金板和末影珍珠升级制成，可将 §<link;trera:cargo_station#overview;货运基站> 的最大无人机调度距离提升至 512 格，并可继续升级为 §<link;trera:rf_chip_3#overview;射频芯片 III>。能耗按实际距离分档计算，安装二级芯片飞往 256 格以内的站点仍按第一档（3,200 / 6,400 FE）扣费。"
         },
         {
           "type": "table",

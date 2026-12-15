@@ -1,5 +1,6 @@
 package com.transitera.trera.client;
 
+import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
 import com.transitera.trera.core.AirspaceRouter;
 import com.transitera.trera.core.Vec3d;
@@ -19,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class CargoStationRenderer implements BlockEntityRenderer<CargoStationBlockEntity> {
 
-    private static final float ROOF_DRONE_BASE_SCALE = 0.28F;
+    private static final float ROOF_DRONE_BASE_SCALE = DroneFlight.PARKED_SCALE;
 
     private final CargoDroneModel model;
 

@@ -1,5 +1,6 @@
 package com.transitera.trera.blockentity;
 
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
@@ -320,8 +321,10 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         List<WaitingReturnDrone> waitingCopy = new ArrayList<>(waitingReturnBays.values());
         waitingReturnBays.clear();
         for (WaitingReturnDrone w : waitingCopy) {
+            var record = data.engine().getTransit(w.transitId()).orElse(null);
+            if (record == null || !com.transitera.trera.world.DroneStacks.available(level, record)) continue;
+            ItemStack droneItem = com.transitera.trera.world.DroneStacks.restore(level, record);
             List<ItemStack> cargo = LogisticsLevelManager.cancelAndTakeCargo(level, w.transitId());
-            ItemStack droneItem = TreraNative.stack(w.kind().itemId(), 1);
             if (!droneItem.isEmpty()) {
                 Containers.dropItemStack(
                         level,
@@ -402,6 +405,13 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
             boolean manual,
             boolean remoteTriggered
     ) {
+        return tryDispatch(level, manual, remoteTriggered, null);
+    }
+
+    /** Honor the specific vehicle selected for a network quotation. */
+    public VirtualTransitEngine.DispatchResult tryDispatch(
+            ServerLevel level, boolean manual, boolean remoteTriggered, String requestedVehicle
+    ) {
         refreshUpgrades();
         syncDockedMaskToRegistry(level);
 
@@ -419,7 +429,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         }
         BlockPos3i originPos = LogisticsSavedData.toPos3i(worldPosition);
         BlockPos3i target3i = LogisticsSavedData.toPos3i(targetPos);
-        if (originPos.equals(target3i)) {
+        if (targetDimension.isEmpty() && originPos.equals(target3i)) {
             setStatusKey(DispatchFailure.SAME_STATION.translationKey());
             return VirtualTransitEngine.DispatchResult.fail(DispatchFailure.SAME_STATION);
         }
@@ -436,21 +446,27 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         VehicleSpec droneSpec = null;
         for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
             Optional<VehicleKind> kind = droneKindInSlot(bay);
-            if (kind.isPresent()) {
+            var candidate = droneSpecInSlot(bay);
+            if (kind.isPresent() && candidate.isPresent()
+                    && (requestedVehicle == null || candidate.get().vehicleId().equals(requestedVehicle))) {
                 readyBay = bay;
                 droneKind = kind.get();
-                droneSpec = droneSpecInSlot(bay)
-                        .orElseGet(() -> TransiteraApi.vehicles().fromVehicleKind(kind.get()));
+                droneSpec = candidate.get();
                 break;
             }
         }
-        if (readyBay < 0 || droneKind == null) {
+        if (readyBay < 0 || droneKind == null || droneSpec == null) {
             setStatusKey(DispatchFailure.NO_VEHICLE.translationKey());
             return VirtualTransitEngine.DispatchResult.fail(DispatchFailure.NO_VEHICLE);
         }
 
         LogisticsSavedData data = LogisticsLevelManager.getData(level);
         UUID transitId = UUID.randomUUID();
+        String payload = com.transitera.trera.world.DroneStacks.capture(level, items.get(DRONE_BAY_START + readyBay));
+        if (payload.isEmpty()) {
+            setStatusKey(DispatchFailure.INVALID_VEHICLE_FOR_STATION.translationKey());
+            return VirtualTransitEngine.DispatchResult.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
+        }
 
         VirtualTransitEngine.DroneDispatchRequest req = new VirtualTransitEngine.DroneDispatchRequest(
                 transitId,
@@ -465,10 +481,14 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                 storedFe,
                 availableSingleUseBatteries(),
                 energyPriority,
-                LevelWaterGrid.heightSampler(level)
+                LevelWaterGrid.heightSampler(level), droneSpec.vehicleId(), payload
         );
 
-        VirtualTransitEngine.DispatchResult result = data.engine().dispatchDrone(req, chipSpec, remoteTriggered);
+        ServerLevel landing = DroneLinks.resolve(level, targetDimension,
+                other -> LogisticsLevelManager.getData(other).stationRegistry());
+        LogisticsSavedData destination = landing == null ? null : LogisticsLevelManager.getData(landing);
+        VirtualTransitEngine.DispatchResult result = data.engine().dispatchDrone(req, chipSpec, remoteTriggered,
+                destination == null ? null : destination.engine());
         if (!result.isSuccess()) {
             String failureKey = result.failure().translationKey();
             if (result.failure() == DispatchFailure.EVENT_CANCELLED
@@ -488,9 +508,9 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
         syncVisualBaysToClient();
 
         // Load outgoing cargo up to active VehicleSpec cargo capacity (default 12 standard / 36 heavy)
-        int cargoSlots = droneSpec != null ? droneSpec.cargoSlots() : droneKind.cargoSlots();
+        int cargoSlots = droneSpec.cargoSlots();
         List<ItemStack> cargo = loadOutgoingCargo(level, cargoSlots);
-        data.setCargo(transitId, cargo);
+        destination.setCargo(transitId, cargo);
         data.setDirty();
 
         setStatusKey("status.trera.dispatched");
@@ -505,17 +525,18 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
 
     @Override
     public StationSyncPayload buildSyncPayload(ServerLevel level) {
-        LogisticsSavedData data = LogisticsLevelManager.getData(level);
         BlockPos3i self = LogisticsSavedData.toPos3i(worldPosition);
-        Optional<RfChipSpec> chipSpec = installedRfChipSpec();
-        List<StationEntry> targets = data.stationRegistry().listCompatibleTargets(self, StationType.CARGO_STATION);
+        Optional<RfChipSpec> chipSpec = installedRfChipSpec().map(upgrades::amplify);
+        List<DroneLinks.Target> targets = DroneLinks.forSync(compatibleTargets(level), targetPos, targetDimension);
         List<StationSyncPayload.TargetInfo> infos = new ArrayList<>(targets.size());
-        for (StationEntry entry : targets) {
-            int dist = self.manhattanDistance(entry.pos());
-            boolean inRange = chipSpec.map(spec -> spec.canReach(dist)).orElse(false);
+        for (DroneLinks.Target target : targets) {
+            StationEntry entry = target.entry();
+            int dist = target.distance(self);
+            boolean inRange = chipSpec.map(spec -> !target.dimension().isEmpty() || spec.canReach(dist)).orElse(false);
             infos.add(new StationSyncPayload.TargetInfo(
                     LogisticsSavedData.toBlockPos(entry.pos()),
                     entry.displayName(),
+                    target.dimension(),
                     dist,
                     inRange,
                     entry.freeBays()
@@ -540,6 +561,7 @@ public final class CargoStationBlockEntity extends AbstractLogisticsStationBlock
                 ready,
                 readyDrones,
                 maxRange,
+                targetDimension,
                 infos
         );
     }

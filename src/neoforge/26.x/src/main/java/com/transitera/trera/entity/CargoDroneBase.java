@@ -1,5 +1,6 @@
 package com.transitera.trera.entity;
 
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -13,6 +14,18 @@ import net.minecraft.world.level.storage.ValueOutput;
  * NeoForge 26.x base class for {@link CargoDroneEntity} bridging ValueInput/ValueOutput & hurtServer hooks.
  */
 public abstract class CargoDroneBase extends Entity {
+
+    private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
+
+    @Override
+    public InterpolationHandler getInterpolation() {
+        return interpolation;
+    }
+
+    /** Consume network movement on client ticks, including partial-tick rendering. */
+    protected void interpolateFlight() {
+        interpolation.interpolate();
+    }
 
     protected CargoDroneBase(EntityType<?> type, Level level) {
         super(type, level);

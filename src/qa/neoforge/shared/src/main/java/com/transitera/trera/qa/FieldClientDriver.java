@@ -59,6 +59,8 @@ public final class FieldClientDriver {
             "trera:item/rf_chip_1",
             "trera:item/rf_chip_2",
             "trera:item/rf_chip_3",
+            "trera:item/dimension_rift_upgrade",
+            "trera:item/signal_amplifier_upgrade",
             "trera:item/chunk_loading_upgrade"
     );
 

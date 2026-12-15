@@ -51,7 +51,7 @@ public record S2CTerminalSyncPacket(
             buf.writeBoolean(entry.hasStation());
             if (entry.hasStation()) {
                 buf.writeBlockPos(TreraCoords.toMc(entry.stationPos()));
-                buf.writeVarInt(entry.stationType().ordinal());
+                buf.writeVarInt(entry.external() ? -1 : entry.stationType().ordinal());
             }
             buf.writeUtf(entry.stationName(), 64);
             buf.writeVarInt(entry.status().ordinal());
@@ -80,7 +80,7 @@ public record S2CTerminalSyncPacket(
                 int typeOrd = buf.readVarInt();
                 stationType = (typeOrd >= 0 && typeOrd < stationTypes.length)
                         ? stationTypes[typeOrd]
-                        : StationType.SMART_PORT;
+                        : typeOrd == -1 ? null : StationType.SMART_PORT;
             }
             String stationName = buf.readUtf(64);
             CommStationStatus status = CommStationStatus.fromOrdinal(buf.readVarInt());
@@ -93,7 +93,7 @@ public record S2CTerminalSyncPacket(
                     stationType,
                     stationName,
                     status,
-                    distance
+                    distance, hasStation && stationType == null
             ));
         }
         return new S2CTerminalSyncPacket(terminalId, openScreen, storedFe, maxFe, boundCount, entries);

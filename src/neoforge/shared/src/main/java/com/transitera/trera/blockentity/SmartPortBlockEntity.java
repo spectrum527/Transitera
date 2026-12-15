@@ -620,6 +620,7 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
             infos.add(new StationSyncPayload.TargetInfo(
                     LogisticsSavedData.toBlockPos(entry.pos()),
                     entry.displayName(),
+                    "",
                     dist,
                     waterOk,
                     0
@@ -645,6 +646,7 @@ public final class SmartPortBlockEntity extends AbstractLogisticsStationBlockEnt
                 boatDocked,
                 boatDocked ? 1 : 0,
                 0,
+                "",
                 infos
         );
     }

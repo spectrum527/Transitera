@@ -66,6 +66,8 @@ final class TreraFieldClientDriver {
     );
 
     private static final List<String> REQUIRED_ITEM_SPRITES = List.of(
+            "trera:item/dimension_rift_upgrade",
+            "trera:item/signal_amplifier_upgrade",
             "trera:item/chunk_loading_upgrade",
             "trera:item/electric_cargo_boat",
             "trera:item/heavy_transport_drone",

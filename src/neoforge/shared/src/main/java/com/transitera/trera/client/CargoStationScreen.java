@@ -1,5 +1,6 @@
 package com.transitera.trera.client;
 
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.menu.CargoStationMenu;
@@ -29,11 +30,18 @@ public final class CargoStationScreen extends AbstractLogisticsScreen<CargoStati
         }
         StationSyncPayload.TargetInfo info = state.selectedTargetInfo();
         if (info == null) {
-            return "(" + state.targetPos().getX() + "," + state.targetPos().getY() + "," + state.targetPos().getZ() + ")";
+            return DroneLinks.dimensionLabel(state.targetDimension()) + "(" + state.targetPos().getX() + "," + state.targetPos().getY() + "," + state.targetPos().getZ() + ")";
         }
-        String suffix = " " + info.distance() + "m "
+        String suffix = (info.dimension().isEmpty() ? " " + info.distance() + "m " : " ")
                 + info.freeBays() + "/" + LogisticsConstants.CARGO_STATION_DRONE_BAYS;
-        return fitTargetReadout(info.displayName(), suffix, TARGET_LCD_TEXT_WIDTH);
+        return fitTargetReadout(DroneLinks.dimensionLabel(info.dimension()) + info.displayName(), suffix, TARGET_LCD_TEXT_WIDTH);
+    }
+
+    private String rangeKey(StationSyncPayload.TargetInfo info) {
+        if (!info.dimension().isEmpty()) {
+            return info.reachableFlag() ? "gui.trera.rift" : "gui.trera.rf_none";
+        }
+        return info.reachableFlag() ? "gui.trera.in_range" : "gui.trera.out_of_range";
     }
 
     @Override
@@ -63,9 +71,7 @@ public final class CargoStationScreen extends AbstractLogisticsScreen<CargoStati
             return;
         }
 
-        String rangeText = Component.translatable(
-                info.reachableFlag() ? "gui.trera.in_range" : "gui.trera.out_of_range"
-        ).getString();
+        String rangeText = Component.translatable(rangeKey(info)).getString();
         int baysW = font.width(baysText);
         int rangeW = font.width(rangeText);
         String sep = (baysW + font.width(" | ") + rangeW <= 156) ? " | " : " ";
@@ -89,9 +95,10 @@ public final class CargoStationScreen extends AbstractLogisticsScreen<CargoStati
         return List.of(
                 Component.literal(info.displayName()
                         + " (" + info.pos().getX() + ", " + info.pos().getY() + ", " + info.pos().getZ() + ")"),
-                Component.translatable("gui.trera.distance", info.distance()),
+                info.dimension().isEmpty() ? Component.translatable("gui.trera.distance", info.distance())
+                        : Component.translatable("gui.trera.rift_destination", info.dimension()),
                 Component.translatable("gui.trera.bays", info.freeBays(), LogisticsConstants.CARGO_STATION_DRONE_BAYS),
-                Component.translatable(info.reachableFlag() ? "gui.trera.in_range" : "gui.trera.out_of_range")
+                Component.translatable(rangeKey(info))
         );
     }
 

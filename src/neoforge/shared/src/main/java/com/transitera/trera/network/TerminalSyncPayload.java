@@ -48,7 +48,7 @@ public record TerminalSyncPayload(
                             buf.writeBoolean(e.hasStation());
                             if (e.hasStation()) {
                                 buf.writeBlockPos(LogisticsSavedData.toBlockPos(e.stationPos()));
-                                buf.writeVarInt(e.stationType() == null ? 0 : e.stationType().ordinal());
+                                buf.writeVarInt(e.external() ? -1 : e.stationType().ordinal());
                                 buf.writeUtf(e.stationName() == null ? "" : e.stationName(), 64);
                             }
                             buf.writeVarInt(e.status().ordinal());
@@ -76,7 +76,7 @@ public record TerminalSyncPayload(
                                 StationType[] types = StationType.values();
                                 stationType = (typeOrd >= 0 && typeOrd < types.length)
                                         ? types[typeOrd]
-                                        : StationType.SMART_PORT;
+                                        : typeOrd == -1 ? null : StationType.SMART_PORT;
                                 stationName = buf.readUtf(64);
                             }
                             CommStationStatus status = CommStationStatus.fromOrdinal(buf.readVarInt());
@@ -89,7 +89,7 @@ public record TerminalSyncPayload(
                                     stationType,
                                     stationName,
                                     status,
-                                    distance
+                                    distance, hasStation && stationType == null
                             ));
                         }
                         return new TerminalSyncPayload(

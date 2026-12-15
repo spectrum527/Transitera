@@ -200,6 +200,26 @@ public final class TreraRegistries {
             Item.Properties::new
     );
 
+    public static final DeferredItem<TreraTooltipItem> DIMENSION_RIFT_UPGRADE_ITEM = TreraNative.registerItem(
+            ITEMS,
+            "dimension_rift_upgrade",
+            props -> new TreraTooltipItem(
+                    props.stacksTo(1),
+                    List.of("tooltip.trera.dimension_rift_upgrade.line1")
+            ),
+            Item.Properties::new
+    );
+
+    public static final DeferredItem<TreraTooltipItem> SIGNAL_AMPLIFIER_UPGRADE_ITEM = TreraNative.registerItem(
+            ITEMS,
+            "signal_amplifier_upgrade",
+            props -> new TreraTooltipItem(
+                    props.stacksTo(4),
+                    List.of("tooltip.trera.signal_amplifier_upgrade.line1")
+            ),
+            Item.Properties::new
+    );
+
     // --- Block Entities (2) ---
 
     public static final Supplier<BlockEntityType<SmartPortBlockEntity>> SMART_PORT_BE =
@@ -282,6 +302,8 @@ public final class TreraRegistries {
                         output.accept(RF_CHIP_2_ITEM.get());
                         output.accept(RF_CHIP_3_ITEM.get());
                         output.accept(CHUNK_LOADING_UPGRADE_ITEM.get());
+                        output.accept(DIMENSION_RIFT_UPGRADE_ITEM.get());
+                        output.accept(SIGNAL_AMPLIFIER_UPGRADE_ITEM.get());
                     })
                     .build()
     );

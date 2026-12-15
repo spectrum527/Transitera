@@ -1,0 +1,72 @@
+{
+  "id": "signal_amplifier_upgrade",
+  "category": "components",
+  "order": 70,
+  "title": "Signal Amplifier Upgrade",
+  "summary": "Each upgrade doubles local RF Chip range and adds 25% of the base dispatch cost. Install up to four.",
+  "icon": "trera:signal_amplifier_upgrade",
+  "tags": [
+    "trera",
+    "signal_amplifier_upgrade",
+    "drone",
+    "upgrade",
+    "Signal Amplifier Upgrade"
+  ],
+  "item_bindings": [
+    "trera:signal_amplifier_upgrade"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Installation and cost",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Stack 1 to 4 upgrades in one upgrade slot on a §<link;trera:cargo_station#overview;Cargo Station>. The station calculates the base cost for the actual flight distance first, then applies the surcharge. Changing RF Chips updates the displayed range immediately."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Upgrades",
+            "RF range",
+            "Dispatch cost"
+          ],
+          "rows": [
+            [
+              "1",
+              "×2",
+              "125%"
+            ],
+            [
+              "2",
+              "×4",
+              "150%"
+            ],
+            [
+              "3",
+              "×8",
+              "175%"
+            ],
+            [
+              "4",
+              "×16",
+              "200%"
+            ]
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "With RF Chip III and four upgrades, range reaches 16,384 blocks. Beyond 1,024 blocks, each additional 1,024 blocks or fraction thereof adds 14,000 FE or 3 Single-Use Batteries to a standard Transport Drone's base cost.",
+            "Battery costs round up. Automatic returns use the normal distance rate at the receiving station, while §<link;trera:dimension_rift_upgrade#overview;Dimension Rift Upgrade> crossings are priced separately."
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:signal_amplifier_upgrade",
+          "title": "Signal Amplifier Upgrade recipe"
+        }
+      ]
+    }
+  ]
+}

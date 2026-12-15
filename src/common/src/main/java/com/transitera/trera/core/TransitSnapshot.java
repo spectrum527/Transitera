@@ -9,6 +9,8 @@ import java.util.UUID;
  * designed for clean NBT serialization in platform {@code SavedData} across server restarts.
  *
  * @param id                      unique transit identifier
+ * @param vehicleId               stable vehicle registry ID, independent of the visual model
+ * @param vehicleTag              opaque platform serialization of the original drone stack
  * @param vehicleKind             vehicle type (boat, standard drone, or heavy drone)
  * @param originPos               origin station position
  * @param targetPos               target station position
@@ -31,6 +33,7 @@ import java.util.UUID;
  * @param lateralStarboardOffset  active temporary starboard offset for wide-waterway boat lane-keeping
  * @param laneSlot                airspace lane slot assigned for drone flights
  * @param maxObstacleY            cached maximum corridor obstacle Y for drone return route planning
+ * @param riftDeparture           departure dimension for an interdimensional leg, empty for normal routes
  * @param entityGeneration        monotonically increasing generation stamped on the active physical entity
  */
 public record TransitSnapshot(
@@ -57,7 +60,10 @@ public record TransitSnapshot(
         double lateralStarboardOffset,
         int laneSlot,
         int maxObstacleY,
-        int entityGeneration
+        int entityGeneration,
+        String riftDeparture,
+        String vehicleId,
+        String vehicleTag
 ) {
 
     /**
@@ -66,6 +72,10 @@ public record TransitSnapshot(
     public TransitSnapshot {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(vehicleKind, "vehicleKind");
+        if (vehicleId == null || vehicleId.isBlank()) {
+            vehicleId = com.transitera.trera.api.catalog.VehicleSpecRegistry.vehicleIdFor(vehicleKind);
+        }
+        vehicleTag = vehicleTag == null ? "" : vehicleTag;
         Objects.requireNonNull(originPos, "originPos");
         Objects.requireNonNull(targetPos, "targetPos");
         waypoints = waypoints == null ? List.of() : List.copyOf(waypoints);
@@ -79,6 +89,77 @@ public record TransitSnapshot(
             throw new IllegalArgumentException("baseSpeed must be > 0");
         }
         entityGeneration = Math.max(0, entityGeneration);
+        riftDeparture = riftDeparture == null ? "" : riftDeparture;
+        if (!riftDeparture.isEmpty() && (!vehicleKind.isDrone() || waypoints.size() != 4)) {
+            throw new IllegalArgumentException("Invalid rift flight");
+        }
+    }
+
+    /** Compatibility constructor for flights saved before the vehicle payload was added. */
+    public TransitSnapshot(
+        UUID id,
+        VehicleKind vehicleKind,
+        BlockPos3i originPos,
+        BlockPos3i targetPos,
+        int originBay,
+        int targetBay,
+        boolean autoReturn,
+        boolean returnPrepaid,
+        List<Vec3d> waypoints,
+        int waypointIndex,
+        double segmentProgress,
+        Vec3d nominalPos,
+        Vec3d currentPos,
+        float yaw,
+        double baseSpeed,
+        TransitPhase phase,
+        boolean hasRider,
+        boolean physicalEntityLoaded,
+        int ticksWaiting,
+        double verticalAvoidanceOffset,
+        double lateralStarboardOffset,
+        int laneSlot,
+        int maxObstacleY,
+        int entityGeneration,
+        String riftDeparture
+    ) {
+        this(id, vehicleKind, originPos, targetPos, originBay, targetBay, autoReturn, returnPrepaid,
+                waypoints, waypointIndex, segmentProgress, nominalPos, currentPos, yaw, baseSpeed,
+                phase, hasRider, physicalEntityLoaded, ticksWaiting, verticalAvoidanceOffset,
+                lateralStarboardOffset, laneSlot, maxObstacleY, entityGeneration, riftDeparture, "", "");
+    }
+
+    /** Existing same-dimension snapshots have no rift departure. */
+    public TransitSnapshot(
+        UUID id,
+        VehicleKind vehicleKind,
+        BlockPos3i originPos,
+        BlockPos3i targetPos,
+        int originBay,
+        int targetBay,
+        boolean autoReturn,
+        boolean returnPrepaid,
+        List<Vec3d> waypoints,
+        int waypointIndex,
+        double segmentProgress,
+        Vec3d nominalPos,
+        Vec3d currentPos,
+        float yaw,
+        double baseSpeed,
+        TransitPhase phase,
+        boolean hasRider,
+        boolean physicalEntityLoaded,
+        int ticksWaiting,
+        double verticalAvoidanceOffset,
+        double lateralStarboardOffset,
+        int laneSlot,
+        int maxObstacleY,
+        int entityGeneration
+    ) {
+        this(id, vehicleKind, originPos, targetPos, originBay, targetBay, autoReturn, returnPrepaid,
+                waypoints, waypointIndex, segmentProgress, nominalPos, currentPos, yaw, baseSpeed,
+                phase, hasRider, physicalEntityLoaded, ticksWaiting, verticalAvoidanceOffset,
+                lateralStarboardOffset, laneSlot, maxObstacleY, entityGeneration, "");
     }
 
     /**
