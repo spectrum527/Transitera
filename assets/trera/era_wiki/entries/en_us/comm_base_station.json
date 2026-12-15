@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 30,
   "title": "Communication Base Station",
-  "summary": "Remote network relay block accepting FE power with a 8 FE/t standby draw, linking up to 6 face-adjacent stations.",
+  "summary": "Remote network relay block powered by FE with an 8 FE/t standby draw, linking up to 6 face-adjacent stations.",
   "icon": "trera:comm_base_station",
   "tags": [
     "trera",
@@ -23,45 +23,34 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:comm_base_station> is a GUI-less radio relay block that exposes face-adjacent §<link;trera:smart_port#overview;Smart Ports> and §<link;trera:cargo_station#overview;Cargo Stations> to a bound §<link;trera:operation_terminal#overview;Operation Terminal> anywhere in the same dimension. All six faces share a single 128 FE/t input."
+          "text": "The §<item;trera:comm_base_station> is a radio relay block without an interface. Placed against any face of a §<link;trera:smart_port#overview;Smart Port> or §<link;trera:cargo_station#overview;Cargo Station>, it links that station to a bound §<link;trera:operation_terminal#overview;Operation Terminal> anywhere in the same dimension. All six faces share a 128 FE/t input limit."
         },
         {
           "type": "table",
           "headers": [
             "Parameter",
-            "Machinera FE",
-            "Forge / NeoForge Energy (FE)"
+            "Value"
           ],
           "rows": [
             [
-              "Conversion ratio",
-              "4 FE",
-              "4 FE"
-            ],
-            [
-              "Input voltage",
-              "Input up to 128 FE/t",
-              "N/A"
+              "Power compatibility",
+              "Accepts Machinera cables and standard Forge / NeoForge Energy (FE)"
             ],
             [
               "Maximum input rate",
-              "128 FE/t",
-              "128 FE/t"
+              "128 FE/t (shared across all six faces)"
             ],
             [
               "Internal buffer capacity",
-              "16,000 FE",
               "16,000 FE"
             ],
             [
               "Online standby drain",
-              "8 FE/t",
               "8 FE/t"
             ],
             [
               "Maximum linked stations",
-              "6 face-adjacent blocks",
-              "6 face-adjacent blocks (in entity-ticking chunks)"
+              "6 face-adjacent blocks (the chunk must stay actively loaded)"
             ]
           ]
         },
@@ -81,7 +70,7 @@
           "items": [
             "Right-click a Communication Base Station while holding an §<item;trera:operation_terminal> to bind it (even before power is connected), and sneak-right-click with the terminal to unbind.",
             "Right-clicking the block without a terminal prints its online or offline state, stored FE charge, and the names of all adjacent logistics stations to the status bar.",
-            "While stored energy covers the 8 FE/t standby drain, the top antenna beacon lights up and keeps the relay online; if power runs out, the relay goes offline and closes any active remote session."
+            "While stored energy covers the 8 FE/t standby drain, the top antenna beacon lights up and keeps the relay online. If stored energy drops below 8 FE, the relay goes offline and closes any active remote session."
           ]
         }
       ]

@@ -122,9 +122,9 @@ When a Smart Port or Cargo Station is opened remotely (`menu.isRemoteMode() == t
 
 - **Middle Deck Strip (`y = 56..73`)**:
   - **RF Chip Slot (1 slot)**: Slot `(8, 57)` (frame `7..24, 56..73`) — recessed with cyan top highlight & antenna watermark. Accepts `trera:rf_chip_1`, `trera:rf_chip_2`, `trera:rf_chip_3`.
-  - **RF Range Mini-LCD**: Baked dark LCD at `(26, 56, 42, 18)` — render current RF range string (`"256m"`, `"512m"`, `"1024m"`, or `gui.trera.rf_none`) centered around `(29, 61)`.
+  - **RF Range Mini-LCD**: Baked dark LCD at `(26, 56, 42, 18)` — render current RF range string (up to `"16384m"` with four amplifiers, or `gui.trera.rf_none`) centered around `(29, 61)`.
   - **Drone Bay Slots (6 slots, 1×6)**: `x = 74 + bay * 18`, `y = 57` (`bay ∈ 0..5`: `74, 92, 110, 128, 146, 164`; frames `73..180, 56..73`) — each slot has a subtle drone-pad watermark. Accepts `trera:transport_drone` and `trera:heavy_transport_drone` (max stack 1).
-  - **Flight Deck Status LCD**: Baked dark LCD at `(186, 56, 161, 18)` — render ready drone bay count (`gui.trera.flight_deck_ready`) & RF range status (`gui.trera.in_range` / `gui.trera.out_of_range`) at `(190, 61)`.
+  - **Flight Deck Status LCD**: Baked dark LCD at `(186, 56, 161, 18)` — render ready drone bay count (`gui.trera.flight_deck_ready`) & RF range status or `gui.trera.rift` for a cross-dimensional target at `(190, 61)`.
 - **Canonical Menu Slot Index Contract** (`66` machine slots + `36` player slots = **`102` total**):
   - `0..26`: **Outbound Area** (`3×9` at `x = 8 + col * 18`, `y = 87 + row * 18`)
   - `27..53`: **Storage Area** (`3×9` at `x = 190 + col * 18`, `y = 87 + row * 18`)

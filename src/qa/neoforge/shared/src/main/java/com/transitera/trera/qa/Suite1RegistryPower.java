@@ -29,8 +29,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
- * Suite 1: Mod JAR verification, Registries (3 blocks, 3 BEs, 2 entities, 11 items, 3 menus),
- * all 11 crafting recipes (RecipeManager + live CraftingMenu assembly), Machinera Generator + #mhera:cable_connectable
+ * Suite 1: Mod JAR verification, Registries (3 blocks, 3 BEs, 2 entities, 13 items, 3 menus),
+ * all 13 crafting recipes (RecipeManager + live CraftingMenu assembly), Machinera Generator + #mhera:cable_connectable
  * visual connection (both placement orders!), real Machinera EnergyNetwork FE flow, and Energy Storage /
  * Transformer upgrades.
  */
@@ -64,6 +64,12 @@ public final class Suite1RegistryPower {
             new RecipeSpec("trera:rf_chip_3", new String[]{"WAW", "CIC", "WLW"}, Map.of(
                     'W', "mhera:glass_fibre_cable", 'A', "mhera:advanced_circuit", 'C', "mhera:carbon_plate",
                     'I', "trera:rf_chip_2", 'L', "mhera:lapotron_crystal")),
+            new RecipeSpec("trera:dimension_rift_upgrade", new String[]{"AEA", "CRC", "ALA"}, Map.of(
+                    'A', "mhera:alloy", 'E', "minecraft:ender_eye", 'C', "mhera:advanced_circuit",
+                    'R', "trera:rf_chip_3", 'L', "mhera:lapotron_crystal")),
+            new RecipeSpec("trera:signal_amplifier_upgrade", new String[]{"WFW", "GCG", "WFW"}, Map.of(
+                    'W', "mhera:insulated_gold_cable", 'F', "mhera:frequency_transmitter",
+                    'G', "mhera:gold_plate", 'C', "mhera:advanced_circuit")),
             new RecipeSpec("trera:chunk_loading_upgrade", new String[]{"ALA", "CKC", "AEA"}, Map.of(
                     'A', "mhera:alloy", 'L', "mhera:insulated_gold_cable", 'C', "mhera:advanced_circuit",
                     'K', "mhera:chunk_loader", 'E', "minecraft:ender_eye")),
@@ -103,7 +109,7 @@ public final class Suite1RegistryPower {
         checks.check("s1.jar.mhera_loaded_from_mods",
                 Files.isSameFile(mheraJar, Path.of("mods", expectedMhera)), mheraJar.getFileName().toString());
 
-        // 2. Verify all registries: 3 blocks, 3 BEs, 2 entities, 11 items, 3 menus
+        // 2. Verify all registries: 3 blocks, 3 BEs, 2 entities, 13 items, 3 menus
         for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:comm_base_station")) {
             checks.check("s1.reg.block." + id, QaChecks.hasBlock(id));
             checks.check("s1.reg.be." + id, QaChecks.hasBlockEntity(id));
@@ -114,14 +120,15 @@ public final class Suite1RegistryPower {
         for (String id : List.of(
                 "trera:smart_port", "trera:cargo_station", "trera:comm_base_station", "trera:operation_terminal",
                 "trera:electric_cargo_boat", "trera:transport_drone", "trera:heavy_transport_drone",
-                "trera:rf_chip_1", "trera:rf_chip_2", "trera:rf_chip_3", "trera:chunk_loading_upgrade")) {
+                "trera:rf_chip_1", "trera:rf_chip_2", "trera:rf_chip_3", "trera:chunk_loading_upgrade",
+                "trera:dimension_rift_upgrade", "trera:signal_amplifier_upgrade")) {
             checks.check("s1.reg.item." + id, QaChecks.hasItem(id));
         }
         for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:electric_cargo_boat")) {
             checks.check("s1.reg.menu." + id, QaChecks.hasMenu(id));
         }
 
-        // 3. Verify all 9 crafting recipes exist in live RecipeManager AND assemble via live CraftingMenu
+        // 3. Verify all 13 crafting recipes exist in live RecipeManager AND assemble via live CraftingMenu
         Set<String> liveRecipes = QaPlatform.allRecipeIds(server);
         FakePlayer crafter = FakePlayerFactory.getMinecraft(level);
         for (RecipeSpec spec : EXPECTED_RECIPES) {

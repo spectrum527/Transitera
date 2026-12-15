@@ -1,5 +1,6 @@
 package com.transitera.trera.api.catalog;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.RegistrationLayer;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.VehicleKind;
@@ -123,15 +124,15 @@ public final class VehicleSpecRegistry {
         Objects.requireNonNull(layer, "layer");
         Objects.requireNonNull(spec, "spec");
         switch (layer) {
-            case BUILT_IN -> builtIn.put(spec.vehicleId(), spec);
-            case SPI_API -> spiAndApi.put(spec.vehicleId(), spec);
+            case BUILT_IN -> RegistrationScope.put(this, builtIn, spec.vehicleId(), spec);
+            case SPI_API -> RegistrationScope.put(this, spiAndApi, spec.vehicleId(), spec);
             case DATAPACK -> {
-                datapackDisabled.remove(spec.vehicleId());
-                datapack.put(spec.vehicleId(), spec);
+                RegistrationScope.membership(this, datapackDisabled, spec.vehicleId(), false);
+                RegistrationScope.put(this, datapack, spec.vehicleId(), spec);
             }
             case CONFIG -> {
-                configDisabled.remove(spec.vehicleId());
-                config.put(spec.vehicleId(), spec);
+                RegistrationScope.membership(this, configDisabled, spec.vehicleId(), false);
+                RegistrationScope.put(this, config, spec.vehicleId(), spec);
             }
         }
     }
@@ -150,11 +151,11 @@ public final class VehicleSpecRegistry {
             return;
         }
         if (layer == RegistrationLayer.DATAPACK) {
-            datapack.remove(norm);
-            datapackDisabled.add(norm);
+            RegistrationScope.put(this, datapack, norm, null);
+            RegistrationScope.membership(this, datapackDisabled, norm, true);
         } else if (layer == RegistrationLayer.CONFIG) {
-            config.remove(norm);
-            configDisabled.add(norm);
+            RegistrationScope.put(this, config, norm, null);
+            RegistrationScope.membership(this, configDisabled, norm, true);
         } else {
             throw new IllegalArgumentException("Only DATAPACK or CONFIG layers may disable entries, got " + layer);
         }
@@ -166,7 +167,12 @@ public final class VehicleSpecRegistry {
         if (norm.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(effectiveMap().get(norm));
+        if (configDisabled.contains(norm)) return Optional.empty();
+        if (config.containsKey(norm)) return Optional.of(config.get(norm));
+        if (datapackDisabled.contains(norm)) return Optional.empty();
+        if (datapack.containsKey(norm)) return Optional.of(datapack.get(norm));
+        if (spiAndApi.containsKey(norm)) return Optional.of(spiAndApi.get(norm));
+        return Optional.ofNullable(builtIn.get(norm));
     }
 
     /** Looks up an active vehicle spec by its qualified {@code itemId}. */

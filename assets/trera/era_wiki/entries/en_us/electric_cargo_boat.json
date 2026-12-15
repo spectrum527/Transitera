@@ -3,7 +3,7 @@
   "category": "vehicles",
   "order": 10,
   "title": "Electric Smart Cargo Boat",
-  "summary": "54-slot autonomous electric cargo vessel cruising at 7.0 blocks/s base speed, with passenger riding and canal collision avoidance.",
+  "summary": "54-slot electric cargo vessel cruising at 7.0 blocks/s base speed, with passenger riding and canal collision avoidance.",
   "icon": "trera:electric_cargo_boat",
   "tags": [
     "trera",
@@ -73,7 +73,7 @@
           "items": [
             "Right-click a Smart Port or place the boat in water within 3.5 blocks of the port to dock; while docked, sneak-right-click opens the 54-slot cargo hold and normal right-click boards the boat.",
             "Players can board a docked boat before launch and trigger the port via redstone (or a second player) to ride along to the destination, dismounting at any time; boarding an already-moving autonomous boat is blocked.",
-            "In channels at least 3 blocks wide, opposing boats shift 0.75 blocks to starboard to pass each other; in narrow 1 to 2 block canals, lower-priority boats hold position, with a 40-tick deadlock escape timer if two vessels meet head-on."
+            "In channels at least 3 blocks wide, opposing boats shift 0.75 blocks to starboard to pass each other; in narrow 1 to 2 block canals, lower-priority boats hold position, with a 40-tick timeout so two vessels meeting head-on do not get stuck."
           ]
         }
       ]

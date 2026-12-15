@@ -1,0 +1,62 @@
+{
+  "id": "dimension_rift_upgrade",
+  "category": "components",
+  "order": 60,
+  "title": "维度撕裂升级",
+  "summary": "起飞 3 秒后将无人机传送到其他维度的货运基站，不限距离。",
+  "icon": "trera:dimension_rift_upgrade",
+  "tags": [
+    "trera",
+    "dimension_rift_upgrade",
+    "drone",
+    "upgrade",
+    "维度撕裂升级"
+  ],
+  "item_bindings": [
+    "trera:dimension_rift_upgrade"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "安装与能耗",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "在出发的 §<link;trera:cargo_station#overview;货运基站> 中装入 1 片维度撕裂升级和任意等级的射频芯片，再用目标栏的左右箭头选择带有维度名的目标基站。手动输入坐标只会选中当前维度的基站。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "机型",
+            "单程能耗",
+            "一次性电池"
+          ],
+          "rows": [
+            [
+              "§<link;trera:transport_drone#overview;运输无人机>",
+              "56,000 FE",
+              "10"
+            ],
+            [
+              "§<link;trera:heavy_transport_drone#overview;重型运输无人机>",
+              "112,000 FE",
+              "20"
+            ]
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "起飞前仍需预留目标基站的空停机位。目标区块未加载时，货物会随航班保存在途中，等区块加载后再完成卸货。",
+            "开启自动返航时，目标站支付返程费用，不需要另装升级或射频芯片。用 FE 支付重型运输无人机的费用时，付款基站至少需要装入 2 片储能升级。"
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:dimension_rift_upgrade",
+          "title": "维度撕裂升级合成配方"
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@ Addon mod for **Machinera (`mhera` v3.0.0+)** supporting five targets under unif
 - **NeoForge 26.2** (NeoForge 26.2.0.95, Java 25) — built from root `:neoforge:26.2` (Gradle 9.2.1)
 
 License: **LGPL-3.0-only** (code; `LICENSE` + `COPYING`) / **CC BY-SA 4.0** (original authored artwork & textures; `LICENSE-ASSETS`).
-Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
+Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `4.0.0`
 
 ---
 
@@ -30,7 +30,7 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 - `trera:electric_cargo_boat` — Electric Smart Cargo Boat (电动智能运输船)
 - `trera:cargo_drone` — Cargo Drone entity supporting two variants (`STANDARD` = Transport Drone, `HEAVY` = Heavy Transport Drone)
 
-### Items (11 total = 3 BlockItems + 8 Items)
+### Items (13 total = 3 BlockItems + 10 Items)
 | ID | English | 中文 | Stack Size |
 |---|---|---|---|
 | `trera:smart_port` | Smart Port | 智能港口 | 64 |
@@ -43,6 +43,8 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
 | `trera:rf_chip_2` | RF Chip II | 射频芯片 II | 1 |
 | `trera:rf_chip_3` | RF Chip III | 射频芯片 III | 1 |
 | `trera:chunk_loading_upgrade` | Chunk Loading Upgrade | 区块加载升级 | 16 |
+| `trera:dimension_rift_upgrade` | Dimension Rift Upgrade | 维度撕裂升级 | 1 |
+| `trera:signal_amplifier_upgrade` | Signal Amplifier Upgrade | 通讯强度倍增升级 | 4 |
 | `trera:operation_terminal` | Operation Terminal | 操作终端 | 1 |
 
 ### Menus (3)
@@ -126,19 +128,20 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `3.0.0`
   | `trera:heavy_transport_drone` | `HEAVY` | **36 slots** | Slower (**0.50** blocks/tick = 10 b/s) | **2×** |
 - **RF Chip Requirement (1 dedicated slot)**:
   - Station **cannot operate/dispatch** without an RF chip installed.
-  - Max Manhattan distance (`|dx| + |dy| + |dz|`):
+  - Base Manhattan distance (`|dx| + |dy| + |dz|`):
     - `trera:rf_chip_1`: **256** blocks
     - `trera:rf_chip_2`: **512** blocks
     - `trera:rf_chip_3`: **1024** blocks
-- **Energy Cost (by actual Manhattan distance `d <= chip.maxRange`)**:
+- **Base cost by actual Manhattan distance**:
   | Distance Band | Standard Drone | Heavy Drone (2×) |
   |---|---|---|
   | `d <= 256` | **3,200 FE** or **1** single-use battery | **6,400 FE** or **2** single-use batteries |
   | `256 < d <= 512` | **8,000 FE** or **2** single-use batteries | **16,000 FE** or **4** single-use batteries |
   | `512 < d <= 1024` | **28,000 FE** or **5** single-use batteries | **56,000 FE** or **10** single-use batteries |
 - **Dispatch Conditions**:
-  1. Valid RF Chip installed and Manhattan distance `d <= chip.maxRange`.
-  2. Target Cargo Station set (same dimension) and has **at least 1 free drone bay** (strictly checking `parked + inboundReserved < 6`, reserving the bay atomically on launch!).
+  1. A local flight needs an RF Chip with effective range at least `d`. Each of up to four Signal Amplifier Upgrades doubles range and adds 25% of the unmodified dispatch cost. Beyond 1,024 blocks each started band of 1,024 adds 14,000 FE or 3 batteries before multipliers. Automatic return has no amplifier surcharge.
+     A cross-dimensional flight requires a Dimension Rift Upgrade and an RF Chip at the origin. Each leg costs twice the third band, independent of coordinates. The departure climb takes 48 ticks, followed by 12 ticks of hovering and 36 ticks of descent at the destination. The receiving station pays for automatic return.
+  2. Target Cargo Station set and has **at least 1 free drone bay** (strictly checking `parked + inboundReserved < 6`, reserving the bay atomically on launch!).
   3. At least 1 ready drone parked in origin station's 6 bays.
   4. Redstone trigger active (respecting `redstone_inverter_upgrade`) or manual dispatch trigger.
   5. Origin station has required energy (FE or single-use batteries according to priority toggle).
@@ -246,6 +249,8 @@ Both **Smart Port** and **Cargo Station** use an identical **`392×234`** Machin
 9. `trera:chunk_loading_upgrade`: `A L A / C K C / A E A` (`A=mhera:alloy`, `L=mhera:insulated_gold_cable`, `C=mhera:advanced_circuit`, `K=mhera:chunk_loader`, `E=minecraft:ender_eye`)
 10. `trera:comm_base_station`: `C F C / I M I / W B W` (`C=mhera:circuit`, `F=mhera:frequency_transmitter`, `I=mhera:iron_plate`, `M=mhera:machine`, `W=mhera:insulated_copper_cable`, `B=mhera:re_battery`)
 11. `trera:operation_terminal`: `I G I / C F C / W B W` (`I=mhera:iron_plate`, `G=minecraft:glass_pane`, `C=mhera:circuit`, `F=mhera:frequency_transmitter`, `W=mhera:insulated_copper_cable`, `B=mhera:re_battery`)
+12. `trera:dimension_rift_upgrade` uses `AEA / CRC / ALA` with alloy, ender eye, advanced circuit, RF Chip III and Lapotron Crystal.
+13. `trera:signal_amplifier_upgrade` uses `WFW / GCG / WFW` with insulated gold cable, frequency transmitter, gold plate and advanced circuit.
 
 ---
 

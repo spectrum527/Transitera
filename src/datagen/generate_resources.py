@@ -32,6 +32,8 @@ SPRITE_ITEMS = (
     "rf_chip_2",
     "rf_chip_3",
     "chunk_loading_upgrade",
+    "dimension_rift_upgrade",
+    "signal_amplifier_upgrade",
     "operation_terminal",
 )
 ALL_ITEMS = BLOCK_ITEMS + SPRITE_ITEMS
@@ -140,6 +142,27 @@ SHAPED_RECIPES: dict[str, tuple[list[str], dict[str, str], int]] = {
         },
         1,
     ),
+    "dimension_rift_upgrade": (
+        ["AEA", "CRC", "ALA"],
+        {
+            "A": "mhera:alloy",
+            "E": "minecraft:ender_eye",
+            "C": "#common:circuits/advanced",
+            "R": "trera:rf_chip_3",
+            "L": "mhera:lapotron_crystal",
+        },
+        1,
+    ),
+    "signal_amplifier_upgrade": (
+        ["WFW", "GCG", "WFW"],
+        {
+            "W": "mhera:insulated_gold_cable",
+            "F": "mhera:frequency_transmitter",
+            "G": "#common:plates/gold",
+            "C": "#common:circuits/advanced",
+        },
+        1,
+    ),
     "comm_base_station": (
         ["CFC", "IMI", "WBW"],
         {
@@ -224,6 +247,67 @@ def publish(staged: Path, destination: Path):
         os.replace(ready, marker)
 
 
+def generate_advancements(target: str, write) -> int:
+    """Emit the native logistics tree. Separate criteria retain progress between visits."""
+    forge = target.startswith("forge-")
+    directory = "advancements" if forge else "advancement"
+    background = ("minecraft:gui/advancements/backgrounds/end" if target.startswith("neoforge-26.")
+                  else "minecraft:textures/gui/advancements/backgrounds/end.png")
+    emitted = set()
+
+    def inventory(*items):
+        predicate = {"items": [f"{MOD_ID}:{item}" for item in items]}
+        return {"trigger": "minecraft:inventory_changed", "conditions": {"items": [predicate]}}
+
+    def placed(block):
+        block_id = f"{MOD_ID}:{block}"
+        conditions = ({"block": block_id} if target == "forge-1.19.2" else
+                      {"location": [{"condition": "minecraft:block_state_property", "block": block_id}]})
+        return {"trigger": "minecraft:placed_block", "conditions": conditions}
+
+    def add(name, parent, icon, frame="task", **criteria):
+        if name in emitted or (parent is not None and parent not in emitted):
+            raise ValueError(f"Invalid advancement or parent: {name} -> {parent}")
+        emitted.add(name)
+        key = f"advancements.{MOD_ID}.logistics.{name}"
+        display = {
+            "icon": {"item" if forge else "id": f"{MOD_ID}:{icon}"},
+            "title": {"translate": key + ".title"},
+            "description": {"translate": key + ".description"},
+            "frame": frame, "show_toast": parent is not None,
+            "announce_to_chat": frame == "challenge", "hidden": False,
+        }
+        if not criteria:
+            criteria = {"acquired": inventory(icon)}
+        data = {"display": display, "criteria": criteria, "requirements": [[c] for c in criteria]}
+        if parent:
+            data["parent"] = f"{MOD_ID}:logistics/{parent}"
+            data["rewards"] = {"experience": {"task": 5, "goal": 15, "challenge": 35}[frame]}
+        else:
+            display["background"] = background
+        write(f"{directory}/logistics/{name}", data)
+
+    dispatch = {"trigger": "minecraft:impossible"}
+    add("root", None, "smart_port", equipment=inventory(*ALL_ITEMS))
+    add("port", "root", "smart_port", port=placed("smart_port"))
+    add("boat", "port", "electric_cargo_boat")
+    add("sailing", "boat", "smart_port", "goal", dispatched=dispatch)
+    add("station", "root", "cargo_station", station=placed("cargo_station"))
+    add("aircraft", "station", "transport_drone",
+        drone=inventory("transport_drone", "heavy_transport_drone"),
+        chip=inventory("rf_chip_1", "rf_chip_2", "rf_chip_3"))
+    add("flying", "aircraft", "rf_chip_1", "goal", dispatched=dispatch)
+    add("heavy", "aircraft", "heavy_transport_drone")
+    add("range", "flying", "rf_chip_3", "goal",
+        chip=inventory("rf_chip_3"), amplifier=inventory("signal_amplifier_upgrade"))
+    add("rift", "flying", "dimension_rift_upgrade", "challenge", dispatched=dispatch)
+    add("communications", "root", "comm_base_station", base=placed("comm_base_station"))
+    add("terminal", "communications", "operation_terminal")
+    add("remote", "terminal", "operation_terminal", "goal", dispatched=dispatch)
+    add("chunks", "communications", "chunk_loading_upgrade")
+    return len(emitted)
+
+
 def generate(target: str, destination: Path) -> int:
     forge = target.startswith("forge-")
     forge_1201 = target == "forge-1.20.1"
@@ -250,6 +334,8 @@ def generate(target: str, destination: Path) -> int:
 
         def mod(name: str) -> str:
             return f"{MOD_ID}:{name}"
+
+        generate_advancements(target, data)
 
         def item_definition(name: str):
             if newest:
@@ -673,6 +759,16 @@ def generate(target: str, destination: Path) -> int:
                         "upgradeId": "mhera:redstone_inverter_upgrade",
                         "itemId": "mhera:redstone_inverter_upgrade",
                         "redstoneInverter": True,
+                    },
+                    {
+                        "upgradeId": mod("dimension_rift_upgrade"),
+                        "itemId": mod("dimension_rift_upgrade"),
+                        "maxStack": 1,
+                    },
+                    {
+                        "upgradeId": mod("signal_amplifier_upgrade"),
+                        "itemId": mod("signal_amplifier_upgrade"),
+                        "maxStack": 4,
                     },
                     {
                         "upgradeId": mod("chunk_loading_upgrade"),

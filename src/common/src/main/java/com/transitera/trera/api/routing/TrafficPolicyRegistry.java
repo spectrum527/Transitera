@@ -1,5 +1,6 @@
 package com.transitera.trera.api.routing;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.core.TrafficController;
 import com.transitera.trera.core.TransitRecord;
 import com.transitera.trera.core.WaterGrid;
@@ -43,9 +44,7 @@ public final class TrafficPolicyRegistry {
         if (normId.isEmpty()) {
             throw new IllegalArgumentException("TrafficPolicy.policyId() must not be blank");
         }
-        policies.removeIf(existing -> normalizeId(existing.policyId()).equals(normId));
-        policies.add(policy);
-        policies.sort(ORDER);
+        RegistrationScope.replace(this, policies, normId, existing -> normalizeId(existing.policyId()).equals(normId), policy, ORDER);
     }
 
     /** Removes a {@link TrafficPolicy} by ID. */

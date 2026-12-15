@@ -1,5 +1,7 @@
 package com.transitera.trera.entity;
 
+import com.transitera.trera.core.DroneAnimation;
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.core.VehicleKind;
 import com.transitera.trera.platform.TreraNative;
 import com.transitera.trera.platform.TreraNbt;
@@ -24,6 +26,20 @@ import net.minecraft.world.level.Level;
  */
 public final class CargoDroneEntity extends CargoDroneBase {
 
+    private static final EntityDataAccessor<Float> DATA_DEPLOYMENT =
+            SynchedEntityData.defineId(CargoDroneEntity.class, EntityDataSerializers.FLOAT);
+    private final DroneAnimation animation = new DroneAnimation();
+
+    /** Synchronized pad clearance blend survives entity re-materialization mid-flight. */
+    public void setDeployment(float deployment) {
+        entityData.set(DATA_DEPLOYMENT, deployment);
+    }
+
+    /** Interpolated pose for the current render frame. */
+    public DroneAnimation.Pose flightPose(float partialTick) {
+        return animation.pose(partialTick, getYRot(), isHeavy());
+    }
+
     private static final EntityDataAccessor<Boolean> DATA_HEAVY =
             SynchedEntityData.defineId(CargoDroneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AIRBORNE =
@@ -41,6 +57,7 @@ public final class CargoDroneEntity extends CargoDroneBase {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_HEAVY, false);
+        builder.define(DATA_DEPLOYMENT, 0.0F);
         builder.define(DATA_AIRBORNE, true);
     }
 
@@ -95,9 +112,12 @@ public final class CargoDroneEntity extends CargoDroneBase {
     public void tick() {
         super.tick();
         this.noPhysics = true;
-        if (!TreraNative.isClientSide(level()) && tickCount > 20 && level() instanceof ServerLevel serverLevel) {
+        if (TreraNative.isClientSide(level())) {
+            interpolateFlight();
+            animation.tick(entityData.get(DATA_DEPLOYMENT), Math.hypot(getX() - xo, getZ() - zo), isHeavy());
+        } else if (tickCount > 20 && level() instanceof ServerLevel serverLevel) {
             if (transitId == null
-                    || LogisticsLevelManager.getData(serverLevel).engine().getTransit(transitId).isEmpty()) {
+                    || DroneLinks.owner(serverLevel, transitId, other -> LogisticsLevelManager.getData(other).engine()) == null) {
                 // Clean up orphaned drone entity whose transit already completed across a chunk reload
                 setDematerializing(true);
                 discard();
@@ -116,15 +136,23 @@ public final class CargoDroneEntity extends CargoDroneBase {
             return false;
         }
         if (transitId != null) {
-            List<ItemStack> cargo = LogisticsLevelManager.cancelAndTakeCargo(level, transitId);
+            ServerLevel owner = DroneLinks.owner(level, transitId, other -> LogisticsLevelManager.getData(other).engine());
+            if (owner == null) {
+                discard();
+                return false;
+            }
+            var flight = LogisticsLevelManager.getData(owner).engine().getTransit(transitId).orElse(null);
+            if (flight == null || !LogisticsLevelManager.getData(owner).cargoAvailable(transitId)) return false;
+            var original = com.transitera.trera.world.DroneStacks.restore(owner, flight);
+            if (original.isEmpty()) return false;
+            List<ItemStack> cargo = LogisticsLevelManager.cancelAndTakeCargo(owner, transitId);
             for (ItemStack stack : cargo) {
                 if (!stack.isEmpty()) {
                     Containers.dropItemStack(level, getX(), getY(), getZ(), stack);
                 }
             }
-            VehicleKind kind = isHeavy() ? VehicleKind.HEAVY_DRONE : VehicleKind.STANDARD_DRONE;
             if (!creativeBreaker) {
-                TreraNative.spawnAtLocation(this, level, TreraNative.stack(kind.itemId(), 1));
+                TreraNative.spawnAtLocation(this, level, original);
             }
             transitId = null;
         }

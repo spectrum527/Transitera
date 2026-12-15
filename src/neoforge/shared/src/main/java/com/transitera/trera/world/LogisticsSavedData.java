@@ -64,6 +64,13 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
     private final StationRegistry stationRegistry;
     private final VirtualTransitEngine engine;
     private final Map<UUID, List<ItemStack>> transitCargos = new LinkedHashMap<>();
+    // Preserve the original item components when an addon codec is missing.
+    private final Map<UUID, CompoundTag> unavailableCargo = new LinkedHashMap<>();
+
+    /** A partially decoded shipment must not be delivered, cancelled or overwritten. */
+    public boolean cargoAvailable(UUID id) {
+        return !unavailableCargo.containsKey(id);
+    }
     private final Map<WaterRouteKey, List<Vec3d>> cachedWaterRoutes = new LinkedHashMap<>();
     private final Set<BlockPos3i> chunkLoadedStations = new LinkedHashSet<>();
 
@@ -226,6 +233,10 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
             CompoundTag tr = new CompoundTag();
             tr.putString("id", snap.id().toString());
             tr.putString("kind", snap.vehicleKind().name());
+            tr.putString("vehicleId", snap.vehicleId());
+            if (!snap.vehicleTag().isEmpty()) {
+                tr.put("vehicleStack", com.transitera.trera.world.DroneStacks.stored(snap.vehicleTag()));
+            }
             writePos(tr, "origin", snap.originPos());
             writePos(tr, "target", snap.targetPos());
             tr.putInt("originBay", snap.originBay());
@@ -248,6 +259,9 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
             tr.putInt("laneSlot", snap.laneSlot());
             tr.putInt("maxObsY", snap.maxObstacleY());
             tr.putInt("entityGen", snap.entityGeneration());
+            if (!snap.riftDeparture().isEmpty()) {
+                tr.putString("riftDeparture", snap.riftDeparture());
+            }
             transitList.add(tr);
         }
         root.put("transits", transitList);
@@ -255,7 +269,7 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
         // 3. Serialized cargo holds per transit UUID
         ListTag cargoList = new ListTag();
         for (Map.Entry<UUID, List<ItemStack>> entry : transitCargos.entrySet()) {
-            if (engine.getTransit(entry.getKey()).isEmpty()) {
+            if (!cargoAvailable(entry.getKey()) || engine.getTransit(entry.getKey()).isEmpty()) {
                 continue;
             }
             CompoundTag ct = new CompoundTag();
@@ -263,6 +277,9 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
             TreraNbt.saveItemList(ct, "items", entry.getValue(), registries);
             cargoList.add(ct);
         }
+        unavailableCargo.forEach((id, raw) -> {
+            if (engine.getTransit(id).isPresent()) cargoList.add(raw.copy());
+        });
         root.put("cargos", cargoList);
 
         // 4. Cached water routes (typed WaterRouteKey)
@@ -352,7 +369,9 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
                 snapshots.add(new TransitSnapshot(
                         id, kind, origin, target, originBay, targetBay, autoReturn, returnPrepaid,
                         waypoints, wpIdx, segProg, nom, cur, yaw, speed, phase, hasRider,
-                        false, ticksWait, vertAvoid, latStarboard, laneSlot, maxObsY, entityGen
+                        false, ticksWait, vertAvoid, latStarboard, laneSlot, maxObsY, entityGen,
+                        TreraNbt.getString(tr, "riftDeparture", ""), TreraNbt.getString(tr, "vehicleId", ""),
+                        tr.contains("vehicleStack") ? TreraNbt.getCompound(tr, "vehicleStack").toString() : ""
                 ));
             } catch (RuntimeException ex) {
                 LOGGER.warn("Skipping malformed Transitera transit snapshot during load: {}", ex.getMessage());
@@ -364,8 +383,20 @@ public final class LogisticsSavedData extends TreraSavedDataBase {
         for (CompoundTag ct : TreraNbt.getCompoundList(root, "cargos")) {
             try {
                 UUID id = UUID.fromString(TreraNbt.getString(ct, "id", ""));
-                List<ItemStack> items = TreraNbt.loadItemList(ct, "items", registries);
-                data.transitCargos.put(id, items);
+                if (ct.contains("items") && data.engine.getTransit(id).filter(
+                        flight -> flight.vehicleKind().isDrone()).isPresent()) {
+                    data.unavailableCargo.put(id, ct.copy());
+                    var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries);
+                    var decoded = ItemStack.CODEC.listOf().parse(ops, ct.get("items")).result();
+                    if (decoded.isPresent()) {
+                        data.transitCargos.put(id, new ArrayList<>(decoded.get()));
+                        data.unavailableCargo.remove(id);
+                    } else {
+                        LOGGER.warn("Holding shipment {} until all its item components can be loaded", id);
+                    }
+                } else {
+                    data.transitCargos.put(id, TreraNbt.loadItemList(ct, "items", registries));
+                }
             } catch (RuntimeException ex) {
                 LOGGER.warn("Skipping malformed Transitera transit cargo during load: {}", ex.getMessage());
             }

@@ -1,5 +1,6 @@
 package com.transitera.trera.menu;
 
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.blockentity.SmartPortBlockEntity;
 import com.transitera.trera.core.LogisticsConstants;
@@ -137,7 +138,9 @@ public final class SmartPortMenu extends AbstractLogisticsStationMenu {
                     slotIdx,
                     363,
                     102 + i * 18,
-                    TreraNative::isSupportedUpgrade,
+                    stack -> TreraNative.isSupportedUpgrade(stack)
+                            && DroneLinks.canInstall(container, SmartPortBlockEntity.UPGRADE_START, slotIdx,
+                                    stack, TreraNative.itemId(stack), false),
                     -1
             ));
         }

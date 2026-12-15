@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.entity;
 
+import com.transitera.trera.core.DroneAnimation;
 import com.transitera.trera.forge.ForgeCompat;
 import com.transitera.trera.forge.world.LogisticsLevelManager;
 import java.util.UUID;
@@ -21,6 +22,20 @@ import net.minecraft.world.phys.Vec3;
  * while flying or waiting on a target landing pad inside loaded chunks.
  */
 public abstract class AbstractCargoDroneEntity extends Entity {
+
+    private static final EntityDataAccessor<Float> DATA_DEPLOYMENT =
+            SynchedEntityData.defineId(AbstractCargoDroneEntity.class, EntityDataSerializers.FLOAT);
+    private final DroneAnimation animation = new DroneAnimation();
+
+    /** Synchronized pad clearance blend survives entity re-materialization mid-flight. */
+    public void setDeployment(float deployment) {
+        entityData.set(DATA_DEPLOYMENT, deployment);
+    }
+
+    /** Interpolated pose for the current render frame. */
+    public DroneAnimation.Pose flightPose(float partialTick) {
+        return animation.pose(partialTick, getYRot(), isHeavy());
+    }
 
     private static final EntityDataAccessor<Boolean> DATA_HEAVY =
             SynchedEntityData.defineId(AbstractCargoDroneEntity.class, EntityDataSerializers.BOOLEAN);
@@ -45,6 +60,7 @@ public abstract class AbstractCargoDroneEntity extends Entity {
     @Override
     protected void defineSynchedData() {
         this.entityData.define(DATA_HEAVY, false);
+        this.entityData.define(DATA_DEPLOYMENT, 0.0F);
         this.entityData.define(DATA_AIRBORNE, true);
     }
 
@@ -97,7 +113,7 @@ public abstract class AbstractCargoDroneEntity extends Entity {
         this.lerpY = y;
         this.lerpZ = z;
         this.lerpYRot = yRot;
-        this.lerpSteps = Math.max(1, steps);
+        this.lerpSteps = Math.min(2, Math.max(1, steps));
     }
 
     @Override
@@ -125,6 +141,7 @@ public abstract class AbstractCargoDroneEntity extends Entity {
             this.lerpSteps--;
             this.setPos(nx, ny, nz);
         }
+        animation.tick(entityData.get(DATA_DEPLOYMENT), Math.hypot(getX() - xo, getZ() - zo), isHeavy());
     }
 
     @Override

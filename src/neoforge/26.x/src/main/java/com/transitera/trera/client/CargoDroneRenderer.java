@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 /**
  * NeoForge 26.x EntityRenderer for {@link CargoDroneEntity} using {@link SubmitNodeCollector}.
@@ -48,8 +47,8 @@ public final class CargoDroneRenderer
         super.extractRenderState(entity, state, partialTick);
         state.heavy = entity.isHeavy();
         state.airborne = entity.isAirborne();
-        state.yRot = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
-        state.ageInTicks = entity.tickCount + partialTick;
+        state.pose = entity.flightPose(partialTick);
+        state.rotorTime = state.pose.rotorTime();
     }
 
     @Override
@@ -60,9 +59,12 @@ public final class CargoDroneRenderer
             CameraRenderState camera
     ) {
         poseStack.pushPose();
-        float scale = state.heavy ? CargoDroneModelGeometry.HEAVY_RENDER_SCALE : 1.0F;
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.yRot));
-        poseStack.translate(0.0F, 1.501F * scale, 0.0F);
+        var flight = state.pose;
+        float scale = flight.scale();
+        poseStack.translate(0.0F, flight.lift() + 0.44F * scale, 0.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(flight.turn()));
+        poseStack.mulPose(Axis.XP.rotationDegrees(flight.pitch()));
+        poseStack.translate(0.0F, 1.061F * scale, 0.0F);
         poseStack.scale(-scale, -scale, scale);
 
         Identifier texture = state.heavy ? HEAVY_TEXTURE : STANDARD_TEXTURE;

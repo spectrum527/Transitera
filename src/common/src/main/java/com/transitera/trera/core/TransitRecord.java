@@ -15,6 +15,19 @@ public final class TransitRecord {
 
     private final UUID id;
     private final VehicleKind vehicleKind;
+    private String vehicleId;
+    private String vehicleTag = "";
+
+    /** Registry identity of the vehicle. VehicleKind is only the render/route family. */
+    public String vehicleId() { return vehicleId; }
+
+    /** Opaque SNBT for the one original drone. Never interpreted by the simulation. */
+    public String vehicleTag() { return vehicleTag; }
+
+    void bindVehicle(String vehicleId, String tag) {
+        this.vehicleId = Objects.requireNonNull(vehicleId);
+        this.vehicleTag = Objects.requireNonNull(tag);
+    }
     private final BlockPos3i originPos;
     private final BlockPos3i targetPos;
     private int originBay;
@@ -38,6 +51,27 @@ public final class TransitRecord {
     private final int maxObstacleY;
     private int entityGeneration;
     private boolean returnAborted;
+    private String riftDeparture = "";
+
+    /** Current leg's launch dimension. Empty for local transit. */
+    public String riftDeparture() {
+        return riftDeparture;
+    }
+
+    /** Whether this leg crosses a rift. Its record belongs to the landing dimension. */
+    public boolean isRift() {
+        return !riftDeparture.isEmpty();
+    }
+
+    /** Only the ascent takes place outside the owning dimension. */
+    public boolean isRiftAscent() {
+        return isRift() && waypointIndex == 0 && phase.isMoving();
+    }
+
+    void setRiftDeparture(String dimension) {
+        riftDeparture = dimension;
+        yaw = 180.0F;
+    }
 
     /**
      * Constructs a new {@link TransitRecord} positioned at the start of {@code waypoints}.
@@ -73,6 +107,7 @@ public final class TransitRecord {
     ) {
         this.id = Objects.requireNonNull(id, "id");
         this.vehicleKind = Objects.requireNonNull(vehicleKind, "vehicleKind");
+        this.vehicleId = com.transitera.trera.api.catalog.VehicleSpecRegistry.vehicleIdFor(vehicleKind);
         this.originPos = Objects.requireNonNull(originPos, "originPos");
         this.targetPos = Objects.requireNonNull(targetPos, "targetPos");
         this.originBay = originBay;
@@ -108,6 +143,7 @@ public final class TransitRecord {
     private TransitRecord(TransitSnapshot snapshot) {
         this.id = snapshot.id();
         this.vehicleKind = snapshot.vehicleKind();
+        bindVehicle(snapshot.vehicleId(), snapshot.vehicleTag());
         this.originPos = snapshot.originPos();
         this.targetPos = snapshot.targetPos();
         this.originBay = snapshot.originBay();
@@ -130,6 +166,7 @@ public final class TransitRecord {
         this.laneSlot = snapshot.laneSlot();
         this.maxObstacleY = snapshot.maxObstacleY();
         this.entityGeneration = snapshot.entityGeneration();
+        this.riftDeparture = snapshot.riftDeparture();
         this.returnAborted = false;
     }
 
@@ -185,7 +222,10 @@ public final class TransitRecord {
                 lateralStarboardOffset,
                 laneSlot,
                 maxObstacleY,
-                entityGeneration
+                entityGeneration,
+                riftDeparture,
+                vehicleId,
+                vehicleTag
         );
     }
 

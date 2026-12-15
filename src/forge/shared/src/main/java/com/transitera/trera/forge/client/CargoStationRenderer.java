@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.client;
 
+import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.core.AirspaceRouter;
 import com.transitera.trera.core.Vec3d;
 import com.transitera.trera.core.VehicleKind;
@@ -50,10 +51,10 @@ public class CargoStationRenderer implements BlockEntityRenderer<CargoStationBlo
 
             poseStack.pushPose();
             // Position miniature drone neatly on its 3x2 landing pad atop the 1x1 block roof
-            poseStack.translate(offset.x(), 1.005D, offset.z());
-            float scale = heavy ? 0.33F : 0.28F;
+            poseStack.translate(offset.x(), 1.0D, offset.z());
+            float scale = DroneFlight.PARKED_SCALE * (heavy ? 1.15F : 1.0F);
             poseStack.scale(-scale, -scale, scale);
-            poseStack.translate(0.0D, -1.5D, 0.0D);
+            poseStack.translate(0.0D, -1.501D, 0.0D);
 
             this.droneModel.configure(heavy, 0.0F);
             ResourceLocation tex = heavy ? CargoDroneRenderer.HEAVY_TEXTURE : CargoDroneRenderer.STANDARD_TEXTURE;

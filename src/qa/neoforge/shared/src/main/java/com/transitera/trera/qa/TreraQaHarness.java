@@ -91,6 +91,8 @@ public final class TreraQaHarness {
             } else {
                 // Force-load local test area chunks cx=0..3, cz=0..3 for Suites 1-3
                 QaChecks.setChunkRangeForced(level, 0, 3, 0, 3, true);
+                // Generate the Nether flight column before the accelerated cold-restart suite.
+                QaChecks.setChunkRangeForced(server.getLevel(net.minecraft.world.level.Level.NETHER), 0, 0, -3, -3, true);
                 suite1.setup(level, checks);
                 server.tickRateManager().requestGameToSprint(7_000);
             }

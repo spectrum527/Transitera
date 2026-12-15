@@ -80,5 +80,15 @@ public final class TreraJeiPlugin implements IModPlugin {
                 VanillaTypes.ITEM_STACK,
                 Component.translatable("info.trera.chunk_loading_upgrade")
         );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.DIMENSION_RIFT_UPGRADE_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.dimension_rift_upgrade")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.SIGNAL_AMPLIFIER_UPGRADE_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.signal_amplifier_upgrade")
+        );
     }
 }

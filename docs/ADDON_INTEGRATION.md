@@ -278,6 +278,12 @@ NetworkDispatchOutcome outcome = net.dispatch(
                 .build());
 ```
 
+#### Drone station addresses
+
+An explicit `NetworkDispatchRequest.targetPos` selects a station in the request's dimension. Leave it unset to use the saved address, including any selected rift destination. For loaded Cargo Stations, `StationStatusView.metadata` includes `trera:target_dimension` (empty for a local target) and `trera:signal_amplifiers` (0 to 4). Quotes for explicit coordinates are local.
+
+A rift leg belongs to the landing world's engine from dispatch onward. Look up its UUID there, and in the original world after automatic return takes off. During ascent the drone entity is still in the departure world. The flight's waypoints contain two vertical segments separated by a discontinuity. The crossing occurs at tick 60 and landing at tick 96. The cost pipeline receives the third distance band and `trera:target_dimension` in the context metadata. The base cost is twice that band.
+
 ### 5.3 Unified HUD Telemetry (`TreraTelemetryProvider`)
 
 Append extra tooltip lines to Transitera stations or Communication Base Stations across **Jade**, **WTHIT**, and **The One Probe** simultaneously with zero compile-time dependency on any HUD mod:
@@ -302,5 +308,5 @@ Addons can mount custom subcommands via `TreraCommandRegistry.registerSubcommand
 ### 5.5 Cross-Ecosystem Soft Integrations (Strictly Isolated in `compat/`)
 
 - **Monetera (`mnera 4.x`)**: Automatically registers `TreraMoneteraLogisticsProvider` (`providerId = "trera:maritime_and_drone"`, `priority = 50`) into `MoneteraApi.logistics()`, contributing unloaded-chunk station discovery, per-trip UC quotations based on FE, autonomous shipment dispatch, and village logistics pad blueprints (`trera:smart_port_dock` and `trera:cargo_drone_pad`). Toggleable via `enableMoneteraBridge` in `config/trera/general.json`.
-- **Wikiera (`wikiera`)**: Ships built-in bilingual manuals under `assets/trera/era_wiki/` and registers `TreraRecipeProvider` via `META-INF/services/com.wikiera.core.api.EraRecipeProvider` exposing all 11 canonical recipes.
+- **Wikiera (`wikiera`)**: Ships built-in bilingual manuals under `assets/trera/era_wiki/` and registers `TreraRecipeProvider` via `META-INF/services/com.wikiera.core.api.EraRecipeProvider` exposing all 13 canonical recipes.
 - **Computera (`cpera`)**: Accesses `TransiteraApi.network()` for read-only telemetry dashboards, ETA monitors, target routing, and automated dispatch scripts.

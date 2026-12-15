@@ -1,5 +1,6 @@
 package com.transitera.trera.world;
 
+import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
@@ -23,6 +24,7 @@ import com.transitera.trera.core.StationRegistry;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TransitPhase;
 import com.transitera.trera.core.TransitRecord;
+import com.transitera.trera.world.DroneStacks;
 import com.transitera.trera.core.Vec3d;
 import com.transitera.trera.core.VehicleKind;
 import com.transitera.trera.core.VirtualTransitEngine;
@@ -95,6 +97,7 @@ public final class LogisticsLevelManager {
         });
         gameBus.addListener(LevelTickEvent.Post.class, event -> {
             if (event.getLevel() instanceof ServerLevel serverLevel) {
+                AddonTerminals.tick(serverLevel);
                 tickLevel(serverLevel);
             }
         });
@@ -171,6 +174,7 @@ public final class LogisticsLevelManager {
     ) {
         LogisticsSavedData data = getData(level);
         Optional<TransitRecord> existing = data.engine().getTransit(transitId);
+        if (!data.cargoAvailable(transitId)) return List.of();
         if (existing.isPresent()) {
             TransitRecord rec = existing.get();
             if (rec.vehicleKind().isDrone() && rec.phase() == TransitPhase.WAITING_RETURN_ENERGY) {
@@ -186,13 +190,26 @@ public final class LogisticsLevelManager {
                 reason == null ? TransitCancelEvent.CancelReason.API : reason,
                 ""
         );
-        Map<UUID, Entity> map = LIVE_ENTITIES.get(level);
+        ServerLevel visible = existing.map(rec -> visibleLevel(level, rec)).orElse(level);
+        Map<UUID, Entity> map = LIVE_ENTITIES.get(visible);
         if (map != null) {
-            map.remove(transitId);
+            Entity removed = map.remove(transitId);
+            if (removed instanceof CargoDroneEntity drone) {
+                drone.setDematerializing(true);
+                drone.discard();
+            }
         }
         List<ItemStack> cargo = data.removeCargo(transitId);
         data.setDirty();
         return cargo;
+    }
+
+    private static ServerLevel departureLevel(ServerLevel level, String dimension) {
+        return DroneLinks.resolve(level, dimension, other -> getData(other).stationRegistry());
+    }
+
+    private static ServerLevel visibleLevel(ServerLevel owner, TransitRecord flight) {
+        return flight.isRiftAscent() ? departureLevel(owner, flight.riftDeparture()) : owner;
     }
 
     private static void tickLevel(ServerLevel level) {
@@ -223,8 +240,36 @@ public final class LogisticsLevelManager {
 
         VirtualTransitEngine.TransitWorldBridge bridge = new VirtualTransitEngine.TransitWorldBridge() {
             @Override
+            public boolean vehicleAvailable(TransitRecord flight) {
+                return data.cargoAvailable(flight.id()) && DroneStacks.available(level, flight);
+            }
+
+            @Override
             public boolean isChunkLoaded(int chunkX, int chunkZ) {
                 return TreraNative.isChunkEntityTicking(level, chunkX, chunkZ);
+            }
+
+            @Override
+            public VirtualTransitEngine riftEngine(String dimension) {
+                ServerLevel other = departureLevel(level, dimension);
+                return other == null ? null : getData(other).engine();
+            }
+
+            @Override
+            public boolean isRiftAscentLoaded(TransitRecord flight) {
+                ServerLevel other = visibleLevel(level, flight);
+                Vec3d p = flight.currentPos();
+                return other != null && TreraNative.isChunkEntityTicking(other, p.chunkX(), p.chunkZ());
+            }
+
+            @Override
+            public void crossRift(TransitRecord flight) {
+                ServerLevel other = visibleLevel(level, flight);
+                if (other != null) {
+                    dematerializeEntity(other, data, flight);
+                    DroneLinks.flash(other, flight.waypoints().get(1));
+                }
+                DroneLinks.flash(level, flight.waypoints().get(2));
             }
 
             @Override
@@ -239,7 +284,12 @@ public final class LogisticsLevelManager {
 
             @Override
             public boolean tryPayReturnAtTarget(TransitRecord transit, EnergyCost returnCost) {
-                return handlePayReturnAtTarget(level, transit, returnCost);
+                boolean paid = handlePayReturnAtTarget(level, transit, returnCost);
+                if (paid && transit.isRift()) {
+                    // The return reservation and empty flight are persisted together in the home world.
+                    getData(departureLevel(level, transit.riftDeparture())).setDirty();
+                }
+                return paid;
             }
 
             @Override
@@ -269,6 +319,9 @@ public final class LogisticsLevelManager {
 
         // 2. Process return departures (release parked waiting drone from target roof bay)
         for (TransitRecord rec : report.returnDeparted()) {
+            if (rec.isRift()) {
+                data.removeCargo(rec.id());
+            }
             if (rec.vehicleKind().isDrone()) {
                 BlockPos targetPos = LogisticsSavedData.toBlockPos(rec.targetPos());
                 if (level.hasChunkAt(targetPos)
@@ -297,7 +350,7 @@ public final class LogisticsLevelManager {
             if (rec.vehicleKind().isDrone() && rec.phase() == TransitPhase.WAITING_RETURN_ENERGY) {
                 continue;
             }
-            ensureMaterialized(level, data, rec);
+            ensureMaterialized(visibleLevel(level, rec), data, rec);
         }
 
         // 5. Sync materialized entity positions/velocities/yaw smoothly
@@ -305,7 +358,11 @@ public final class LogisticsLevelManager {
             if (rec.vehicleKind().isDrone() && rec.phase() == TransitPhase.WAITING_RETURN_ENERGY) {
                 continue;
             }
-            Entity entity = ensureMaterialized(level, data, rec);
+            ServerLevel visible = visibleLevel(level, rec);
+            if (rec.isRiftAscent()) {
+                DroneLinks.charge(visible, rec);
+            }
+            Entity entity = ensureMaterialized(visible, data, rec);
             if (entity != null) {
                 syncPhysicalEntity(entity, rec);
             }
@@ -313,7 +370,10 @@ public final class LogisticsLevelManager {
 
         // 6. Cleanly dematerialize entities leaving loaded chunks (without dropping cargo!)
         for (TransitRecord rec : report.toDematerialize()) {
-            dematerializeEntity(level, data, rec);
+            ServerLevel visible = visibleLevel(level, rec);
+            if (visible != null) {
+                dematerializeEntity(visible, data, rec);
+            }
         }
 
         // 7. Complete finished journeys (dock boat or park drone in final destination bay)
@@ -522,7 +582,7 @@ public final class LogisticsLevelManager {
             BlockPos3i finalStationPos = rec.finalStationPos();
             int finalBay = rec.finalBay();
             BlockPos finalBlock = LogisticsSavedData.toBlockPos(finalStationPos);
-            ItemStack droneStack = TreraNative.stack(rec.vehicleKind().itemId(), 1);
+            ItemStack droneStack = DroneStacks.restore(level, rec);
 
             boolean parked = false;
             if (level.hasChunkAt(finalBlock)
@@ -613,6 +673,7 @@ public final class LogisticsLevelManager {
             );
             spawned.setPos(pos.x(), pos.y(), pos.z());
             spawned.setYRot(rec.yaw());
+            spawned.setDeployment(DroneFlight.deployment(rec));
             spawned.configureTransit(rec.id(), rec.vehicleKind() == VehicleKind.HEAVY_DRONE, true);
             if (level.addFreshEntity(spawned)) {
                 bindLiveEntity(level, rec.id(), spawned);
@@ -640,6 +701,7 @@ public final class LogisticsLevelManager {
             boat.setPaddleState(true, true);
         } else if (entity instanceof CargoDroneEntity drone) {
             drone.setAirborne(rec.phase().isMoving());
+            drone.setDeployment(DroneFlight.deployment(rec));
         }
     }
 
@@ -769,6 +831,8 @@ public final class LogisticsLevelManager {
                     }
                     if (station instanceof CargoStationBlockEntity cargo) {
                         meta.put("trera:ready_vehicle", cargo.readyVehicleId());
+                        meta.put("trera:signal_amplifiers", Integer.toString(cargo.getUpgrades().signalAmplifierCount()));
+                        meta.put("trera:target_dimension", cargo.getTargetDimension());
                         rfChipId = cargo.installedRfChipSpec().map(RfChipSpec::itemId).orElse("");
                     }
                     BlockPos configuredTarget = station.getTargetPos();
@@ -871,6 +935,7 @@ public final class LogisticsLevelManager {
             }
 
             BlockPos previousTarget = station.getTargetPos();
+            String previousDimension = station.getTargetDimension();
             boolean previousAutoReturn = station.isAutoReturn();
             boolean overrideTarget = request.targetPos() != null;
             boolean overrideAutoReturn = request.autoReturn() != null;
@@ -879,7 +944,7 @@ public final class LogisticsLevelManager {
             try {
                 if (overrideTarget) {
                     BlockPos overrideBp = LogisticsSavedData.toBlockPos(request.targetPos());
-                    if (!overrideBp.equals(previousTarget)) {
+                    if (!overrideBp.equals(previousTarget) || !previousDimension.isEmpty()) {
                         station.setTargetPos(overrideBp);
                     }
                 }
@@ -890,7 +955,7 @@ public final class LogisticsLevelManager {
                 if (station instanceof SmartPortBlockEntity port) {
                     result = port.tryDispatch(level, request.ignoreRedstone(), request.remoteTriggered());
                 } else if (station instanceof CargoStationBlockEntity cargo) {
-                    result = cargo.tryDispatch(level, request.ignoreRedstone(), request.remoteTriggered());
+                    result = cargo.tryDispatch(level, request.ignoreRedstone(), request.remoteTriggered(), request.vehicleId());
                 } else {
                     return NetworkDispatchOutcome.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
                 }
@@ -898,9 +963,9 @@ public final class LogisticsLevelManager {
                 String postStatus = station.getStatusKey();
                 if (overrideTarget) {
                     BlockPos currentTarget = station.getTargetPos();
-                    if ((previousTarget == null && currentTarget != null)
+                    if (!previousDimension.isEmpty() || (previousTarget == null && currentTarget != null)
                             || (previousTarget != null && !previousTarget.equals(currentTarget))) {
-                        station.setTargetPos(previousTarget);
+                        station.setTargetAddress(previousTarget, previousDimension);
                     }
                 }
                 if (overrideAutoReturn && station.isAutoReturn() != previousAutoReturn) {
@@ -930,7 +995,21 @@ public final class LogisticsLevelManager {
             if (transitId == null || transitEngine().getTransit(transitId).isEmpty()) {
                 return false;
             }
-            cancelAndTakeCargo(level, transitId, reason);
+            if (!getData(level).cargoAvailable(transitId)) return false;
+            TransitRecord flight = getData(level).engine().getTransit(transitId).orElseThrow();
+            ServerLevel visible = visibleLevel(level, flight);
+            if (visible == null) {
+                return false;
+            }
+            Vec3d pos = flight.currentPos();
+            if (flight.vehicleKind().isDrone()) {
+                var vehicle = DroneStacks.restore(level, flight);
+                if (vehicle.isEmpty()) return false;
+                Containers.dropItemStack(visible, pos.x(), pos.y(), pos.z(), vehicle);
+            }
+            for (ItemStack stack : cancelAndTakeCargo(level, transitId, reason)) {
+                Containers.dropItemStack(visible, pos.x(), pos.y(), pos.z(), stack);
+            }
             return true;
         }
     }

@@ -32,7 +32,7 @@
           ],
           "rows": [
             [
-              "Battery capacity and tier",
+              "Battery capacity and charge rate",
               "40,000 FE, max charge rate 128 FE/t"
             ],
             [
@@ -72,7 +72,7 @@
           "type": "bullets",
           "items": [
             "Right-click a §<link;trera:comm_base_station#overview;Communication Base Station> to bind it, and sneak-right-click the relay or click Unbind in the terminal list to remove it; the list supports searching by name, type, or coordinates and sorts online same-dimension stations to the top.",
-            "Clicking Connect opens the station GUI in Remote Read-Only mode with a Back button: cargo slots, battery slots, RF Chip slots, drone bays, and upgrade slots are read-only so items cannot be moved remotely.",
+            "Clicking Connect opens the station GUI in Remote Read-Only mode with a Back button. Cargo slots, battery slots, RF Chip slots, drone bays, and upgrade slots are read-only so items cannot be moved remotely.",
             "All dispatch controls remain interactive remotely, including renaming the station, selecting target coordinates, toggling Auto-Return, switching FE First or Bat First, clicking the Swap button between Outbound and Storage, and triggering a manual launch.",
             "An open remote session closes immediately with a status message if the player changes dimensions, the target chunk unloads, the Communication Base Station loses power or is broken, the station is no longer adjacent, or the terminal leaves the player's inventory and Curios slots."
           ]

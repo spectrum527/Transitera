@@ -3,7 +3,7 @@
   "category": "overview",
   "order": 10,
   "title": "物流系统总览",
-  "summary": "智能港口与货运基站的待发货区和存储区隔离机制，FE 与一次性电池扣费优先级，以及跨未加载区块后台模拟。",
+  "summary": "智能港口与货运基站的待发货区和存储区设计、FE 与一次性电池扣费顺序，以及载具在未加载区块中的后台运行机制。",
   "icon": "trera:smart_port",
   "tags": [
     "trera",
@@ -21,11 +21,11 @@
   "sections": [
     {
       "id": "overview",
-      "title": "水空运输与远程网络架构",
+      "title": "水空运输与远程调度",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "物流纪元基于机电纪元电网构建同维度大宗物资调度网络，包含水路航运与无人机空运两条路线。§<link;trera:smart_port#overview;智能港口> 搭配 §<link;trera:electric_cargo_boat#overview;电动智能运输船> 承担连通水域的大容量固定能耗货运；§<link;trera:cargo_station#overview;货运基站> 搭配 §<link;trera:transport_drone#overview;运输无人机> 或 §<link;trera:heavy_transport_drone#overview;重型运输无人机> 越过地形障碍直达目标站点。贴放 §<link;trera:comm_base_station#overview;通讯基站> 并绑定 §<link;trera:operation_terminal#overview;操作终端> 后，玩家可在同维度任意距离查看站点状态并触发发车。"
+          "text": "物流纪元借助机电纪元的电网搭建大宗物资运输网络，分为水路航运与无人机空运两条路线。§<link;trera:smart_port#overview;智能港口> 搭配 §<link;trera:electric_cargo_boat#overview;电动智能运输船> 在连通水域间运送大宗货物，无论航程远近均按固定能耗计费；§<link;trera:cargo_station#overview;货运基站> 搭配 §<link;trera:transport_drone#overview;运输无人机> 或 §<link;trera:heavy_transport_drone#overview;重型运输无人机>，可在射频芯片覆盖范围内越过地形障碍直达目标站点。在站点旁贴放 §<link;trera:comm_base_station#overview;通讯基站> 并绑定 §<link;trera:operation_terminal#overview;操作终端> 后，就能在同维度任意距离查看站点状态并手动发车。"
         },
         {
           "type": "item_showcase",
@@ -70,6 +70,16 @@
               "item": "trera:operation_terminal",
               "label": "操作终端",
               "target": "trera:operation_terminal#overview"
+            },
+            {
+              "item": "trera:dimension_rift_upgrade",
+              "label": "维度撕裂升级",
+              "target": "trera:dimension_rift_upgrade#overview"
+            },
+            {
+              "item": "trera:signal_amplifier_upgrade",
+              "label": "通讯强度倍增升级",
+              "target": "trera:signal_amplifier_upgrade#overview"
             }
           ]
         }
@@ -77,11 +87,11 @@
     },
     {
       "id": "cargo_zones",
-      "title": "待发货区与存储区防回流机制",
+      "title": "待发货区与存储区",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "智能港口与货运基站均内置 54 格货物容器，拆分为左侧 27 格待发货区（槽位 0 至 26）与右侧 27 格存储区（槽位 27 至 53），避免入站刚卸下的物资被再次装上出发载具。"
+          "text": "智能港口与货运基站都内置 54 格货仓，分为左侧 27 格待发货区与右侧 27 格存储区，避免刚卸下的货物又被装上出发的载具。"
         },
         {
           "type": "table",
@@ -93,15 +103,15 @@
           ],
           "rows": [
             [
-              "待发货区 (Outbound)",
+              "待发货区",
               "27 格 (3×9)",
-              "仅允许外部漏斗、管道与抽入升级输入",
-              "出发载具仅从此区取货；红石比较器按此区填充度输出 0 至 15 信号"
+              "只允许外部漏斗、管道与抽入升级输入",
+              "出发载具只从此区取货；红石比较器按此区填充度输出 0 至 15 信号"
             ],
             [
-              "存储区 (Storage)",
+              "存储区",
               "27 格 (3×9)",
-              "仅允许外部漏斗、管道与弹出升级抽出",
+              "只允许外部漏斗、管道与弹出升级抽出",
               "入站载具卸货存入此区；装有弹出升级时同步推入指定面容器"
             ]
           ]
@@ -109,20 +119,20 @@
         {
           "type": "bullets",
           "items": [
-            "点击站点界面中央的互换按钮，可将待发货区与存储区的 27 格物品整区对调，便于中转站换向发运。",
-            "装入机电纪元 §<link;mhera:pulling_upgrade#overview;抽入升级> 或 §<link;mhera:advanced_pulling_upgrade#overview;高级抽入升级> 后，载具出发若待发货区未装满剩余舱位，站点会继续从抽入面相邻容器补货；未装抽入升级时不会在发车阶段读取相邻容器。",
-            "同时安装弹出升级与抽入升级时，站点自动排除弹出面上的抽入操作，避免对同一箱体反复抽推。"
+            "点击站点界面中央的互换按钮，可以把待发货区与存储区的 27 格物品整区对调，方便中转站换向发运。",
+            "装入机电纪元的 §<link;mhera:pulling_upgrade#overview;抽入升级> 或 §<link;mhera:advanced_pulling_upgrade#overview;高级抽入升级> 后，载具出发时如果待发货区没有装满剩余舱位，站点会继续从抽入面的相邻容器补货；未装抽入升级时，发车阶段只会从待发货区装货。",
+            "同时安装弹出升级与抽入升级时，站点会自动跳过弹出面上的抽入操作，避免对同一个箱子反复抽推。"
           ]
         }
       ]
     },
     {
       "id": "power_and_simulation",
-      "title": "能源优先级与跨区块后台模拟",
+      "title": "能源优先级与后台航行",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "智能港口与货运基站均支持FE 电网接入（基础输入上限 128 FE/t，内置缓存 57,600 FE）以及专用槽内的 §<link;mhera:single_use_battery#overview;一次性电池>。站点顶栏可在 FE优先 与 电池优先 之间切换；发车扣费时先检查首选能源是否足以支付整趟消耗，不足则改由另一能源全额支付，不会混合扣除部分 FE 与部分电池。"
+          "text": "智能港口与货运基站均支持六面接入 FE 电网（基础输入上限 128 FE/t，内置缓存 57,600 FE），也可以在专用槽放入 §<link;mhera:single_use_battery#overview;一次性电池> 供电。站点顶栏可在“FE 优先”与“电池优先”之间切换。发车扣费时，站点先检查首选能源是否足以支付整趟消耗，不足则改由另一种能源全额支付，不会混扣部分 FE 与部分电池。"
         },
         {
           "type": "table",
@@ -135,17 +145,17 @@
             [
               "I/O升级 (mhera:transformer_upgrade)",
               "4 个机器升级槽",
-              "每片 I/O升级将输入上限乘 4，最多计入 4 片，最高为 32,768 FE/t。"
+              "每片将输入上限乘 4，最多计入 4 片，最高为 32,768 FE/t"
             ],
             [
               "储能升级 (mhera:energy_storage_upgrade)",
               "4 个机器升级槽",
-              "每张增加 40,000 FE 站点内部缓存容量"
+              "每片增加 40,000 FE 站点内部缓存容量"
             ],
             [
               "超频升级 (mhera:overclocker_upgrade)",
               "4 个机器升级槽",
-              "每张提高相邻容器吞吐 +8 个/tick（基础 4，上限 64）并提升载具巡航速度 +8%（上限 +40%）"
+              "每片提高相邻容器吞吐 +8 个/tick（基础 4，上限 64）并提升载具巡航速度 +8%（上限 +40%）"
             ],
             [
               "弹出 / 抽入升级（含高级版）",
@@ -161,6 +171,16 @@
               "区块加载升级 (trera:chunk_loading_upgrade)",
               "4 个机器升级槽",
               "耗电 8 FE/t 强制加载站点周围 3×3 区块，断电自动释放"
+            ],
+            [
+              "§<link;trera:dimension_rift_upgrade#overview;维度撕裂升级>",
+              "货运基站",
+              "起飞 3 秒后将无人机传送到其他维度的货运基站，不限距离"
+            ],
+            [
+              "§<link;trera:signal_amplifier_upgrade#overview;通讯强度倍增升级>",
+              "货运基站",
+              "每片使射频芯片的同维度通讯距离翻倍，发运能耗增加基础值的 25%，最多 4 片"
             ]
           ]
         },
@@ -168,7 +188,7 @@
           "type": "callout",
           "style": "info",
           "title": "跨未加载区块后台航行",
-          "text": "运输船与无人机驶离已加载区块后，服务端虚拟运输引擎会继续按航线距离和巡航速度推进位置，存档重启后仍会保留航行进度，航道沿途无需铺设区块加载器。若需起终点站在无人值守时持续发车、自动卸货并维持通讯基站在线，可在起终点站安装区块加载升级。"
+          "text": "运输船与无人机驶离已加载区块后，游戏仍会在后台按航线距离和巡航速度推进航程，存档重启后也会保留进度，航道沿途不需要铺设区块加载器。如果希望起终点站在无人值守时持续发车、自动卸货并保持通讯基站在线，可以在起终点站安装区块加载升级。"
         }
       ]
     }

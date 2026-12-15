@@ -1,0 +1,72 @@
+{
+  "id": "signal_amplifier_upgrade",
+  "category": "components",
+  "order": 70,
+  "title": "通讯强度倍增升级",
+  "summary": "每片使射频芯片的同维度通讯距离翻倍，发运能耗增加基础值的 25%，最多生效 4 片。",
+  "icon": "trera:signal_amplifier_upgrade",
+  "tags": [
+    "trera",
+    "signal_amplifier_upgrade",
+    "drone",
+    "upgrade",
+    "通讯强度倍增升级"
+  ],
+  "item_bindings": [
+    "trera:signal_amplifier_upgrade"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "安装与能耗",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "在 §<link;trera:cargo_station#overview;货运基站> 的一个升级槽中叠放 1 至 4 片即可生效。基站会先按实际飞行距离计算基础能耗，再叠加上增幅比例。更换射频芯片后，界面会立即更新显示新的航程。"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "片数",
+            "射频距离",
+            "发运能耗"
+          ],
+          "rows": [
+            [
+              "1",
+              "×2",
+              "125%"
+            ],
+            [
+              "2",
+              "×4",
+              "150%"
+            ],
+            [
+              "3",
+              "×8",
+              "175%"
+            ],
+            [
+              "4",
+              "×16",
+              "200%"
+            ]
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "配合射频芯片 III 并装满 4 片时，航程可达 16,384 格。航程超过 1,024 格后，每增加 1,024 格（不足 1,024 格按 1,024 格计），标准运输无人机的基础费用会增加 14,000 FE 或 3 节一次性电池。",
+            "一次性电池用量向上取整。自动返航沿用目标站的距离分档费用，§<link;trera:dimension_rift_upgrade#overview;维度撕裂升级> 的跨维度费用单独计算。"
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:signal_amplifier_upgrade",
+          "title": "通讯强度倍增升级合成配方"
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "category": "components",
   "order": 30,
   "title": "射频芯片 III",
-  "summary": "货运基站三级射频授权模块，解锁最高 1,024 格三维曼哈顿距离的远程无人机航线。",
+  "summary": "货运基站三级射频授权模块，解锁 1,024 格三维曼哈顿距离的基础无人机航程。",
   "icon": "trera:rf_chip_3",
   "tags": [
     "trera",
@@ -23,7 +23,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:rf_chip_3> 由 §<link;trera:rf_chip_2#overview;射频芯片 II> 结合玻璃纤维导线与高级电路板，外加碳板和兰波顿水晶制成，可将 §<link;trera:cargo_station#overview;货运基站> 的无人机航程扩展至上限 1,024 格（三维曼哈顿距离），适合连接矿区前哨站、远距离合作村庄与主基地。"
+          "text": "§<item;trera:rf_chip_3> 由 §<link;trera:rf_chip_2#overview;射频芯片 II> 结合玻璃纤维导线、高级电路板，外加碳板和兰波顿水晶制成，可将 §<link;trera:cargo_station#overview;货运基站> 的无人机基础航程扩展至 1,024 格（三维曼哈顿距离），适合连接矿区前哨站、远距离合作村庄与主基地。"
         },
         {
           "type": "table",

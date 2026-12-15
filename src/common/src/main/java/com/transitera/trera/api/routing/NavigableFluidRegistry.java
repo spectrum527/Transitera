@@ -1,5 +1,6 @@
 package com.transitera.trera.api.routing;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.RegistrationLayer;
 import com.transitera.trera.api.TransiteraApi;
 
@@ -96,15 +97,15 @@ public final class NavigableFluidRegistry {
             throw new IllegalArgumentException("fluidOrTagId must not be blank");
         }
         switch (layer) {
-            case BUILT_IN -> builtInFluids.add(norm);
-            case SPI_API -> spiAndApiFluids.add(norm);
+            case BUILT_IN -> RegistrationScope.membership(this, builtInFluids, norm, true);
+            case SPI_API -> RegistrationScope.membership(this, spiAndApiFluids, norm, true);
             case DATAPACK -> {
-                datapackDisabled.remove(norm);
-                datapackFluids.add(norm);
+                RegistrationScope.membership(this, datapackDisabled, norm, false);
+                RegistrationScope.membership(this, datapackFluids, norm, true);
             }
             case CONFIG -> {
-                configDisabled.remove(norm);
-                configFluids.add(norm);
+                RegistrationScope.membership(this, configDisabled, norm, false);
+                RegistrationScope.membership(this, configFluids, norm, true);
             }
         }
     }
@@ -112,7 +113,7 @@ public final class NavigableFluidRegistry {
     /** Unregisters a fluid ID or tag from the {@link RegistrationLayer#SPI_API} layer. */
     public synchronized boolean unregisterFluid(String fluidOrTagId) {
         String norm = normalize(fluidOrTagId);
-        return !norm.isEmpty() && spiAndApiFluids.remove(norm);
+        return !norm.isEmpty() && RegistrationScope.membership(this, spiAndApiFluids, norm, false);
     }
 
     /** Disables a fluid ID or tag in a reloadable layer. */
@@ -123,11 +124,11 @@ public final class NavigableFluidRegistry {
             return;
         }
         if (layer == RegistrationLayer.DATAPACK) {
-            datapackFluids.remove(norm);
-            datapackDisabled.add(norm);
+            RegistrationScope.membership(this, datapackFluids, norm, false);
+            RegistrationScope.membership(this, datapackDisabled, norm, true);
         } else if (layer == RegistrationLayer.CONFIG) {
-            configFluids.remove(norm);
-            configDisabled.add(norm);
+            RegistrationScope.membership(this, configFluids, norm, false);
+            RegistrationScope.membership(this, configDisabled, norm, true);
         } else {
             throw new IllegalArgumentException("Only DATAPACK or CONFIG layers may disable entries, got " + layer);
         }
@@ -140,9 +141,7 @@ public final class NavigableFluidRegistry {
         if (normId.isEmpty()) {
             throw new IllegalArgumentException("NavigableFluidPolicy.policyId() must not be blank");
         }
-        policies.removeIf(existing -> normalize(existing.policyId()).equals(normId));
-        policies.add(policy);
-        policies.sort(POLICY_ORDER);
+        RegistrationScope.replace(this, policies, normId, existing -> normalize(existing.policyId()).equals(normId), policy, POLICY_ORDER);
     }
 
     /** Removes a custom {@link NavigableFluidPolicy} by ID. */

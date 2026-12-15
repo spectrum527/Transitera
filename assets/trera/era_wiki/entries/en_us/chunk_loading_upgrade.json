@@ -22,7 +22,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The §<item;trera:chunk_loading_upgrade> combines a Machinera §<link;mhera:chunk_loader#overview;Chunk Loader>, advanced alloy plates, advanced circuits, an insulated gold cable, and an eye of ender into a slot-installable module that keeps a 3x3 chunk area (9 chunks) centered on the host block entity-ticking."
+          "text": "The §<item;trera:chunk_loading_upgrade> combines a Machinera §<link;mhera:chunk_loader#overview;Chunk Loader>, advanced alloy plates, advanced circuits, an insulated gold cable, and an eye of ender into a slot-installable module that keeps a 3x3 chunk area (9 chunks) centered on the host block actively loaded."
         },
         {
           "type": "table",
@@ -41,11 +41,11 @@
             ],
             [
               "Power-loss and removal safety",
-              "Releases forced chunk tickets as soon as stored FE drops below 8 FE, or when removed"
+              "Releases forced chunks as soon as stored FE drops below 8 FE, or when removed or broken"
             ],
             [
               "Monetera Cooperation Hub support",
-              "Fits in mnera:cooperation_hub upgrade slots to keep 3x3 chunks loaded with zero FE drain"
+              "Fits in mnera:cooperation_hub's 2 upgrade slots to keep 3x3 chunks loaded with zero FE drain"
             ]
           ]
         },

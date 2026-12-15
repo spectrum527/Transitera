@@ -23,7 +23,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:chunk_loading_upgrade> 由机电纪元 §<link;mhera:chunk_loader#overview;区块加载器> 与高级合金，配合高级电路板、绝缘金质导线及末影之眼合成，装入支持的机器升级槽后可强制保持以宿主区块为中心的 3×3 区块（共 9 个区块）处于实体刻加载状态。"
+          "text": "§<item;trera:chunk_loading_upgrade> 由机电纪元的 §<link;mhera:chunk_loader#overview;区块加载器>、高级合金，配合高级电路板、绝缘金质导线和末影之眼合成。装入支持的机器升级槽后，它会强制保持方块周围 3×3 区块（共 9 个区块）持续加载。"
         },
         {
           "type": "table",
@@ -34,19 +34,19 @@
           "rows": [
             [
               "强制加载范围",
-              "以宿主区块为中心的 3×3 区块（半径 1 区块）"
+              "以所在区块为中心的 3×3 区块（半径 1 区块）"
             ],
             [
               "智能港口 / 货运基站待机功耗",
-              "8 FE/t（仅从站点 FE 缓存扣除，不消耗一次性电池；多张升级不叠加耗电与范围）"
+              "8 FE/t（仅从站点 FE 缓存扣除，不消耗一次性电池；多片升级不叠加耗电与范围）"
             ],
             [
               "断电与移除行为",
-              "站点存储电量低于 8 FE、取下升级或拆除方块时立即释放区块加载票据"
+              "站点存储电量低于 8 FE、取下升级或拆除方块时立即停止强制加载"
             ],
             [
               "经贸纪元合作枢纽兼容",
-              "可装入 mnera:cooperation_hub 的 2 个升级槽，无需供电即可维持周围 3×3 区块加载"
+              "可装入村庄合作枢纽（mnera:cooperation_hub）的 2 个升级槽，无需供电即可维持周围 3×3 区块加载"
             ]
           ]
         },
@@ -65,7 +65,7 @@
           "type": "bullets",
           "items": [
             "在 §<link;trera:smart_port#overview;智能港口> 或 §<link;trera:cargo_station#overview;货运基站> 中安装后，即使无玩家在场，站点周围的红石发车电路、相邻容器管道与紧贴的 §<link;trera:comm_base_station#overview;通讯基站> 均会保持运行，方便玩家用 §<link;trera:operation_terminal#overview;操作终端> 随时远程连入。",
-            "安装经贸纪元后，将该升级放入 §<link;mnera:cooperation_hub#overview;村庄合作枢纽> 的升级槽，可在玩家远离村庄时继续维持合作枢纽与相邻管道、运输船及无人机的实体装卸交互，且重启服务端后自动恢复加载票据。"
+            "安装经贸纪元后，把升级放入 §<link;mnera:cooperation_hub#overview;村庄合作枢纽> 的升级槽，就能在玩家远离村庄时继续维持合作枢纽与相邻管道、运输船及无人机的装卸交互，服务端重启后也会自动恢复区块加载。"
           ]
         }
       ]

@@ -1,5 +1,6 @@
 package com.transitera.trera.api.routing;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.VehicleSpec;
 import com.transitera.trera.core.AirspaceRoute;
@@ -54,9 +55,7 @@ public final class RoutePlannerRegistry {
         if (normId.isEmpty()) {
             throw new IllegalArgumentException("RoutePlanner.plannerId() must not be blank");
         }
-        planners.removeIf(existing -> normalizeId(existing.plannerId()).equals(normId));
-        planners.add(planner);
-        planners.sort(PLANNER_ORDER);
+        RegistrationScope.replace(this, planners, normId, existing -> normalizeId(existing.plannerId()).equals(normId), planner, PLANNER_ORDER);
     }
 
     /** Removes a custom {@link RoutePlanner} by ID. */
@@ -76,7 +75,7 @@ public final class RoutePlannerRegistry {
     /** Registers or replaces an {@link AirspaceNoFlyZone} keyed by its normalized {@code zoneId}. */
     public synchronized void registerNoFlyZone(AirspaceNoFlyZone zone) {
         Objects.requireNonNull(zone, "zone");
-        noFlyZones.put(zone.zoneId(), zone);
+        RegistrationScope.put(this, noFlyZones, zone.zoneId(), zone);
     }
 
     /** Removes an {@link AirspaceNoFlyZone} by ID. */

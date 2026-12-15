@@ -51,6 +51,8 @@ public final class ForgeCompat {
             items.add(new ItemStack(TreraRegistries.RF_CHIP_2_ITEM.get()));
             items.add(new ItemStack(TreraRegistries.RF_CHIP_3_ITEM.get()));
             items.add(new ItemStack(TreraRegistries.CHUNK_LOADING_UPGRADE_ITEM.get()));
+            items.add(new ItemStack(TreraRegistries.DIMENSION_RIFT_UPGRADE_ITEM.get()));
+            items.add(new ItemStack(TreraRegistries.SIGNAL_AMPLIFIER_UPGRADE_ITEM.get()));
         }
     };
 

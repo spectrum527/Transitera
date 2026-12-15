@@ -23,7 +23,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:rf_chip_1> 是安装于 §<link;trera:cargo_station#overview;货运基站> 射频芯片槽（槽位 54）的基础无线电导航模块，允许向三维曼哈顿距离（`|dx| + |dy| + |dz|`）不超过 256 格的目标货运基站放飞无人机，同时也是合成 §<link;trera:rf_chip_2#overview;射频芯片 II> 的核心前置。"
+          "text": "§<item;trera:rf_chip_1> 装在 §<link;trera:cargo_station#overview;货运基站> 的射频芯片槽中，允许向三维曼哈顿距离（|dx| + |dy| + |dz|）不超过 256 格的目标货运基站放飞无人机，也是合成 §<link;trera:rf_chip_2#overview;射频芯片 II> 的前置材料。"
         },
         {
           "type": "table",
@@ -59,7 +59,7 @@
           "type": "callout",
           "style": "info",
           "title": "自动返航时的目标站芯片要求",
-          "text": "起飞校验仅检查当前出发基站是否装有覆盖该距离的射频芯片；若航线只需单向投递，目标站无需安装芯片，若两端基站都需要主动发运货物，则两座基站均需安装对应等级的射频芯片。"
+          "text": "起飞校验只检查当前出发基站是否装有覆盖该距离的射频芯片。如果航线只需单向投递（含自动返航回程），目标站不需要安装芯片；如果两端基站都要主动发运货物，两座基站都需要安装对应等级的射频芯片。"
         }
       ]
     }

@@ -1,5 +1,6 @@
 package com.transitera.trera.api.remote;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.core.BlockPos3i;
 
 import java.util.ArrayList;
@@ -51,9 +52,7 @@ public final class RemoteStationRegistry {
         if (normId.isEmpty()) {
             throw new IllegalArgumentException("RemoteStationAdapter.adapterId() must not be blank");
         }
-        adapters.removeIf(existing -> normalizeId(existing.adapterId()).equals(normId));
-        adapters.add(adapter);
-        adapters.sort(ADAPTER_ORDER);
+        RegistrationScope.replace(this, adapters, normId, existing -> normalizeId(existing.adapterId()).equals(normId), adapter, ADAPTER_ORDER);
     }
 
     /** Removes a {@link RemoteStationAdapter} by ID. */
@@ -79,7 +78,7 @@ public final class RemoteStationRegistry {
         if (normDim.isEmpty()) {
             throw new IllegalArgumentException("dimensionId must not be blank");
         }
-        directTargets.put(new StationKey(normDim, pos), target);
+        RegistrationScope.put(this, directTargets, new StationKey(normDim, pos), target);
     }
 
     /** Unregisters a direct {@link RemoteStationTarget} at {@code (dimensionId, pos)}. */
@@ -120,12 +119,49 @@ public final class RemoteStationRegistry {
             snapshot = new ArrayList<>(adapters);
         }
         for (RemoteStationAdapter adapter : snapshot) {
-            Optional<RemoteStationTarget> adapted = adapter.adapt(normDim, pos, normBlock, hostObject);
-            if (adapted != null && adapted.isPresent()) {
-                return adapted;
+            try {
+                Optional<RemoteStationTarget> adapted = adapter.adapt(normDim, pos, normBlock, hostObject);
+                if (adapted != null && adapted.isPresent()) {
+                    return adapted;
+                }
+            } catch (RuntimeException | LinkageError unavailable) {
+                // A broken optional integration may not block the remaining adapters.
             }
         }
         return Optional.empty();
+    }
+
+    /** Resolves the live, authorized host at this exact position. Offline rows remain visible. */
+    public Optional<TerminalTarget> terminalTarget(String dimension, BlockPos3i pos, String blockId,
+                                                     Object host, String actorId) {
+        try {
+            var target = resolve(dimension, pos, blockId, host).orElse(null);
+            if (target == null || !target.allowsTerminalAccess(actorId)
+                    || !target.supportsAction(RemoteStationAction.ACTION_OPEN_UI)) return Optional.empty();
+            var snapshot = target.snapshot();
+            if (snapshot == null || !dimension.equals(snapshot.dimensionId()) || !pos.equals(snapshot.pos())
+                    || !blockId.equals(snapshot.blockId())) return Optional.empty();
+            return Optional.of(new TerminalTarget(target, snapshot));
+        } catch (RuntimeException | LinkageError unavailable) {
+            return Optional.empty();
+        }
+    }
+
+    /** An ephemeral binding. Resolve again for every interaction, including after a reload. */
+    public record TerminalTarget(RemoteStationTarget target, RemoteStationSnapshot snapshot) {
+        /** The server supplies the actor ID and whitelisted action. Errors fail closed. */
+        public RemoteStationActionResult perform(RemoteStationAction action) {
+            try {
+                if (snapshot.online() && target.allowsTerminalAccess(action.actorId())
+                        && target.supportsAction(action.actionId())) {
+                    var result = target.performAction(action);
+                    if (result != null) return result;
+                }
+            } catch (RuntimeException | LinkageError unavailable) {
+                // No fallback action when an addon rejects or cannot handle this request.
+            }
+            return RemoteStationActionResult.fail("status.trera.failure.target_not_found");
+        }
     }
 
     /** Clears all registered adapters and direct targets. */

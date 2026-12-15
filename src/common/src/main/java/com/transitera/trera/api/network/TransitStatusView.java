@@ -1,6 +1,6 @@
 package com.transitera.trera.api.network;
 
-import com.transitera.trera.api.catalog.VehicleSpecRegistry;
+import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.TransitPhase;
 import com.transitera.trera.core.TransitRecord;
@@ -84,10 +84,16 @@ public record TransitStatusView(
         int etaTicks = (record.phase().isMoving() && remaining > 1e-9)
                 ? Math.max(1, (int) Math.ceil(remaining / record.baseSpeed()))
                 : 0;
+        if (record.isRift()) {
+            etaTicks = DroneFlight.riftTicksRemaining(record);
+            if (record.isRiftAscent()) {
+                dimensionId = record.riftDeparture();
+            }
+        }
         return new TransitStatusView(
                 record.id(),
                 dimensionId,
-                VehicleSpecRegistry.vehicleIdFor(record.vehicleKind()),
+                record.vehicleId(),
                 record.vehicleKind(),
                 record.originPos(),
                 record.targetPos(),
@@ -114,6 +120,11 @@ public record TransitStatusView(
         int idx = record.waypointIndex();
         if (waypoints.size() < 2 || idx >= waypoints.size() - 1) {
             return 0.0;
+        }
+        if (record.isRift()) {
+            return record.isRiftAscent()
+                    ? record.currentPos().distanceTo(waypoints.get(1)) + waypoints.get(2).distanceTo(waypoints.get(3))
+                    : record.currentPos().distanceTo(waypoints.get(3));
         }
         double total = 0.0;
         double clampedProgress = Math.max(0.0, Math.min(1.0, record.segmentProgress()));

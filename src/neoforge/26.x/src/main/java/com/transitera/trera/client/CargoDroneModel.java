@@ -1,5 +1,6 @@
 package com.transitera.trera.client;
 
+import com.transitera.trera.core.DroneAnimation;
 import com.transitera.trera.core.LogisticsConstants;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -23,8 +24,8 @@ public final class CargoDroneModel extends EntityModel<CargoDroneModel.RenderSta
     public static final class RenderState extends EntityRenderState {
         public boolean heavy;
         public boolean airborne;
-        public float yRot;
-        public float ageInTicks;
+        public DroneAnimation.Pose pose;
+        public float rotorTime;
     }
 
     private final ModelPart root;
@@ -52,7 +53,7 @@ public final class CargoDroneModel extends EntityModel<CargoDroneModel.RenderSta
         CargoDroneModelGeometry.applyPose(
                 rotorFl, rotorFr, rotorBl, rotorBr,
                 sidePodLeft, sidePodRight,
-                state.heavy, state.airborne, state.ageInTicks
+                state.heavy, state.airborne, state.rotorTime
         );
     }
 }

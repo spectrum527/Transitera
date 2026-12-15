@@ -1,11 +1,11 @@
 package com.transitera.trera.network;
 
+import com.transitera.trera.api.remote.RemoteStationAction;
 import com.transitera.trera.blockentity.AbstractLogisticsStationBlockEntity;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
 import com.transitera.trera.blockentity.CommBaseStationBlockEntity;
 import com.transitera.trera.blockentity.SmartPortBlockEntity;
 import com.transitera.trera.client.TreraClientHandlers;
-import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.CommBinding;
 import com.transitera.trera.core.DispatchFailure;
 import com.transitera.trera.core.EnergyUnits;
@@ -19,6 +19,8 @@ import com.transitera.trera.menu.AbstractLogisticsStationMenu;
 import com.transitera.trera.menu.CargoStationMenu;
 import com.transitera.trera.menu.SmartPortMenu;
 import com.transitera.trera.platform.TreraNative;
+import com.transitera.trera.world.AddonTerminals;
+import com.transitera.trera.world.DispatchProgress;
 import com.transitera.trera.world.LogisticsSavedData;
 import java.util.List;
 import java.util.Optional;
@@ -35,11 +37,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * CustomPacketPayload registration and server/client handlers for Transitera station and
- * Operation Terminal networking (protocol v3).
+ * Operation Terminal networking (protocol v5).
  */
 public final class TreraNetwork {
 
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
 
     private TreraNetwork() {
     }
@@ -80,15 +82,7 @@ public final class TreraNetwork {
         }
         String terminalId = OperationTerminalItem.ensureTerminalId(terminalStack);
         List<CommBinding> bindings = OperationTerminalItem.getBindings(terminalStack);
-        String playerDim = TreraNative.dimensionId(level);
-        BlockPos3i playerPos = LogisticsSavedData.toPos3i(player.blockPosition());
-
-        List<TerminalTargetEntry> entries = TerminalTargetResolver.resolve(
-                playerDim,
-                playerPos,
-                bindings,
-                binding -> probeCommBinding(level, binding)
-        );
+        List<TerminalTargetEntry> entries = AddonTerminals.entries(level, player, bindings);
 
         TerminalSyncPayload payload = new TerminalSyncPayload(
                 terminalId,
@@ -99,22 +93,6 @@ public final class TreraNetwork {
                 entries
         );
         TreraNative.sendToPlayer(player, payload);
-    }
-
-    private static TerminalTargetResolver.CommProbeResult probeCommBinding(
-            ServerLevel level,
-            CommBinding binding
-    ) {
-        int cx = binding.pos().x() >> 4;
-        int cz = binding.pos().z() >> 4;
-        if (!level.hasChunk(cx, cz) || !TreraNative.isChunkEntityTicking(level, cx, cz)) {
-            return TerminalTargetResolver.CommProbeResult.unloaded();
-        }
-        BlockPos pos = LogisticsSavedData.toBlockPos(binding.pos());
-        if (!(level.getBlockEntity(pos) instanceof CommBaseStationBlockEntity comm) || comm.isRemoved()) {
-            return TerminalTargetResolver.CommProbeResult.missing();
-        }
-        return TerminalTargetResolver.CommProbeResult.present(comm.isOnline(), comm.findAdjacentStations(level));
     }
 
     private static void handleTerminalAction(TerminalActionPayload payload, IPayloadContext context) {
@@ -132,7 +110,7 @@ public final class TreraNetwork {
                     return;
                 }
                 openTerminalSelection(player, found.get().stack(), true);
-                found.get().markChanged();
+                found.get().markChanged().run();
             }
             case REFRESH -> {
                 Optional<TerminalLocator.LocatedTerminal> found =
@@ -176,7 +154,7 @@ public final class TreraNetwork {
                     }
                 }
                 if (removed) {
-                    found.get().markChanged();
+                    found.get().markChanged().run();
                     TreraNative.sendActionBar(
                             player,
                             Component.translatable(
@@ -262,6 +240,9 @@ public final class TreraNetwork {
                 adjacent,
                 terminalHeld
         );
+        if (reason == RemoteDisconnectReason.STATION_MISSING && terminalHeld && adjacent
+                && AddonTerminals.open(level, player, commPos, stationPos,
+                        OperationTerminalItem.ensureTerminalId(found.get().stack()))) return;
         if (reason.isDisconnected()) {
             TreraNative.sendActionBar(player, Component.translatable(reason.translationKey()));
             found.ifPresent(loc -> openTerminalSelection(player, loc.stack(), false));
@@ -324,6 +305,16 @@ public final class TreraNetwork {
             return;
         }
 
+        String addonAction = switch (payload.action()) {
+            case MANUAL_DISPATCH -> RemoteStationAction.ACTION_DISPATCH;
+            case SELECT_TARGET, SET_TARGET_COORDS -> RemoteStationAction.ACTION_SET_TARGET;
+            case TOGGLE_AUTO_RETURN -> RemoteStationAction.ACTION_TOGGLE_AUTO_RETURN;
+            case TOGGLE_ENERGY_PRIORITY -> RemoteStationAction.ACTION_TOGGLE_PRIORITY;
+            default -> null;
+        };
+        if (AddonTerminals.command(level, player, pos, addonAction,
+                AddonTerminals.coordinates(clampTargetPos(level, payload.targetArg())))) return;
+
         AbstractLogisticsStationMenu remoteMenu = null;
         if (player.containerMenu instanceof AbstractLogisticsStationMenu menu
                 && menu.isRemoteMode()
@@ -350,8 +341,8 @@ public final class TreraNetwork {
             case MANUAL_DISPATCH -> {
                 if (remoteMenu != null) {
                     handleRemoteManualDispatch(player, level, station, remoteMenu);
-                } else {
-                    station.handleManualDispatch(level);
+                } else if (station.handleManualDispatchWithResult(level)) {
+                    DispatchProgress.record(player, level, station.stationType(), station.getTargetDimension(), false);
                 }
             }
             case SWAP_CARGO_ZONES -> {
@@ -401,7 +392,10 @@ public final class TreraNetwork {
         boolean dispatched = station.handleRemoteDispatchWithResult(level);
         if (dispatched && !player.isCreative()) {
             OperationTerminalItem.deductDispatchCost(termStack);
-            found.get().markChanged();
+            found.get().markChanged().run();
+        }
+        if (dispatched) {
+            DispatchProgress.record(player, level, station.stationType(), station.getTargetDimension(), true);
         }
     }
 

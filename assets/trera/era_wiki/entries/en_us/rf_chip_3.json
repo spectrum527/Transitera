@@ -3,7 +3,7 @@
   "category": "components",
   "order": 30,
   "title": "RF Chip III",
-  "summary": "Tier III radio-frequency module for Cargo Stations, unlocking the maximum 1,024-block 3D Manhattan drone range.",
+  "summary": "Tier III radio-frequency module for Cargo Stations, unlocking the base 1,024-block 3D Manhattan drone range.",
   "icon": "trera:rf_chip_3",
   "tags": [
     "trera",
@@ -22,7 +22,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "§<item;trera:rf_chip_3> upgrades §<link;trera:rf_chip_2#overview;RF Chip II> with glass fibre cables, advanced circuits, carbon plates, and lapotron crystals, unlocking the full 1,024-block 3D Manhattan range on a §<link;trera:cargo_station#overview;Cargo Station> for long-haul links between remote mining outposts, partnered villages, and main factories."
+          "text": "§<item;trera:rf_chip_3> upgrades §<link;trera:rf_chip_2#overview;RF Chip II> with glass fibre cables, advanced circuits, carbon plates, and lapotron crystals, unlocking the base 1,024-block 3D Manhattan range on a §<link;trera:cargo_station#overview;Cargo Station> for long-haul links between remote mining outposts, partnered villages, and main factories."
         },
         {
           "type": "table",

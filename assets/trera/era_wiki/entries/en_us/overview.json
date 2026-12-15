@@ -18,11 +18,11 @@
   "sections": [
     {
       "id": "overview",
-      "title": "Maritime, aerial, and remote logistics architecture",
+      "title": "Maritime, aerial, and remote logistics",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Transitera builds a same-dimension bulk cargo network on top of Machinera power infrastructure, split into maritime shipping and aerial drone transport. A §<link;trera:smart_port#overview;Smart Port> paired with an §<link;trera:electric_cargo_boat#overview;Electric Smart Cargo Boat> moves large loads across connected water at a flat energy cost regardless of distance. A §<link;trera:cargo_station#overview;Cargo Station> paired with a §<link;trera:transport_drone#overview;Transport Drone> or §<link;trera:heavy_transport_drone#overview;Heavy Transport Drone> flies straight over terrain obstacles within RF chip range. Placing a §<link;trera:comm_base_station#overview;Communication Base Station> next to a station and binding an §<link;trera:operation_terminal#overview;Operation Terminal> allows remote status checks and manual launches from anywhere in the same dimension."
+          "text": "Transitera builds a bulk cargo network on Machinera's FE power grid, split into maritime shipping and aerial drone transport. A §<link;trera:smart_port#overview;Smart Port> paired with an §<link;trera:electric_cargo_boat#overview;Electric Smart Cargo Boat> moves large loads across connected water at a flat energy cost regardless of distance. A §<link;trera:cargo_station#overview;Cargo Station> paired with a §<link;trera:transport_drone#overview;Transport Drone> or §<link;trera:heavy_transport_drone#overview;Heavy Transport Drone> flies straight over terrain obstacles within RF Chip range. Placing a §<link;trera:comm_base_station#overview;Communication Base Station> next to a station and binding an §<link;trera:operation_terminal#overview;Operation Terminal> lets you check station status and trigger launches from anywhere in the same dimension."
         },
         {
           "type": "item_showcase",
@@ -67,6 +67,16 @@
               "item": "trera:operation_terminal",
               "label": "Operation Terminal",
               "target": "trera:operation_terminal#overview"
+            },
+            {
+              "item": "trera:dimension_rift_upgrade",
+              "label": "Dimension Rift Upgrade",
+              "target": "trera:dimension_rift_upgrade#overview"
+            },
+            {
+              "item": "trera:signal_amplifier_upgrade",
+              "label": "Signal Amplifier Upgrade",
+              "target": "trera:signal_amplifier_upgrade#overview"
             }
           ]
         }
@@ -78,7 +88,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Both Smart Ports and Cargo Stations contain 54 cargo slots divided into a 27-slot Outbound zone on the left (slots 0 to 26) and a 27-slot Storage zone on the right (slots 27 to 53). Separating outgoing and incoming cargo prevents freshly unloaded items from being loaded straight back onto a departing vehicle."
+          "text": "Both Smart Ports and Cargo Stations have 54 cargo slots divided into a 27-slot Outbound zone on the left and a 27-slot Storage zone on the right. Separating outgoing and incoming cargo prevents freshly unloaded items from being loaded straight back onto a departing vehicle."
         },
         {
           "type": "table",
@@ -119,7 +129,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Smart Ports and Cargo Stations accept FE cables on all faces (Input up to 128 FE/t, 57,600 FE base buffer) and §<link;mhera:single_use_battery#overview;Single-Use Batteries> in their dedicated battery slot. The top bar toggles between FE First and Bat First. At launch, the station checks whether the preferred source can cover the entire trip cost on its own; if not, it falls back to paying the full cost from the alternate source and never splits a single payment across FE and batteries."
+          "text": "Smart Ports and Cargo Stations accept FE cables on all faces (base input up to 128 FE/t, 57,600 FE base buffer) and §<link;mhera:single_use_battery#overview;Single-Use Batteries> in their dedicated battery slot. The top bar toggles between FE First and Bat First. At launch, the station checks whether the preferred source can cover the entire trip cost on its own; if not, it falls back to paying the full cost from the alternate source and never splits a single payment across FE and batteries."
         },
         {
           "type": "table",
@@ -158,6 +168,16 @@
               "Chunk Loading Upgrade (trera:chunk_loading_upgrade)",
               "4 upgrade slots",
               "Drains 8 FE/t to force-load a 3x3 chunk area around the station; releases chunks on power loss"
+            ],
+            [
+              "§<link;trera:dimension_rift_upgrade#overview;Dimension Rift Upgrade>",
+              "Cargo Station",
+              "Drones cross to a Cargo Station in another dimension 3 seconds after launch, regardless of distance."
+            ],
+            [
+              "§<link;trera:signal_amplifier_upgrade#overview;Signal Amplifier Upgrade>",
+              "Cargo Station",
+              "Each upgrade doubles local RF Chip range and adds 25% of the base dispatch cost. Install up to four."
             ]
           ]
         },
@@ -165,7 +185,7 @@
           "type": "callout",
           "style": "info",
           "title": "Background transit across unloaded chunks",
-          "text": "Once a cargo boat or drone leaves loaded chunks, the server-side virtual transit engine continues advancing its trip by route distance and cruise speed, preserving progress across world restarts without needing chunk loaders along the route. Install a Chunk Loading Upgrade at the origin and destination stations if you want unattended redstone launches, automatic unloading into pipes, and continuous Communication Base Station uptime."
+          "text": "Once a cargo boat or drone leaves loaded chunks, the game continues advancing its trip in the background based on route distance and cruise speed, preserving progress across world restarts without needing chunk loaders along the route. Install a Chunk Loading Upgrade at the origin and destination stations if you want unattended redstone launches, automatic unloading into pipes, and continuous Communication Base Station uptime."
         }
       ]
     }

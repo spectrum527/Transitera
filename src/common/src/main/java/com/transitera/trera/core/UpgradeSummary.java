@@ -4,6 +4,7 @@ import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.LogisticsConfig;
 import com.transitera.trera.api.catalog.LogisticsUpgradeRegistry;
 import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
+import com.transitera.trera.api.catalog.RfChipSpec;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -24,6 +25,8 @@ import java.util.Set;
  * @param pullingCount           count of {@code mhera:pulling_upgrade}
  * @param advancedPullingCount   count of {@code mhera:advanced_pulling_upgrade}
  * @param redstoneInverterCount  count of {@code mhera:redstone_inverter_upgrade}
+ * @param dimensionRiftCount     installed dimension rift upgrades
+ * @param signalAmplifierCount   installed signal amplifiers
  * @param chunkLoadingCount      count of {@code trera:chunk_loading_upgrade}
  */
 public record UpgradeSummary(
@@ -35,8 +38,38 @@ public record UpgradeSummary(
         int pullingCount,
         int advancedPullingCount,
         int redstoneInverterCount,
-        int chunkLoadingCount
+        int chunkLoadingCount,
+        int dimensionRiftCount,
+        int signalAmplifierCount
 ) {
+    /** Retains the constructor used by integrations predating drone upgrades. */
+    public UpgradeSummary(int io, int storage, int clock, int eject, int advancedEject, int pull,
+                          int advancedPull, int invert, int chunk) {
+        this(io, storage, clock, eject, advancedEject, pull, advancedPull, invert, chunk, 0, 0);
+    }
+
+    /** Only Cargo Stations can use these modules. */
+    public static boolean isDroneUpgrade(String id) {
+        return LogisticsConstants.UPGRADE_DIMENSION_RIFT.equals(id)
+                || LogisticsConstants.UPGRADE_SIGNAL_AMPLIFIER.equals(id);
+    }
+
+    /** Applies station-local RF amplification without altering the registered chip. */
+    public RfChipSpec amplify(RfChipSpec chip) {
+        return amplify(chip, signalAmplifierCount);
+    }
+
+    /** Same-dimension dispatch and freight quotes must use the same range and surcharge. */
+    public static RfChipSpec amplify(RfChipSpec chip, int count) {
+        int n = Math.max(0, Math.min(LogisticsConstants.MAX_SIGNAL_AMPLIFIERS, count));
+        if (chip == null || n == 0) {
+            return chip;
+        }
+        int range = (int) Math.min(RfChipSpec.UNLIMITED_RANGE, (long) chip.maxRange() << n);
+        return new RfChipSpec(chip.chipId(), chip.itemId(), chip.tierIndex(), range,
+                chip.energyCostMultiplier() * (1 + 0.25 * n), chip.crossDimension(), chip.metadata());
+    }
+
 
     /** Summary representing a station with no upgrades installed. */
     public static final UpgradeSummary EMPTY = new UpgradeSummary(0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -54,6 +87,10 @@ public record UpgradeSummary(
         requireNonNegative(advancedPullingCount, "advancedPullingCount");
         requireNonNegative(redstoneInverterCount, "redstoneInverterCount");
         requireNonNegative(chunkLoadingCount, "chunkLoadingCount");
+        requireNonNegative(dimensionRiftCount, "dimensionRiftCount");
+        requireNonNegative(signalAmplifierCount, "signalAmplifierCount");
+        dimensionRiftCount = Math.min(1, dimensionRiftCount);
+        signalAmplifierCount = Math.min(LogisticsConstants.MAX_SIGNAL_AMPLIFIERS, signalAmplifierCount);
     }
 
     private static void requireNonNegative(int value, String name) {
@@ -64,7 +101,7 @@ public record UpgradeSummary(
 
     /**
      * Returns whether the given qualified item ID is accepted in station machine upgrade slots,
-     * consulting {@link LogisticsUpgradeRegistry} (all 9 built-in upgrades plus any registered
+     * consulting {@link LogisticsUpgradeRegistry} (all 11 built-in upgrades plus any registered
      * SPI/datapack/config addon upgrades).
      *
      * @param itemId qualified item registry ID
@@ -76,7 +113,7 @@ public record UpgradeSummary(
 
     /**
      * Returns an unmodifiable set containing all currently supported upgrade item IDs
-     * (all 9 built-in upgrades by default, plus any registered custom upgrades).
+     * (all 11 built-in upgrades by default, plus any registered custom upgrades).
      *
      * @return set of supported qualified item IDs
      */
@@ -313,7 +350,7 @@ public record UpgradeSummary(
                 + pullingCount
                 + advancedPullingCount
                 + redstoneInverterCount
-                + chunkLoadingCount;
+                + chunkLoadingCount + dimensionRiftCount + signalAmplifierCount;
     }
 
     /**
@@ -524,6 +561,8 @@ public record UpgradeSummary(
         private int advancedPullingCount;
         private int redstoneInverterCount;
         private int chunkLoadingCount;
+        private int dimensionRiftCount;
+        private int signalAmplifierCount;
 
         private Builder(LogisticsUpgradeRegistry registry) {
             this.registry = registry;
@@ -548,7 +587,7 @@ public record UpgradeSummary(
             LogisticsUpgradeSpec spec = specOpt.get();
             String normId = spec.itemId();
 
-            // Built-in 9 upgrades map 1-to-1 onto their canonical counters so exact item counts are preserved.
+            // Built-in upgrades map 1-to-1 onto their canonical counters so exact item counts are preserved.
             switch (normId) {
                 case LogisticsConstants.UPGRADE_TRANSFORMER -> {
                     transformerCount += Math.max(1, spec.ioUpgrades()) * count;
@@ -580,6 +619,15 @@ public record UpgradeSummary(
                 }
                 case LogisticsConstants.UPGRADE_REDSTONE_INVERTER -> {
                     redstoneInverterCount += count;
+                    return this;
+                }
+                case LogisticsConstants.UPGRADE_DIMENSION_RIFT -> {
+                    dimensionRiftCount = 1;
+                    return this;
+                }
+                case LogisticsConstants.UPGRADE_SIGNAL_AMPLIFIER -> {
+                    signalAmplifierCount = (int) Math.min(LogisticsConstants.MAX_SIGNAL_AMPLIFIERS,
+                            signalAmplifierCount + (long) count);
                     return this;
                 }
                 case LogisticsConstants.UPGRADE_CHUNK_LOADING -> {
@@ -644,7 +692,9 @@ public record UpgradeSummary(
                     pullingCount,
                     advancedPullingCount,
                     redstoneInverterCount,
-                    chunkLoadingCount
+                    chunkLoadingCount,
+                    dimensionRiftCount,
+                    signalAmplifierCount
             );
         }
     }

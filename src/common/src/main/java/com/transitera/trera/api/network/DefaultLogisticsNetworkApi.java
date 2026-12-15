@@ -1,5 +1,6 @@
 package com.transitera.trera.api.network;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.event.TransitCancelEvent;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
@@ -41,7 +42,7 @@ public final class DefaultLogisticsNetworkApi implements LogisticsNetworkApi {
         if (dim.isEmpty()) {
             throw new IllegalArgumentException("backend.dimensionId() must not be blank");
         }
-        backends.put(dim, backend);
+        RegistrationScope.put(this, backends, dim, backend);
     }
 
     @Override

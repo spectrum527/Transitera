@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: spectrum527/Wikiera
-          ref: ec27a0ce8c6478d05b3c933f73e5becc0df903be
+          ref: f55b8c9c35ee3a52110c8d3082903f56fb37dc84
           path: build/dependencies/Wikiera
           persist-credentials: false
 
@@ -72,7 +72,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: spectrum527/Machinera
-          ref: 47576e88b5e1c99b850d80a6fdf05b121e3e41ac
+          ref: 36cdf4091eeccb100fc69f57d8a701a7e33d0d59
           path: build/dependencies/Machinera
           persist-credentials: false
 
@@ -80,7 +80,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Alexme9125/Monetera
-          ref: 02b698628f88fbab2a7e523e73323380f0497e4e
+          ref: 1d29de52fb9db49a53d8bf340052f9721119aa52
           path: build/dependencies/Monetera
           persist-credentials: false
 

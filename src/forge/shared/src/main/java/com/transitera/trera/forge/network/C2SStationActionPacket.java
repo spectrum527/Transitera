@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.network;
 
+import com.transitera.trera.api.remote.RemoteStationAction;
 import com.transitera.trera.core.DispatchFailure;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.RemoteDisconnectReason;
@@ -9,6 +10,8 @@ import com.transitera.trera.forge.block.SmartPortBlockEntity;
 import com.transitera.trera.forge.gui.AbstractStationMenu;
 import com.transitera.trera.forge.item.OperationTerminalItem;
 import com.transitera.trera.forge.util.TerminalSessionService;
+import com.transitera.trera.world.AddonTerminals;
+import com.transitera.trera.world.DispatchProgress;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -94,6 +97,20 @@ public record C2SStationActionPacket(
                 return;
             }
 
+            String addonAction = switch (packet.action) {
+                case DISPATCH -> RemoteStationAction.ACTION_DISPATCH;
+                case SET_TARGET -> RemoteStationAction.ACTION_SET_TARGET;
+                case TOGGLE_AUTO_RETURN -> RemoteStationAction.ACTION_TOGGLE_AUTO_RETURN;
+                case TOGGLE_ENERGY_PRIORITY -> RemoteStationAction.ACTION_TOGGLE_PRIORITY;
+                default -> null;
+            };
+            if (AddonTerminals.command(level, player, packet.stationPos, addonAction,
+                    AddonTerminals.coordinates(packet.action == Action.SET_TARGET && packet.boolArg
+                            ? new BlockPos(Mth.clamp(packet.xArg, -30_000_000, 30_000_000),
+                                    Mth.clamp(packet.yArg, level.getMinBuildHeight(), level.getMaxBuildHeight() - 1),
+                                    Mth.clamp(packet.zArg, -30_000_000, 30_000_000))
+                            : null))) return;
+
             AbstractStationMenu remoteMenu = null;
             if (player.containerMenu instanceof AbstractStationMenu menu
                     && menu.isRemoteMode()
@@ -150,7 +167,9 @@ public record C2SStationActionPacket(
             AbstractStationMenu remoteMenu
     ) {
         if (remoteMenu == null) {
-            station.tryDispatch(level, true);
+            if (station.tryDispatch(level, true)) {
+                DispatchProgress.record(player, level, station.stationType(), station.getTargetDimension(), false);
+            }
             return;
         }
         TerminalSessionService.FoundTerminal found =
@@ -174,6 +193,9 @@ public record C2SStationActionPacket(
             long remaining = EnergyUnits.deductTerminalDispatch(OperationTerminalItem.getStoredFe(found.stack()));
             OperationTerminalItem.setStoredFe(found.stack(), remaining);
             found.markDirty();
+        }
+        if (dispatched) {
+            DispatchProgress.record(player, level, station.stationType(), station.getTargetDimension(), true);
         }
     }
 }

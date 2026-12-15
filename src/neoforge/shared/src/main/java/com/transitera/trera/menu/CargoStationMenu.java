@@ -1,5 +1,7 @@
 package com.transitera.trera.menu;
 
+import com.transitera.trera.core.UpgradeSummary;
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.VehicleSpec;
@@ -165,7 +167,9 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
                     slotIdx,
                     363,
                     102 + i * 18,
-                    TreraNative::isSupportedUpgrade,
+                    stack -> TreraNative.isSupportedUpgrade(stack)
+                            && DroneLinks.canInstall(container, CargoStationBlockEntity.UPGRADE_START, slotIdx,
+                                    stack, TreraNative.itemId(stack), true),
                     -1
             ));
         }
@@ -216,7 +220,8 @@ public final class CargoStationMenu extends AbstractLogisticsStationMenu {
                 }
             } else if (TreraNative.isSupportedUpgrade(stack)) {
                 if (!moveItemStackTo(stack, CargoStationBlockEntity.UPGRADE_START, MACHINE_SLOTS, false)
-                        && !moveItemStackTo(stack, CargoStationBlockEntity.OUTBOUND_START, outboundEnd, false)) {
+                        && (UpgradeSummary.isDroneUpgrade(id)
+                            || !moveItemStackTo(stack, CargoStationBlockEntity.OUTBOUND_START, outboundEnd, false))) {
                     return ItemStack.EMPTY;
                 }
             } else if (!moveItemStackTo(stack, CargoStationBlockEntity.OUTBOUND_START, outboundEnd, false)) {

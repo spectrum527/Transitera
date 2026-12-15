@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 
 /**
  * Forge 1.20.1 entity renderer for {@link CargoDroneEntity} supporting both {@code STANDARD} and
@@ -43,16 +42,14 @@ public class CargoDroneRenderer extends EntityRenderer<CargoDroneEntity> {
             int packedLight
     ) {
         poseStack.pushPose();
-
-        float yaw = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
-        float scale = entity.isHeavy() ? 1.15F : 1.0F;
-
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
+        var flight = entity.flightPose(partialTicks);
+        float scale = flight.scale();
+        poseStack.translate(0.0F, flight.lift() + 0.44F * scale, 0.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(flight.turn()));
+        poseStack.mulPose(Axis.XP.rotationDegrees(flight.pitch()));
+        poseStack.translate(0.0F, 1.061F * scale, 0.0F);
         poseStack.scale(-scale, -scale, scale);
-        poseStack.translate(0.0F, -1.501F, 0.0F);
-
-        float age = entity.tickCount + partialTicks;
-        this.model.setupAnim(entity, 0.0F, 0.0F, age, 0.0F, 0.0F);
+        model.configure(entity.isHeavy(), flight.rotorTime() * 0.9F);
 
         ResourceLocation texture = getTextureLocation(entity);
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(texture));

@@ -88,6 +88,11 @@ public final class LogisticsConstants {
     /** Transitera Chunk Loading Upgrade (3x3 chunks, 8 FE/t standby). */
     public static final String UPGRADE_CHUNK_LOADING = CHUNK_LOADING_UPGRADE_ID;
 
+    /** Cargo Station upgrades. */
+    public static final String UPGRADE_DIMENSION_RIFT = "trera:dimension_rift_upgrade";
+    public static final String UPGRADE_SIGNAL_AMPLIFIER = "trera:signal_amplifier_upgrade";
+    public static final int MAX_SIGNAL_AMPLIFIERS = 4;
+
     // --- Electrical & Upgrade Parameters ---
 
     /** Base internal FE buffer capacity of Smart Port and Cargo Station. */

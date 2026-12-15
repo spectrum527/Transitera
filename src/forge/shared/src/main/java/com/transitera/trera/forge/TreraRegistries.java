@@ -88,10 +88,10 @@ public final class TreraRegistries {
                     EntityType.Builder.<CargoDroneEntity>of(CargoDroneEntity::new, MobCategory.MISC)
                             .sized(0.85F, 0.65F)
                             .clientTrackingRange(12)
-                            .updateInterval(2)
+                            .updateInterval(1)
                             .build(LogisticsConstants.CARGO_DRONE_ENTITY_ID));
 
-    // --- Items (11: 3 BlockItems + 8 Items) ---
+    // --- Items (13: 3 BlockItems + 10 Items) ---
 
     public static final RegistryObject<Item> SMART_PORT_ITEM =
             ITEMS.register("smart_port", () -> new TreraBlockItem(
@@ -151,6 +151,16 @@ public final class TreraRegistries {
     public static final RegistryObject<Item> CHUNK_LOADING_UPGRADE_ITEM =
             ITEMS.register("chunk_loading_upgrade", () -> new TreraTooltipItem(
                     tabProps().stacksTo(16)
+            ));
+
+    public static final RegistryObject<Item> DIMENSION_RIFT_UPGRADE_ITEM =
+            ITEMS.register("dimension_rift_upgrade", () -> new TreraTooltipItem(
+                    tabProps().stacksTo(1), "tooltip.trera.dimension_rift_upgrade.line1"
+            ));
+
+    public static final RegistryObject<Item> SIGNAL_AMPLIFIER_UPGRADE_ITEM =
+            ITEMS.register("signal_amplifier_upgrade", () -> new TreraTooltipItem(
+                    tabProps().stacksTo(4), "tooltip.trera.signal_amplifier_upgrade.line1"
             ));
 
     // --- Menus (3) ---

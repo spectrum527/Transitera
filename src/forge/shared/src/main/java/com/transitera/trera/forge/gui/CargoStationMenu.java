@@ -1,5 +1,6 @@
 package com.transitera.trera.forge.gui;
 
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.VehicleSpec;
 import com.transitera.trera.core.LogisticsConstants;
@@ -181,7 +182,9 @@ public class CargoStationMenu extends AbstractStationMenu {
                     return TreraCoords.isSingleUseBattery(stack);
                 }
                 if (slot >= CargoStationBlockEntity.SLOT_UPGRADE_START && slot < MACHINE_SLOTS) {
-                    return UpgradeSummary.isSupportedUpgrade(id);
+                    return UpgradeSummary.isSupportedUpgrade(TreraCoords.itemId(stack))
+                            && DroneLinks.canInstall(this, CargoStationBlockEntity.SLOT_UPGRADE_START, slot,
+                                    stack, TreraCoords.itemId(stack), true);
                 }
                 return false;
             }
@@ -220,6 +223,9 @@ public class CargoStationMenu extends AbstractStationMenu {
                 moved = moveItemStackTo(stack, CargoStationBlockEntity.SLOT_BATTERY, CargoStationBlockEntity.SLOT_BATTERY + 1, false);
             } else if (UpgradeSummary.isSupportedUpgrade(id)) {
                 moved = moveItemStackTo(stack, CargoStationBlockEntity.SLOT_UPGRADE_START, MACHINE_SLOTS, false);
+                if (!moved && UpgradeSummary.isDroneUpgrade(id)) {
+                    return ItemStack.EMPTY;
+                }
             }
             // Shift-clicking normal items moves ONLY into Outbound (0..26), NEVER Storage (27..53)
             if (!moved && !moveItemStackTo(

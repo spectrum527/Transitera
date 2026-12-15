@@ -1,5 +1,6 @@
 package com.transitera.trera.api.event;
 
+import com.transitera.trera.api.RegistrationScope;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -103,7 +104,9 @@ public final class LogisticsEventBus {
             bucket.clear();
             bucket.addAll(sorted);
         }
-        return () -> bucket.remove(entry);
+        Subscription subscription = () -> bucket.remove(entry);
+        RegistrationScope.trackSubscription(subscription);
+        return subscription;
     }
 
     /**

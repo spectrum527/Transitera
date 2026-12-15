@@ -502,7 +502,7 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
         }
         BlockPos target = this.sync.targetPos();
         for (S2CStationSyncPacket.TargetSummary summary : this.sync.targets()) {
-            if (summary.pos().equals(target)) {
+            if (summary.pos().equals(target) && summary.dimension().equals(sync.targetDimension())) {
                 return summary;
             }
         }

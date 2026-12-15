@@ -11,7 +11,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * Server-to-client synchronization payload delivering live FE readings, configuration,
- * status feedback, RF range, chunk-loader status, and same-dimension compatible target list
+ * status feedback, RF range, chunk-loader status, and compatible target list
  * to an open Smart Port or Cargo Station screen.
  */
 public record StationSyncPayload(
@@ -30,15 +30,17 @@ public record StationSyncPayload(
         boolean vehicleReady,
         int readyVehicleCount,
         int rfRange,
+        String targetDimension,
         List<TargetInfo> targets
 ) implements CustomPacketPayload {
 
     public static final Type<StationSyncPayload> TYPE = TreraNative.payloadType("station_sync");
 
-    /** Compact summary of one compatible target station in the same dimension. */
+    /** Compact summary of one compatible target station. */
     public record TargetInfo(
             BlockPos pos,
             String displayName,
+            String dimension,
             int distance,
             boolean reachableFlag,
             int freeBays
@@ -63,12 +65,14 @@ public record StationSyncPayload(
                         buf.writeBoolean(p.vehicleReady);
                         buf.writeVarInt(p.readyVehicleCount);
                         buf.writeVarInt(p.rfRange);
+                        buf.writeUtf(p.targetDimension, 256);
                         int count = Math.min(p.targets.size(), 256);
                         buf.writeVarInt(count);
                         for (int i = 0; i < count; i++) {
                             TargetInfo info = p.targets.get(i);
                             buf.writeBlockPos(info.pos());
                             buf.writeUtf(info.displayName(), 64);
+                            buf.writeUtf(info.dimension(), 256);
                             buf.writeVarInt(info.distance());
                             buf.writeBoolean(info.reachableFlag());
                             buf.writeVarInt(info.freeBays());
@@ -90,12 +94,14 @@ public record StationSyncPayload(
                         boolean vehicleReady = buf.readBoolean();
                         int readyVehicleCount = buf.readVarInt();
                         int rfRange = buf.readVarInt();
+                        String targetDimension = buf.readUtf(256);
                         int count = Math.min(Math.max(0, buf.readVarInt()), 256);
                         List<TargetInfo> targets = new ArrayList<>(count);
                         for (int i = 0; i < count; i++) {
                             targets.add(new TargetInfo(
                                     buf.readBlockPos(),
                                     buf.readUtf(64),
+                                    buf.readUtf(256),
                                     buf.readVarInt(),
                                     buf.readBoolean(),
                                     buf.readVarInt()
@@ -104,7 +110,7 @@ public record StationSyncPayload(
                         return new StationSyncPayload(
                                 stationPos, name, storedFe, maxFe, tier, inputLimit,
                                 autoReturn, priorityOrd, hasTarget, targetPos, statusKey,
-                                chunkLoaderActive, vehicleReady, readyVehicleCount, rfRange, List.copyOf(targets)
+                                chunkLoaderActive, vehicleReady, readyVehicleCount, rfRange, targetDimension, List.copyOf(targets)
                         );
                     }
             );
@@ -125,7 +131,7 @@ public record StationSyncPayload(
             return null;
         }
         for (TargetInfo info : targets) {
-            if (info.pos().equals(targetPos)) {
+            if (info.pos().equals(targetPos) && info.dimension().equals(targetDimension)) {
                 return info;
             }
         }

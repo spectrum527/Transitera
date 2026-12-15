@@ -1,5 +1,6 @@
 package com.transitera.trera.api.catalog;
 
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.RegistrationLayer;
 import com.transitera.trera.core.LogisticsConstants;
 
@@ -17,9 +18,9 @@ import java.util.Set;
 /**
  * Thread-safe four-layer registry of station machine upgrades ({@code built-in < SPI/API < datapack < config}).
  *
- * <p>Pre-seeded with all 9 built-in Machinera and Transitera upgrades:
+ * <p>Pre-seeded with all 11 built-in Machinera and Transitera upgrades:
  * transformer, energy storage, overclocker, ejector, advanced ejector, pulling, advanced pulling,
- * redstone inverter, and chunk loading upgrade.
+ * redstone inverter, chunk loading, dimension rift and signal amplifier.
  */
 public final class LogisticsUpgradeRegistry {
 
@@ -73,13 +74,23 @@ public final class LogisticsUpgradeRegistry {
                     .redstoneInverter(true)
                     .build();
 
-    /** Built-in Transitera Chunk Loading Upgrade (3x3 chunks, 2 FE/t standby). */
+    /** Built-in Transitera Chunk Loading Upgrade (3x3 chunks, 8 FE/t standby). */
     public static final LogisticsUpgradeSpec BUILTIN_CHUNK_LOADING =
             LogisticsUpgradeSpec.builder(LogisticsConstants.UPGRADE_CHUNK_LOADING, LogisticsConstants.UPGRADE_CHUNK_LOADING)
                     .chunkLoader(
                             LogisticsConstants.CHUNK_LOADER_RADIUS,
                             LogisticsConstants.CHUNK_LOADER_STANDBY_DRAIN_FE_PER_TICK)
                     .build();
+
+    /** Cargo Station only. Rift capability does not stack. */
+    public static final LogisticsUpgradeSpec BUILTIN_DIMENSION_RIFT = LogisticsUpgradeSpec.builder(
+            LogisticsConstants.UPGRADE_DIMENSION_RIFT, LogisticsConstants.UPGRADE_DIMENSION_RIFT)
+            .maxStack(1).build();
+
+    /** Cargo Station only. One stack of up to four signal amplifiers. */
+    public static final LogisticsUpgradeSpec BUILTIN_SIGNAL_AMPLIFIER = LogisticsUpgradeSpec.builder(
+            LogisticsConstants.UPGRADE_SIGNAL_AMPLIFIER, LogisticsConstants.UPGRADE_SIGNAL_AMPLIFIER)
+            .maxStack(LogisticsConstants.MAX_SIGNAL_AMPLIFIERS).build();
 
     private static final LogisticsUpgradeRegistry GLOBAL = createDefault();
 
@@ -99,14 +110,14 @@ public final class LogisticsUpgradeRegistry {
     public LogisticsUpgradeRegistry() {
     }
 
-    /** @return registry pre-seeded with all 9 built-in Machinera/Transitera upgrades */
+    /** @return registry pre-seeded with all 11 built-in Machinera/Transitera upgrades */
     public static LogisticsUpgradeRegistry createDefault() {
         LogisticsUpgradeRegistry registry = new LogisticsUpgradeRegistry();
         registry.registerBuiltInDefaults();
         return registry;
     }
 
-    /** Populates all 9 built-in Machinera and Transitera machine upgrades. */
+    /** Populates all 11 built-in Machinera and Transitera machine upgrades. */
     public synchronized void registerBuiltInDefaults() {
         putBuiltIn(BUILTIN_TRANSFORMER);
         putBuiltIn(BUILTIN_ENERGY_STORAGE);
@@ -117,6 +128,8 @@ public final class LogisticsUpgradeRegistry {
         putBuiltIn(BUILTIN_ADVANCED_PULLING);
         putBuiltIn(BUILTIN_REDSTONE_INVERTER);
         putBuiltIn(BUILTIN_CHUNK_LOADING);
+        putBuiltIn(BUILTIN_DIMENSION_RIFT);
+        putBuiltIn(BUILTIN_SIGNAL_AMPLIFIER);
     }
 
     private void putBuiltIn(LogisticsUpgradeSpec spec) {
@@ -143,15 +156,15 @@ public final class LogisticsUpgradeRegistry {
         Objects.requireNonNull(layer, "layer");
         Objects.requireNonNull(spec, "spec");
         switch (layer) {
-            case BUILT_IN -> builtIn.put(spec.upgradeId(), spec);
-            case SPI_API -> spiAndApi.put(spec.upgradeId(), spec);
+            case BUILT_IN -> RegistrationScope.put(this, builtIn, spec.upgradeId(), spec);
+            case SPI_API -> RegistrationScope.put(this, spiAndApi, spec.upgradeId(), spec);
             case DATAPACK -> {
-                datapackDisabled.remove(spec.upgradeId());
-                datapack.put(spec.upgradeId(), spec);
+                RegistrationScope.membership(this, datapackDisabled, spec.upgradeId(), false);
+                RegistrationScope.put(this, datapack, spec.upgradeId(), spec);
             }
             case CONFIG -> {
-                configDisabled.remove(spec.upgradeId());
-                config.put(spec.upgradeId(), spec);
+                RegistrationScope.membership(this, configDisabled, spec.upgradeId(), false);
+                RegistrationScope.put(this, config, spec.upgradeId(), spec);
             }
         }
     }
@@ -170,11 +183,11 @@ public final class LogisticsUpgradeRegistry {
             return;
         }
         if (layer == RegistrationLayer.DATAPACK) {
-            datapack.remove(norm);
-            datapackDisabled.add(norm);
+            RegistrationScope.put(this, datapack, norm, null);
+            RegistrationScope.membership(this, datapackDisabled, norm, true);
         } else if (layer == RegistrationLayer.CONFIG) {
-            config.remove(norm);
-            configDisabled.add(norm);
+            RegistrationScope.put(this, config, norm, null);
+            RegistrationScope.membership(this, configDisabled, norm, true);
         } else {
             throw new IllegalArgumentException("Only DATAPACK or CONFIG layers may disable entries, got " + layer);
         }

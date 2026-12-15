@@ -259,7 +259,7 @@ class TransiteraCatalogAndLayeringTest {
 
         assertTrue(UpgradeSummary.isSupportedUpgrade("addon:quantum_core"));
         assertTrue(UpgradeSummary.supportedUpgradeIds().contains("addon:quantum_core"));
-        assertEquals(10, UpgradeSummary.supportedUpgradeIds().size());
+        assertEquals(12, UpgradeSummary.supportedUpgradeIds().size());
 
         UpgradeSummary summary = UpgradeSummary.fromItemIds(List.of("addon:quantum_core"));
         assertEquals(2, summary.transformerCount());
