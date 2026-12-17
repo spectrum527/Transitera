@@ -1,11 +1,11 @@
 package com.transitera.trera.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.datafixers.util.Pair;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.network.TerminalActionPayload;
 import com.transitera.trera.platform.TreraNative;
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -59,6 +59,7 @@ public final class TreraClientSetup {
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(TreraRegistries.SMART_PORT_MENU.get(), SmartPortScreen::new);
             event.register(TreraRegistries.CARGO_STATION_MENU.get(), CargoStationScreen::new);
+            event.register(TreraRegistries.ENERGY_STATION_MENU.get(), CargoStationScreen::new);
             event.register(TreraRegistries.ELECTRIC_CARGO_BOAT_MENU.get(), ContainerScreen::new);
         });
 
@@ -86,6 +87,10 @@ public final class TreraClientSetup {
             );
             event.registerBlockEntityRenderer(
                     TreraRegistries.CARGO_STATION_BE.get(),
+                    CargoStationRenderer::new
+            );
+            event.registerBlockEntityRenderer(
+                    TreraRegistries.ENERGY_STATION_BE.get(),
                     CargoStationRenderer::new
             );
         });

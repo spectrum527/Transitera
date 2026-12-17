@@ -1,10 +1,12 @@
 package com.transitera.trera;
 
+import com.mojang.serialization.Codec;
 import com.transitera.trera.block.CargoStationBlock;
 import com.transitera.trera.block.CommBaseStationBlock;
 import com.transitera.trera.block.SmartPortBlock;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
 import com.transitera.trera.blockentity.CommBaseStationBlockEntity;
+import com.transitera.trera.blockentity.EnergyStationBlockEntity;
 import com.transitera.trera.blockentity.SmartPortBlockEntity;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.entity.CargoDroneEntity;
@@ -19,8 +21,10 @@ import com.transitera.trera.platform.TreraTooltipBlockItem;
 import com.transitera.trera.platform.TreraTooltipItem;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -34,9 +38,6 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import com.mojang.serialization.Codec;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.ByteBufCodecs;
 
 /**
  * Canonical NeoForge registries for all Transitera blocks, items, block entities, entities, menus,
@@ -64,7 +65,7 @@ public final class TreraRegistries {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, LogisticsConstants.MOD_ID);
 
-    // --- Blocks (2) ---
+    // --- Blocks ---
 
     public static final DeferredBlock<SmartPortBlock> SMART_PORT_BLOCK = TreraNative.registerBlock(
             BLOCKS,
@@ -86,6 +87,16 @@ public final class TreraRegistries {
                     .requiresCorrectToolForDrops()
     );
 
+    public static final DeferredBlock<CargoStationBlock> ENERGY_STATION_BLOCK = TreraNative.registerBlock(
+            BLOCKS,
+            "energy_station",
+            CargoStationBlock::new,
+            () -> Block.Properties.of()
+                    .strength(4.0F, 10.0F)
+                    .sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()
+    );
+
     public static final DeferredBlock<CommBaseStationBlock> COMM_BASE_STATION_BLOCK = TreraNative.registerBlock(
             BLOCKS,
             "comm_base_station",
@@ -97,7 +108,7 @@ public final class TreraRegistries {
                     .noOcclusion()
     );
 
-    // --- Items (11) ---
+    // --- Items ---
 
     public static final DeferredItem<TreraTooltipBlockItem> SMART_PORT_ITEM = TreraNative.registerBlockItem(
             ITEMS,
@@ -111,6 +122,13 @@ public final class TreraRegistries {
             "cargo_station",
             CARGO_STATION_BLOCK,
             List.of("tooltip.trera.electrical.lv")
+    );
+
+    public static final DeferredItem<TreraTooltipBlockItem> ENERGY_STATION_ITEM = TreraNative.registerBlockItem(
+            ITEMS,
+            "energy_station",
+            ENERGY_STATION_BLOCK,
+            List.of("tooltip.trera.electrical.bidirectional")
     );
 
     public static final DeferredItem<TreraTooltipBlockItem> COMM_BASE_STATION_ITEM = TreraNative.registerBlockItem(
@@ -220,7 +238,7 @@ public final class TreraRegistries {
             Item.Properties::new
     );
 
-    // --- Block Entities (2) ---
+    // --- Block Entities ---
 
     public static final Supplier<BlockEntityType<SmartPortBlockEntity>> SMART_PORT_BE =
             BLOCK_ENTITIES.register(
@@ -232,6 +250,12 @@ public final class TreraRegistries {
             BLOCK_ENTITIES.register(
                     "cargo_station",
                     () -> TreraNative.createBlockEntityType(CargoStationBlockEntity::new, CARGO_STATION_BLOCK.get())
+            );
+
+    public static final Supplier<BlockEntityType<CargoStationBlockEntity>> ENERGY_STATION_BE =
+            BLOCK_ENTITIES.register(
+                    "energy_station",
+                    () -> TreraNative.createBlockEntityType(EnergyStationBlockEntity::new, ENERGY_STATION_BLOCK.get())
             );
 
     public static final Supplier<BlockEntityType<CommBaseStationBlockEntity>> COMM_BASE_STATION_BE =
@@ -271,13 +295,16 @@ public final class TreraRegistries {
                     )
             );
 
-    // --- Menus (3) ---
+    // --- Menus ---
 
     public static final Supplier<MenuType<SmartPortMenu>> SMART_PORT_MENU =
             MENUS.register("smart_port", () -> IMenuTypeExtension.create(SmartPortMenu::new));
 
     public static final Supplier<MenuType<CargoStationMenu>> CARGO_STATION_MENU =
             MENUS.register("cargo_station", () -> IMenuTypeExtension.create(CargoStationMenu::new));
+
+    public static final Supplier<MenuType<CargoStationMenu>> ENERGY_STATION_MENU =
+            MENUS.register("energy_station", () -> IMenuTypeExtension.create(CargoStationMenu::energy));
 
     public static final Supplier<MenuType<ElectricCargoBoatMenu>> ELECTRIC_CARGO_BOAT_MENU =
             MENUS.register("electric_cargo_boat", () -> IMenuTypeExtension.create(ElectricCargoBoatMenu::new));
@@ -292,6 +319,7 @@ public final class TreraRegistries {
                     .displayItems((params, output) -> {
                         output.accept(SMART_PORT_ITEM.get());
                         output.accept(CARGO_STATION_ITEM.get());
+                        output.accept(ENERGY_STATION_ITEM.get());
                         output.accept(COMM_BASE_STATION_ITEM.get());
                         output.accept(OPERATION_TERMINAL_ITEM.get());
                         output.accept(OperationTerminalItem.createChargedStack(OPERATION_TERMINAL_ITEM.get()));
@@ -328,6 +356,7 @@ public final class TreraRegistries {
                 modBus,
                 SMART_PORT_BE,
                 CARGO_STATION_BE,
+                ENERGY_STATION_BE,
                 COMM_BASE_STATION_BE,
                 OPERATION_TERMINAL_ITEM::get
         );

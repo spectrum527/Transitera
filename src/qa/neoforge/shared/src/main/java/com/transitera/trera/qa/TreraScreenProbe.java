@@ -1,9 +1,11 @@
 package com.transitera.trera.qa;
 
 import com.google.gson.JsonObject;
+import com.machinera.mhera.gui.DeviceAccessMenu;
 import com.transitera.trera.client.AbstractLogisticsScreen;
 import com.transitera.trera.network.StationSyncPayload;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -37,6 +39,13 @@ public final class TreraScreenProbe {
         }
         List<EditBox> edits = editBoxes(screen);
         List<Button> btns = buttons(screen);
+        if (ls.getMenu().showsAccessPanel()) {
+            out.addProperty("energyStation", ls.getMenu().energyStation());
+            out.addProperty("accessChannel", ls.getMenu().accessChannel());
+            out.addProperty("accessTop", DeviceAccessMenu.accessMode(ls.getMenu().accessData(), 0));
+            out.addProperty("menuSlots", ls.getMenu().slots.size());
+            btns = btns.subList(1, btns.size());
+        }
         if (edits.size() >= 4) {
             out.addProperty("nameBoxText", edits.get(0).getValue());
             out.addProperty("xBoxText", edits.get(1).getValue());
@@ -54,6 +63,8 @@ public final class TreraScreenProbe {
             out.addProperty("syncStationName", sync.stationName());
             out.addProperty("syncStoredEu", sync.storedFe());
             out.addProperty("syncMaxEu", sync.maxFe());
+            out.addProperty("syncIoUpgrades", sync.ioUpgrades());
+            out.addProperty("syncIoFePerTick", sync.inputFePerTick());
             out.addProperty("syncAutoReturn", sync.autoReturn());
             out.addProperty("syncPriority", sync.energyPriority().name());
             out.addProperty("syncHasTarget", sync.hasTarget());
@@ -77,7 +88,7 @@ public final class TreraScreenProbe {
         List<EditBox> edits = editBoxes(screen);
         List<Button> btns = buttons(screen);
         edits.get(0).setValue(newName);
-        QaClientPlatform.pressButton(btns.get(0)); // saveNameBtn
+        QaClientPlatform.pressButton(btns.get(((AbstractLogisticsScreen<?>) screen).getMenu().showsAccessPanel() ? 1 : 0));
     }
 
     public static void clickButton(Screen screen, String which) {
@@ -85,6 +96,20 @@ public final class TreraScreenProbe {
             throw new IllegalStateException("Not an AbstractLogisticsScreen: " + screen);
         }
         List<Button> btns = buttons(screen);
+        var menu = ((AbstractLogisticsScreen<?>) screen).getMenu();
+        if (menu.showsAccessPanel()) {
+            if (which.equals("access")) {
+                QaClientPlatform.pressButton(btns.get(0));
+                return;
+            }
+            if (which.equals("energy") || which.equals("top_input")) {
+                int button = which.equals("energy") ? DeviceAccessMenu.channelButton(2)
+                        : DeviceAccessMenu.accessButton(0, 3);
+                Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, button);
+                return;
+            }
+            btns = btns.subList(1, btns.size());
+        }
         int idx = switch (which) {
             case "save" -> 0;
             case "prev_target" -> 1;
@@ -108,6 +133,6 @@ public final class TreraScreenProbe {
         edits.get(1).setValue(Integer.toString(x));
         edits.get(2).setValue(Integer.toString(y));
         edits.get(3).setValue(Integer.toString(z));
-        QaClientPlatform.pressButton(btns.get(3)); // applyCoordsBtn
+        QaClientPlatform.pressButton(btns.get(((AbstractLogisticsScreen<?>) screen).getMenu().showsAccessPanel() ? 4 : 3));
     }
 }

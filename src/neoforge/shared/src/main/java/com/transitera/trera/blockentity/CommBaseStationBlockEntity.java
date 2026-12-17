@@ -7,9 +7,8 @@ import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.block.CommBaseStationBlock;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.EnergyUnits;
-import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.FeInput;
-import com.transitera.trera.core.StationType;
+import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.TerminalTargetResolver;
 import com.transitera.trera.platform.TreraNative;
 import com.transitera.trera.platform.TreraNbt;
@@ -174,9 +173,7 @@ public final class CommBaseStationBlockEntity extends TreraStationBlockEntityBas
             if (info.customName() != null && !info.customName().isBlank()) {
                 combined.append(Component.literal(info.customName()));
             } else {
-                String key = info.type() == StationType.SMART_PORT
-                        ? "gui.trera.terminal.unnamed_port"
-                        : "gui.trera.terminal.unnamed_cargo";
+                String key = info.type().unnamedKey();
                 combined.append(Component.translatable(
                         key, info.pos().x(), info.pos().y(), info.pos().z()
                 ));

@@ -1,10 +1,10 @@
 package com.transitera.trera.forge.client;
 
-import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.forge.block.CargoStationBlockEntity;
 import com.transitera.trera.forge.gui.CargoStationMenu;
 import com.transitera.trera.forge.network.S2CStationSyncPacket;
 import com.transitera.trera.forge.util.TreraCoords;
+import com.transitera.trera.world.DroneLinks;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -21,11 +21,18 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
     private static final ResourceLocation TEXTURE = TreraCoords.id("textures/gui/cargo_station.png");
 
     public CargoStationScreen(CargoStationMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title, TEXTURE);
+        super(menu, playerInventory, title, menu.energyStation()
+                ? TreraCoords.id("textures/gui/energy_station.png") : TEXTURE);
     }
 
     @Override
     protected void renderExtraLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        if (menu.energyStation()) {
+            guiGraphics.drawString(this.font, Component.translatable("gui.trera.batteries_full"), 8, 153, 0x2C3440, false);
+            drawFittedLcdText(guiGraphics, menu.batteryProgress(true), 15, 169, 72, colorAmber());
+            guiGraphics.drawString(this.font, Component.translatable("gui.trera.batteries_empty"), 8, 187, 0x2C3440, false);
+            drawFittedLcdText(guiGraphics, menu.batteryProgress(false), 15, 203, 72, colorCyan());
+        }
         // RF Range Mini-LCD box at (26, 56, 42, 18) -> centered around (29, 61)
         int range = this.sync == null ? 0 : this.sync.rfRange();
         String rangeText = range > 0
@@ -85,7 +92,7 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
     private int countReadyDroneBays() {
         int count = 0;
         for (int bay = 0; bay < CargoStationBlockEntity.DRONE_BAY_COUNT; bay++) {
-            int idx = CargoStationBlockEntity.SLOT_DRONE_BAY_START + bay;
+            int idx = menu.layout.bays + bay;
             if (idx < this.menu.slots.size() && this.menu.getSlot(idx).hasItem()) {
                 count++;
             }
@@ -137,25 +144,25 @@ public class CargoStationScreen extends AbstractStationScreen<CargoStationMenu> 
     @Nullable
     protected Component emptySlotTooltip(int slotIndex) {
         if (slotIndex >= CargoStationBlockEntity.SLOT_OUTBOUND_START
-                && slotIndex < CargoStationBlockEntity.SLOT_OUTBOUND_START + CargoStationBlockEntity.SLOT_OUTBOUND_COUNT) {
-            return Component.translatable("gui.trera.slot.outbound");
+                && slotIndex < menu.layout.zoneSize) {
+            return Component.translatable(menu.energyStation() ? "gui.trera.slot.charge" : "gui.trera.slot.outbound");
         }
-        if (slotIndex >= CargoStationBlockEntity.SLOT_STORAGE_START
-                && slotIndex < CargoStationBlockEntity.SLOT_STORAGE_START + CargoStationBlockEntity.SLOT_STORAGE_COUNT) {
-            return Component.translatable("gui.trera.slot.storage");
+        if (slotIndex >= menu.layout.zoneSize
+                && slotIndex < menu.layout.chip) {
+            return Component.translatable(menu.energyStation() ? "gui.trera.slot.discharge" : "gui.trera.slot.storage");
         }
-        if (slotIndex == CargoStationBlockEntity.SLOT_RF_CHIP) {
+        if (slotIndex == menu.layout.chip) {
             return Component.translatable("gui.trera.slot.rf_chip");
         }
-        if (slotIndex >= CargoStationBlockEntity.SLOT_DRONE_BAY_START
-                && slotIndex < CargoStationBlockEntity.SLOT_DRONE_BAY_START + CargoStationBlockEntity.DRONE_BAY_COUNT) {
+        if (slotIndex >= menu.layout.bays
+                && slotIndex < menu.layout.bays + CargoStationBlockEntity.DRONE_BAY_COUNT) {
             return Component.translatable("gui.trera.slot.drone_bay");
         }
-        if (slotIndex == CargoStationBlockEntity.SLOT_BATTERY) {
+        if (slotIndex == menu.layout.fuel) {
             return Component.translatable("gui.trera.slot.battery");
         }
-        if (slotIndex >= CargoStationBlockEntity.SLOT_UPGRADE_START
-                && slotIndex < CargoStationBlockEntity.TOTAL_SLOTS) {
+        if (slotIndex >= menu.layout.upgrades
+                && slotIndex < menu.layout.machineSlots) {
             return Component.translatable("gui.trera.slot.upgrade");
         }
         return null;

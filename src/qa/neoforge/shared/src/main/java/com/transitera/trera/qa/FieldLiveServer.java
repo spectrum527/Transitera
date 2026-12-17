@@ -4,8 +4,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.machinera.mhera.gameplay.IndustrialMachine;
+import com.machinera.mhera.power.EuItems;
+import com.machinera.mhera.power.FeItems;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
+import com.transitera.trera.blockentity.EnergyStationBlockEntity;
 import com.transitera.trera.blockentity.SmartPortBlockEntity;
 import com.transitera.trera.core.EnergyPriority;
 import com.transitera.trera.core.LogisticsConstants;
@@ -14,7 +18,6 @@ import com.transitera.trera.core.Vec3d;
 import com.transitera.trera.entity.ElectricCargoBoatEntity;
 import com.transitera.trera.platform.TreraNative;
 import com.transitera.trera.world.LogisticsLevelManager;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,6 +52,7 @@ public final class FieldLiveServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(FieldLiveServer.class);
 
     private FieldFactoryBuilder.BuiltFactory factory;
+    private BlockPos energySite;
     private UUID lastUnmannedBoatTransit;
     private int tickCounter = 0;
 
@@ -58,6 +62,22 @@ public final class FieldLiveServer {
 
     public void onServerStarted(MinecraftServer server, QaChecks checks) throws IOException {
         ServerLevel level = server.overworld();
+        if (Boolean.getBoolean("trera.qa.energyStation")) {
+            lockDaytimeAndWeather(server);
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 5, 5);
+            energySite = new BlockPos(5, y + 1, 5);
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    BlockPos base = energySite.offset(x, -1, z);
+                    level.setBlockAndUpdate(base, Blocks.SMOOTH_STONE.defaultBlockState());
+                    for (int h = 1; h < 4; h++) level.setBlockAndUpdate(base.above(h), Blocks.AIR.defaultBlockState());
+                }
+            }
+            JsonObject positions = new JsonObject();
+            positions.add("energyStation", posJson(energySite));
+            writeAtomic(Path.of("field-site.json"), positions);
+            return;
+        }
         FieldWorldScanner.FieldSite site = FieldWorldScanner.findNaturalSite(level);
         factory = FieldFactoryBuilder.build(level, site, checks);
 
@@ -139,6 +159,10 @@ public final class FieldLiveServer {
             ServerPlayer player,
             String action
     ) throws IOException {
+        if (action.equals("prep_energy_station_gui")) {
+            prepEnergyStationGui(level, player);
+            return;
+        }
         if (factory == null) {
             throw new IllegalStateException("Field factory not built yet");
         }
@@ -218,6 +242,41 @@ public final class FieldLiveServer {
             double ey = p.getY() + 1.8;
             double ez = p.getZ() + 0.5 + waterDir.getStepZ() * 2.2;
             placeCameraFlying(level, player, ex, ey, ez, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+        }
+    }
+
+    private void prepEnergyStationGui(ServerLevel level, ServerPlayer player) {
+        BlockPos pos = energySite == null ? factory.hillCargoPos().above(3) : energySite;
+        BlockPos target = energySite == null ? factory.baseCargoPos().above(3) : energySite.east(24);
+        var state = TreraRegistries.ENERGY_STATION_BLOCK.get().defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        level.setBlockAndUpdate(target, state);
+        var station = (EnergyStationBlockEntity) level.getBlockEntity(pos);
+        station.setTargetPos(target);
+        station.setAutoReturn(true);
+        FeFixture.set(station, 32000);
+        var layout = station.layout();
+        station.setItem(layout.chip, new ItemStack(TreraRegistries.RF_CHIP_3_ITEM.get()));
+        station.setItem(layout.bays, new ItemStack(TreraRegistries.TRANSPORT_DRONE_ITEM.get()));
+        station.setItem(layout.bays + 1, new ItemStack(TreraRegistries.HEAVY_TRANSPORT_DRONE_ITEM.get()));
+        station.setItem(layout.fuel, new ItemStack(QaChecks.item(LogisticsConstants.SINGLE_USE_BATTERY_ID), 8));
+        station.setItem(layout.upgrades, new ItemStack(QaChecks.item(LogisticsConstants.UPGRADE_TRANSFORMER), 4));
+        int slot = 0;
+        for (String id : List.of("re_battery", "advanced_re_battery", "energy_crystal", "lapotron_crystal",
+                "lead_acid_battery", "lithium_iron_phosphate_battery", "ternary_lithium_battery")) {
+            if (!QaChecks.hasItem("mhera:" + id)) continue;
+            var outgoing = new ItemStack(QaChecks.item("mhera:" + id));
+            var incoming = outgoing.copy();
+            EuItems.restoreEnergy(outgoing, FeItems.capacity(outgoing) * (slot < 4 ? 1 : 0.65));
+            EuItems.restoreEnergy(incoming, FeItems.capacity(incoming) * (slot < 2 ? 0 : 0.45));
+            station.setItem(slot, outgoing);
+            station.setItem(layout.zoneSize + slot, incoming);
+            slot++;
+        }
+        if (player != null) {
+            player.getInventory().clearContent();
+            placeCameraFlying(level, player, pos.getX() + 1.75, pos.getY() + 1.83, pos.getZ() + 2.25,
+                    pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         }
     }
 

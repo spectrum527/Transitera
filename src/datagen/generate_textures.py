@@ -2,10 +2,10 @@
 """Reproducible pixel-art texture generator for Transitera (trera).
 
 Generates all original CC BY-SA 4.0 textures under assets/trera/textures/:
-  - 16 block textures (16x16): Smart Port (5), Cargo Station (5), Comm Base Station (6)
+  - 18 block textures (16x16): Smart Port (5), Cargo Station (5), Energy Station (2), Comm Base Station (6)
   - 10 item textures (16x16): Boat, Drones (2), RF Chips (3), Upgrades (3), Operation Terminal
   - 3 entity textures (128x128 ChestBoat UV + two 64x64 CargoDrone UVs)
-  - 3 GUI textures (512x256 atlases: 392x234 2-zone machine panels + 320x224 Operation Terminal)
+  - 4 GUI textures (512x256 atlases: 392x234 2-zone machine panels + 320x224 Operation Terminal)
 
 Optionally writes a visual contact sheet via --preview <path>, a 2x GUI-only preview via --gui-preview <path>,
 or a focused v1.2.0 asset sheet via --v120-preview <path>.
@@ -399,6 +399,26 @@ def make_cargo_station_side(active: bool) -> Image.Image:
     px[6, 10] = c_hi
     px[5, 10] = rgba("#3CE862") if active else rgba("#33443C")
     px[7, 10] = rgba("#3CE862") if active else rgba("#33443C")
+    return im
+
+
+def make_energy_station_side(active: bool) -> Image.Image:
+    """Twin battery gauges flank a lightning bolt on the dark flight-deck housing."""
+    im = draw_industrial_casing(dark=True)
+    px = im.load()
+    fill_rect(px, 2, 2, 13, 13, rgba("#151D27"))
+    fill_rect(px, 5, 3, 10, 12, rgba("#263341"))
+    for x, bright, mid, dim in ((3, "#FFDA6C", "#F39B27", "#84491B"),
+                               (11, "#80FDFF", "#26C5DB", "#216679")):
+        hline(px, x, x + 1, 3, rgba("#8594A6"))
+        for y in (5, 7, 9, 11):
+            px[x, y] = rgba(bright if active else dim)
+            px[x + 1, y] = rgba(mid if active else dim)
+    bolt = ("...##", "..##.", ".###.", ".##..", "#####", "...#.", "..##.", ".##..", ".#...")
+    for y, row in enumerate(bolt, 4):
+        for x, mark in enumerate(row, 5):
+            if mark == "#":
+                px[x, y] = rgba("#FFF8C5" if active else "#E7B14D")
     return im
 
 
@@ -1614,7 +1634,7 @@ def _draw_swap_arrows_sprite(px, u0: int, v0: int):
                 px[u0 + dx, v0 + dy] = pal[ch]
 
 
-def _verify_gui_layout_non_overlapping(is_cargo_station: bool):
+def _verify_gui_layout_non_overlapping(is_cargo_station: bool, energy: bool = False):
     """Verify mathematically that every widget, LCD, slot, badge, and atlas sprite has ZERO overlaps."""
     panel_rects = [
         ("title_label", 8, 4, 150, 8),
@@ -1665,6 +1685,17 @@ def _verify_gui_layout_non_overlapping(is_cargo_station: bool):
             ("flight_deck_lcd", 186, 56, 161, 18),
         ])
 
+    if energy:
+        overrides = {
+            "outbound_bar": (7, 85, 180, 1), "outbound_grid": (7, 86, 180, 54),
+            "swap_btn": (188, 104, 16, 20), "storage_label": (206, 77, 178, 8),
+            "storage_bar": (205, 85, 180, 1), "storage_grid": (205, 86, 180, 54),
+            "divider": (355, 13, 2, 61), "battery_slot": (323, 153, 18, 18),
+            "upgrade_slots": (305, 179, 36, 36),
+        }
+        panel_rects = [(name, *overrides.get(name, rect)) for name, *rect in panel_rects]
+        panel_rects.append(("battery_counts", 8, 153, 82, 63))
+
     for name, x, y, w, h in panel_rects:
         assert x >= 3 and y >= 3 and x + w <= 389 and y + h <= 231, (
             f"Panel element {name} ({x},{y},{w},{h}) exceeds safe panel interior (3..388, 3..230)"
@@ -1699,8 +1730,8 @@ def _verify_gui_layout_non_overlapping(is_cargo_station: bool):
             )
 
 
-def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
-    _verify_gui_layout_non_overlapping(is_cargo_station)
+def _draw_base_gui(is_cargo_station: bool, energy: bool = False) -> Image.Image:
+    _verify_gui_layout_non_overlapping(is_cargo_station, energy)
 
     im = Image.new("RGBA", (512, 256), (0, 0, 0, 0))
     px = im.load()
@@ -1739,8 +1770,9 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
         px[rx + 1, ry + 1] = c_hi
 
     # Vertical bevel divider separating main area (x=7..350) from right power/upgrade column (x=356..388)
-    vline(px, 355, 13, 227, c_seam)
-    vline(px, 356, 13, 227, c_seam_hi)
+    for start, end in ([(13, 73), (146, 227)] if energy else [(13, 227)]):
+        vline(px, 355, start, end, c_seam)
+        vline(px, 356, start, end, c_seam_hi)
 
     # Subtle horizontal section seams separating Top Control Bar / Middle Deck / 2-Zone Cargo
     hline(px, 7, 350, 54, c_seam)
@@ -1820,76 +1852,44 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
         _draw_lcd(px, 186, 56, 161, 18)
 
     # -------------------------------------------------------------------------
-    # 2-Zone Cargo Section (y = 77..141, IDENTICAL on Smart Port & Cargo Station)
-    # -------------------------------------------------------------------------
-    # Left Zone: Outbound (0..26, 3x9 @ x = 8 + col*18, y = 87 + row*18)
-    # Baked warm amber indicator bar at (7, 85, 162, 1)
-    hline(px, 7, 168, 85, rgba("#D9821E"))
-    hline(px, 8, 167, 85, rgba("#E69228"))
-    px[7, 85] = rgba("#A85B10")
-    px[168, 85] = rgba("#A85B10")
-    for row in range(3):
-        for col in range(9):
-            _draw_slot(
-                px,
-                8 + col * 18,
-                87 + row * 18,
-                bg=rgba("#8E8D89"),
-                dk=rgba("#443D35"),
-                lt=rgba("#F0EBE4"),
-                mid=rgba("#BCB7B0"),
-            )
-    # Subtle warm amber-tinted inner recess border around Outbound 3x9 perimeter (7..168, 86..139)
-    hline(px, 7, 167, 86, rgba("#66441E"))
-    vline(px, 7, 86, 138, rgba("#66441E"))
-    hline(px, 8, 168, 139, rgba("#F3E1CA"))
-    vline(px, 168, 87, 139, rgba("#F3E1CA"))
-    # Subtle bottom amber accent hairline at (7, 140, 162, 1)
-    hline(px, 7, 168, 140, rgba("#BD8C54"))
+    # Two banks, each with a colored upper rim and a recessed 18-pixel pitch.
+    columns = 10 if energy else 9
+    banks = (
+        (7, "#E69228", "#A85B10", "#66441E", "#F3E1CA", "#BD8C54", "#8E8D89", "#443D35", "#F0EBE4", "#BCB7B0"),
+        (205 if energy else 189, "#25ACC9", "#116478", "#1D4756", "#CEEAF2", "#5B94A4",
+         "#889198", "#33414A", "#E7F1F5", "#B2BFC6"),
+    )
+    for left, accent, edge, shadow, light, bottom, bg, dk, lt, mid in banks:
+        right = left + 18 * columns - 1
+        hline(px, left + 1, right - 1, 85, rgba(accent))
+        px[left, 85] = px[right, 85] = rgba(edge)
+        for row in range(3):
+            for col in range(columns):
+                _draw_slot(px, left + 1 + col * 18, 87 + row * 18,
+                           bg=rgba(bg), dk=rgba(dk), lt=rgba(lt), mid=rgba(mid))
+        hline(px, left, right - 1, 86, rgba(shadow))
+        vline(px, left, 86, 138, rgba(shadow))
+        hline(px, left + 1, right, 139, rgba(light))
+        vline(px, right, 87, 139, rgba(light))
+        hline(px, left, right, 140, rgba(bottom))
 
-    # Center Channel (x = 169..188): Swap Button sits at (172, 104, 16, 20)
-    # Subtle engraved industrial directional guide chevrons above (y=93..97) & below (y=129..133)
-    # Centered on x=176..183 (midpoint 179.5 matching swap button center 179.5)
-    c_arr_amb = rgba("#B86E1D")
-    c_arr_amb_hi = rgba("#DFC8A8")
+    dx = 16 if energy else 0
     for ax in range(176, 182):
-        px[ax, 95] = c_arr_amb
-        px[ax, 96] = c_arr_amb_hi
+        px[ax + dx, 95] = rgba("#B86E1D")
+        px[ax + dx, 96] = rgba("#DFC8A8")
     for ax, ay in ((180, 93), (181, 94), (182, 95), (181, 96), (180, 97)):
-        px[ax, ay] = c_arr_amb
-
-    c_arr_cyn = rgba("#1E7F96")
-    c_arr_cyn_hi = rgba("#B7DCE6")
+        px[ax + dx, ay] = rgba("#B86E1D")
     for ax in range(178, 184):
-        px[ax, 131] = c_arr_cyn
-        px[ax, 132] = c_arr_cyn_hi
+        px[ax + dx, 131] = rgba("#1E7F96")
+        px[ax + dx, 132] = rgba("#B7DCE6")
     for ax, ay in ((179, 129), (178, 130), (177, 131), (178, 132), (179, 133)):
-        px[ax, ay] = c_arr_cyn
+        px[ax + dx, ay] = rgba("#1E7F96")
 
-    # Right Zone: Storage (27..53, 3x9 @ x = 190 + col*18, y = 87 + row*18)
-    # Baked cool cyan indicator bar at (189, 85, 162, 1)
-    hline(px, 189, 350, 85, rgba("#1A92AD"))
-    hline(px, 190, 349, 85, rgba("#25ACC9"))
-    px[189, 85] = rgba("#116478")
-    px[350, 85] = rgba("#116478")
-    for row in range(3):
-        for col in range(9):
-            _draw_slot(
-                px,
-                190 + col * 18,
-                87 + row * 18,
-                bg=rgba("#889198"),
-                dk=rgba("#33414A"),
-                lt=rgba("#E7F1F5"),
-                mid=rgba("#B2BFC6"),
-            )
-    # Subtle cool cyan-tinted inner recess border around Storage 3x9 perimeter (189..350, 86..139)
-    hline(px, 189, 349, 86, rgba("#1D4756"))
-    vline(px, 189, 86, 138, rgba("#1D4756"))
-    hline(px, 190, 350, 139, rgba("#CEEAF2"))
-    vline(px, 350, 87, 139, rgba("#CEEAF2"))
-    # Subtle bottom cyan accent hairline at (189, 140, 162, 1)
-    hline(px, 189, 350, 140, rgba("#5B94A4"))
+    if energy:
+        for y, color in ((164, "#F0A536"), (198, "#32C7D8")):
+            _draw_lcd(px, 8, y, 82, 18)
+            vline(px, 10, y + 3, y + 14, rgba(color))
+        _draw_fe_bolt(px, 308, 155, lit=False)
 
     # -------------------------------------------------------------------------
     # Player Inventory (centered beneath both zones: x = 99 + col*18)
@@ -1913,7 +1913,8 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
     _draw_fe_bolt(px, 366, 57, lit=False)
 
     # Single-Use Battery Slot (363, 76) -> frame 362..379, 75..92
-    _draw_slot(px, 363, 76)
+    bx, by = (324, 154) if energy else (363, 76)
+    _draw_slot(px, bx, by)
     bat_wm = [
         "................",
         "......####......",
@@ -1932,7 +1933,7 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
         "................",
         "................",
     ]
-    _draw_watermark(px, 363, 76, bat_wm, rgba("#7B8088"), rgba("#636870"))
+    _draw_watermark(px, bx, by, bat_wm, rgba("#7B8088"), rgba("#636870"))
 
     # 4 Machine Upgrade Slots (363, 102/120/138/156)
     upg_wm = [
@@ -1953,9 +1954,10 @@ def _draw_base_gui(is_cargo_station: bool) -> Image.Image:
         "................",
         "................",
     ]
-    for uy in (102, 120, 138, 156):
-        _draw_slot(px, 363, uy)
-        _draw_watermark(px, 363, uy, upg_wm, rgba("#7D828A"), rgba("#676C74"))
+    for index in range(4):
+        ux, uy = (306 + index % 2 * 18, 180 + index // 2 * 18) if energy else (363, 102 + index * 18)
+        _draw_slot(px, ux, uy)
+        _draw_watermark(px, ux, uy, upg_wm, rgba("#7D828A"), rgba("#676C74"))
 
     # Bottom-right recessed status badge wells:
     # Chunk-Loader Badge well (362, 179, 18, 18) -> active badge (363, 180, 16, 16)
@@ -2772,6 +2774,8 @@ def main():
         "block/cargo_station_side": lambda: make_cargo_station_side(False),
         "block/cargo_station_side_active": lambda: make_cargo_station_side(True),
         "block/cargo_station_bottom": make_cargo_station_bottom,
+        "block/energy_station_side": lambda: make_energy_station_side(False),
+        "block/energy_station_side_active": lambda: make_energy_station_side(True),
         "block/comm_base_station_base": make_comm_base_station_base,
         "block/comm_base_station_top": make_comm_base_station_top,
         "block/comm_base_station_front": lambda: make_comm_base_station_front(False),
@@ -2793,6 +2797,7 @@ def main():
         "entity/drone/heavy_transport_drone": lambda: make_entity_drone(True),
         "gui/smart_port": lambda: _draw_base_gui(False),
         "gui/cargo_station": lambda: _draw_base_gui(True),
+        "gui/energy_station": lambda: _draw_base_gui(True, energy=True),
         "gui/operation_terminal": make_gui_operation_terminal,
     }
 

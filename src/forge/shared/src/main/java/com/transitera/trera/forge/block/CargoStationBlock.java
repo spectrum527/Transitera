@@ -140,7 +140,8 @@ public class CargoStationBlock extends Block implements EntityBlock, WrenchTarge
     @Override
     @Nullable
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new CargoStationBlockEntity(pos, state);
+        return this == TreraRegistries.ENERGY_STATION_BLOCK.get()
+                ? new EnergyStationBlockEntity(pos, state) : new CargoStationBlockEntity(pos, state);
     }
 
     @Override
@@ -153,7 +154,8 @@ public class CargoStationBlock extends Block implements EntityBlock, WrenchTarge
         if (level.isClientSide) {
             return null;
         }
-        return type == TreraRegistries.CARGO_STATION_BE.get()
+        return type == (this == TreraRegistries.ENERGY_STATION_BLOCK.get()
+                ? TreraRegistries.ENERGY_STATION_BE.get() : TreraRegistries.CARGO_STATION_BE.get())
                 ? (lvl, pos, st, be) -> ((CargoStationBlockEntity) be).serverTick((ServerLevel) lvl)
                 : null;
     }

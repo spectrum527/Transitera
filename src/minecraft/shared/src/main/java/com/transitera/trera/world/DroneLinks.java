@@ -1,6 +1,5 @@
 package com.transitera.trera.world;
 
-import net.minecraft.network.chat.Component;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.core.LogisticsConstants;
@@ -18,6 +17,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +59,7 @@ public final class DroneLinks {
         for (StationEntry entry : registries.apply(level).listCompatibleTargets(self, type)) {
             result.add(new Target("", entry));
         }
-        if (type == StationType.CARGO_STATION && rift) {
+        if (type.isDroneStation() && rift) {
             int localCount = result.size();
             for (ServerLevel other : level.getServer().getAllLevels()) {
                 if (other == level) {
@@ -67,7 +67,7 @@ public final class DroneLinks {
                 }
                 StationRegistry remote = registries.apply(other);
                 for (StationEntry entry : remote.snapshot()) {
-                    if (entry.type() == StationType.CARGO_STATION) {
+                    if (entry.type() == type) {
                         result.add(new Target(remote.dimensionId(), entry));
                     }
                 }

@@ -1,5 +1,6 @@
 package com.transitera.trera.client;
 
+import com.machinera.mhera.gui.DeviceScreen;
 import com.transitera.trera.core.LogisticsConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,7 +9,6 @@ import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,7 +20,7 @@ import org.lwjgl.glfw.GLFW;
  * and protecting focused {@link EditBox} fields from inventory-close keybinds.
  */
 public abstract class LogisticsScreenBase<M extends AbstractContainerMenu>
-        extends AbstractContainerScreen<M> {
+        extends DeviceScreen<M> {
 
     private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
     private final List<EditBox> editBoxes = new ArrayList<>();
@@ -160,23 +160,23 @@ public abstract class LogisticsScreenBase<M extends AbstractContainerMenu>
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    protected void renderPanel(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderPanel(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
         paintOverlayTooltips(wrapCanvas(g), mouseX, mouseY);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    protected boolean panelKeyPressed(int keyCode, int scanCode, int modifiers) {
         for (EditBox box : editBoxes) {
             if (box.isFocused()) {
                 if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                     box.setFocused(false);
-                    return super.keyPressed(keyCode, scanCode, modifiers);
+                    return super.panelKeyPressed(keyCode, scanCode, modifiers);
                 }
                 return box.keyPressed(keyCode, scanCode, modifiers) || box.canConsumeInput();
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.panelKeyPressed(keyCode, scanCode, modifiers);
     }
 }

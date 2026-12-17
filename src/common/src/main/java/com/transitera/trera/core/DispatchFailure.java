@@ -55,7 +55,10 @@ public enum DispatchFailure {
     TERMINAL_INSUFFICIENT_ENERGY("status.trera.failure.terminal_insufficient_energy"),
 
     /** Dispatch was vetoed by a {@link com.transitera.trera.api.event.DispatchEvent.Pre} listener. */
-    EVENT_CANCELLED("status.trera.failure.event_cancelled");
+    EVENT_CANCELLED("status.trera.failure.event_cancelled"),
+
+    /** No battery meets the manual or redstone dispatch condition. */
+    NO_BATTERY_CARGO("status.trera.failure.no_battery_cargo");
 
     private final String translationKey;
 

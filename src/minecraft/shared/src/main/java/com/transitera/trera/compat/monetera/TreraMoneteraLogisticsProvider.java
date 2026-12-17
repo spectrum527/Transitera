@@ -114,6 +114,8 @@ public class TreraMoneteraLogisticsProvider implements LogisticsProvider {
         int heavyDroneSlots = TransiteraApi.vehicles().fromVehicleKind(VehicleKind.HEAVY_DRONE).cargoSlots();
         List<LogisticsStationInfo> out = new ArrayList<>(views.size());
         for (StationStatusView view : views) {
+            // Trade shipments must never consume batteries reserved for the player's grid.
+            if (view.legacyType() == StationType.ENERGY_STATION) continue;
             boolean isPort = view.legacyType() == StationType.SMART_PORT
                     || LogisticsConstants.SMART_PORT_ID.equals(view.stationTypeId());
             TransportMode mode = isPort ? TransportMode.MARITIME : TransportMode.AIR;
@@ -247,7 +249,7 @@ public class TreraMoneteraLogisticsProvider implements LogisticsProvider {
         // A request is dispatched atomically. Never multiply a trip price by the number of stacks.
         ResolvedRoute best = null;
         for (StationStatusView origin : origins) {
-            if (!origin.chunkLoaded()) {
+            if (!origin.chunkLoaded() || origin.legacyType() == StationType.ENERGY_STATION) {
                 continue;
             }
             String vehicleId = origin.metadata().get("trera:ready_vehicle");

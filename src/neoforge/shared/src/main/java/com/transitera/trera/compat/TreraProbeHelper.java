@@ -71,6 +71,7 @@ public final class TreraProbeHelper {
             seen.add(info.pos());
             CompoundTag entry = new CompoundTag();
             entry.putBoolean("port", info.type() == StationType.SMART_PORT);
+            entry.putBoolean("energy_station", info.type() == StationType.ENERGY_STATION);
             entry.putString("name", info.customName() == null ? "" : info.customName());
             entry.putInt("x", info.pos().x());
             entry.putInt("y", info.pos().y());
@@ -116,7 +117,9 @@ public final class TreraProbeHelper {
                     adjComp.append(Component.literal(name));
                 } else {
                     boolean isPort = TreraNbt.getBoolean(entry, "port", true);
-                    String key = isPort ? "gui.trera.terminal.unnamed_port" : "gui.trera.terminal.unnamed_cargo";
+                    String key = TreraNbt.getBoolean(entry, "energy_station", false)
+                            ? StationType.ENERGY_STATION.unnamedKey()
+                            : (isPort ? StationType.SMART_PORT : StationType.CARGO_STATION).unnamedKey();
                     adjComp.append(Component.translatable(
                             key,
                             TreraNbt.getInt(entry, "x", 0),

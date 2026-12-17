@@ -264,6 +264,7 @@ final class TreraQaRunner {
     private final BlockPos s7CommStationPos = new BlockPos(-36, SURFACE_Y, -110);
     private final BlockPos s7TerminalChestPos = new BlockPos(-34, SURFACE_Y, -110);
     private static final long S7_EXPECTED_COMM_FE = 12800L;
+    private long reloadedCommFe;
     private static final long S7_EXPECTED_TERMINAL_FE = 17286L;
     private UUID s7BoatTransitId;
     private UUID s7DroneTransitId;
@@ -623,8 +624,8 @@ final class TreraQaRunner {
                         && level.getBlockState(new BlockPos(0, SURFACE_Y, 0)).isAir(),
                 "bedrock@-64=" + level.getBlockState(new BlockPos(0, -64, 0)) + ", air@-58=" + level.getBlockState(new BlockPos(0, SURFACE_Y, 0)));
 
-        // 3 blocks
-        for (String id : List.of("smart_port", "cargo_station", "comm_base_station")) {
+        // 4 blocks
+        for (String id : List.of("smart_port", "cargo_station", "energy_station", "comm_base_station")) {
             ResourceLocation rl = TreraCoords.id(id);
             qa.check("s1.block." + id, ForgeRegistries.BLOCKS.containsKey(rl), rl.toString());
             qa.check("s1.be." + id, ForgeRegistries.BLOCK_ENTITY_TYPES.containsKey(rl), rl.toString());
@@ -634,9 +635,9 @@ final class TreraQaRunner {
             ResourceLocation rl = TreraCoords.id(id);
             qa.check("s1.entity." + id, ForgeRegistries.ENTITY_TYPES.containsKey(rl), rl.toString());
         }
-        // 13 items + 13 live crafting recipes
+        // 14 items + 14 live crafting recipes
         List<String> allItems = List.of(
-                "smart_port", "cargo_station", "comm_base_station", "operation_terminal",
+                "smart_port", "cargo_station", "energy_station", "comm_base_station", "operation_terminal",
                 "electric_cargo_boat", "transport_drone", "heavy_transport_drone",
                 "rf_chip_1", "rf_chip_2", "rf_chip_3", "chunk_loading_upgrade",
                 "dimension_rift_upgrade", "signal_amplifier_upgrade"
@@ -663,14 +664,14 @@ final class TreraQaRunner {
             }
             qa.check("s1.recipe_has_ingredients." + id, nonEmptyIngs > 0, "nonEmptyIngs=" + nonEmptyIngs);
         }
-        // 3 menus
-        for (String id : List.of("smart_port", "cargo_station", "electric_cargo_boat")) {
+        // 4 menus
+        for (String id : List.of("smart_port", "cargo_station", "energy_station", "electric_cargo_boat")) {
             ResourceLocation rl = TreraCoords.id(id);
             qa.check("s1.menu." + id, ForgeRegistries.MENU_TYPES.containsKey(rl), rl.toString());
         }
 
         // Common relocation protection tag, Transitera grouping tags, recipe common tags, and SmartPort rotate/mirror
-        for (String id : List.of("smart_port", "cargo_station", "comm_base_station")) {
+        for (String id : List.of("smart_port", "cargo_station", "energy_station", "comm_base_station")) {
             ResourceLocation rl = TreraCoords.id(id);
             BlockState defaultState = ForgeRegistries.BLOCKS.getValue(rl).defaultBlockState();
             ItemStack itemStack = new ItemStack(ForgeRegistries.ITEMS.getValue(rl));
@@ -681,7 +682,7 @@ final class TreraQaRunner {
             qa.check("s1.tag.power_blocks.item." + id,
                     itemStack.is(TreraCoords.itemTag("trera", "power_blocks")), rl.toString());
         }
-        for (String id : List.of("smart_port", "cargo_station")) {
+        for (String id : List.of("smart_port", "cargo_station", "energy_station")) {
             ResourceLocation rl = TreraCoords.id(id);
             qa.check("s1.tag.stations.block." + id,
                     ForgeRegistries.BLOCKS.getValue(rl).defaultBlockState().is(TreraCoords.blockTag("trera", "stations")),
@@ -1714,6 +1715,7 @@ final class TreraQaRunner {
         TreraQaMod.LOGGER.info("[trera-qa] === Scenario 8: 2-Zone Isolation, Swap, NBT Migration & Items-First ===");
         FakePlayer fakePlayer = FakePlayerFactory.getMinecraft(level);
 
+        EnergyStationChecks.setup(level, fakePlayer, qa);
         // --- 8A: External Hopper & ForgeCapabilities.ITEM_HANDLER Zone Isolation ---
         SmartPortBlockEntity hPort = TreraQaHelpers.placeSmartPort(level, s8HopperPortPos, Direction.SOUTH, "S8-HopperPort");
         // Seed Battery slot (54) and 1 Outbound stack (slot 0) + 1 Storage stack (slot 27)
@@ -1988,6 +1990,7 @@ final class TreraQaRunner {
     private void runScenario8ItemsBeforeVehicleSetup(ServerLevel level) {
         TreraQaMod.LOGGER.info("[trera-qa] === Scenario 8B: Items-Before-Drone & Items-Before-Boat Regression ===");
 
+        EnergyStationChecks.launch(level, qa);
         // 1) Items FIRST -> Drone SECOND: put items in Outbound + redstone ON while 0 drones parked!
         CargoStationBlockEntity dOrig = TreraQaHelpers.placeCargoStation(level, s8DroneOrigPos, "S8-ItemsFirstDroneA");
         TreraQaHelpers.placeCargoStation(level, s8DroneTargetPos, "S8-ItemsFirstDroneB");
@@ -2081,12 +2084,14 @@ final class TreraQaRunner {
         if (stageTicks > 250) {
             throw new AssertionError("Scenario 8 items-before-vehicle deliveries timed out after 250 ticks");
         }
-        if (LogisticsLevelManager.isTransitActive(level, s8ItemsFirstDroneId)
+        if (EnergyStationChecks.inFlight(level)
+                || LogisticsLevelManager.isTransitActive(level, s8ItemsFirstDroneId)
                 || LogisticsLevelManager.isTransitActive(level, s8ItemsFirstBoatWaterId)
                 || LogisticsLevelManager.isTransitActive(level, s8ItemsFirstBoatDockId)) {
             return;
         }
 
+        EnergyStationChecks.verifyDelivery(level, qa);
         // Verify ALL THREE delivered cleanly into target Storage (27..53) while target Outbound (0..26) stays EMPTY!
         CargoStationBlockEntity dTarget = (CargoStationBlockEntity) level.getBlockEntity(s8DroneTargetPos);
         Map<Item, Integer> dStorage = TreraQaHelpers.countStationStorage(dTarget);
@@ -2676,6 +2681,7 @@ final class TreraQaRunner {
 
     private void runScenario7WriteDispatch(ServerLevel level) {
         TreraQaMod.LOGGER.info("[trera-qa] === Scenario 7 (Write Phase): Cold-Restart / NBT Persistence ===");
+        EnergyStationChecks.write(level);
         // 1) Mid-flight Boat over 80-block canal
         TreraQaHelpers.buildCanalEastWest(level, -39, 39, WATER_Y, -90);
         SmartPortBlockEntity portA = TreraQaHelpers.placeSmartPort(level, s7PortAPos, Direction.EAST, "S7-PersistPortA");
@@ -2846,6 +2852,7 @@ final class TreraQaRunner {
                 "reloadedCommEu=" + (reloadedComm != null ? reloadedComm.getStoredFe() : -1)
                         + " (saved=" + savedCommEu + ")");
 
+        reloadedCommFe = reloadedComm.getStoredFe();
         ChestBlockEntity reloadedChest = (ChestBlockEntity) level.getBlockEntity(s7TerminalChestPos);
         ItemStack reloadedTerm = reloadedChest != null ? reloadedChest.getItem(0) : ItemStack.EMPTY;
         String dim = level.dimension().location().toString();
@@ -2873,6 +2880,7 @@ final class TreraQaRunner {
                 || LogisticsLevelManager.isTransitActive(level, s7DroneTransitId)) {
             return;
         }
+        EnergyStationChecks.read(level, qa);
         // Verify 100% cargo delivered cleanly into target Storage (27..53) & zero duplicates!
         SmartPortBlockEntity portB = (SmartPortBlockEntity) level.getBlockEntity(s7PortBPos);
         CargoStationBlockEntity stA = (CargoStationBlockEntity) level.getBlockEntity(s7StationAPos);
@@ -2900,13 +2908,15 @@ final class TreraQaRunner {
         qa.checkClose("s7.read_target_paid_heavy_return_1600eu", 13600L, stB.getStoredFe(), 1e-6);
 
         CommBaseStationBlockEntity postComm = (CommBaseStationBlockEntity) level.getBlockEntity(s7CommStationPos);
+        // Earlier flights affect the altitude and duration of this run. Check every elapsed tick.
+        long expectedFe = reloadedCommFe - (long) stageTicks * LogisticsConstants.COMM_BASE_STANDBY_FE_PER_TICK;
         qa.check("s7.read_comm_base_station_ticks_after_restart",
                 postComm != null
-                        && postComm.getStoredFe() < S7_EXPECTED_COMM_FE
-                        && postComm.getStoredFe() > 8000L
+                        && postComm.getStoredFe() == expectedFe
                         && postComm.isOnline()
                         && level.getBlockState(s7CommStationPos).getValue(CommBaseStationBlock.ACTIVE),
-                "postCommEu=" + (postComm != null ? postComm.getStoredFe() : -1));
+                "expectedFe=" + expectedFe + ", ticks=" + stageTicks + ", actualFe="
+                        + (postComm != null ? postComm.getStoredFe() : -1));
 
         qa.writePassedReport(READ_REPORT, Map.of());
         TreraQaMod.LOGGER.info("[trera-qa] Read phase COMPLETE ({} checks PASSED). Halting server...", qa.passedCount());

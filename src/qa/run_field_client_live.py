@@ -49,6 +49,7 @@ class LiveSession:
         self.port = port
         self.server = None
         self.client = None
+        self.language = "en_us"
         self.seq = 0
         self.checks = {}
 
@@ -84,18 +85,19 @@ class LiveSession:
         )
         (self.client_dir / "config").mkdir(parents=True, exist_ok=True)
         (self.client_dir / "config" / "fml.toml").write_text("earlyWindowControl = false\n", encoding="utf-8")
+        station_scene = "-Dtrera.qa.energyStation=true" in self.manifest["server"]["jvmArgs"]
         (self.client_dir / "options.txt").write_text(
             "\n".join([
                 "onboardAccessibility:false",
-                "lang:en_us",
+                f"lang:{self.language}",
                 "fullscreen:false",
                 "tutorialStep:none",
                 "pauseOnLostFocus:false",
-                "overrideWidth:1280",
-                "overrideHeight:720",
+                "overrideWidth:1296" if station_scene else "overrideWidth:1280",
+                "overrideHeight:756" if station_scene else "overrideHeight:720",
                 "renderDistance:8",
                 "simulationDistance:6",
-                "guiScale:3",
+                "guiScale:6" if station_scene else "guiScale:3",
                 "fov:0.0",
                 "gamma:1.0",
                 "narrator:0",
@@ -150,9 +152,12 @@ class LiveSession:
         if not site_path.is_file():
             raise RuntimeError("Dedicated server started but did not produce field-site.json")
         site = json.loads(site_path.read_text(encoding="utf-8"))
-        print(f"[{self.mc_version}] Dedicated server ready! Site: portA={site['portA']} -> portB={site['portB']} (dist={site['waterwayDistance']}m)", flush=True)
+        if "energyStation" in site:
+            print(f"[{self.mc_version}] Energy Transport Station at {site['energyStation']}", flush=True)
+        else:
+            print(f"[{self.mc_version}] Dedicated server ready! Site: portA={site['portA']} -> portB={site['portB']} (dist={site['waterwayDistance']}m)", flush=True)
 
-        print(f"[{self.mc_version}] Starting real graphical Minecraft client (1280x720)...", flush=True)
+        print(f"[{self.mc_version}] Starting graphical Minecraft client...", flush=True)
         self.client = self._spawn("client")
         return site
 
@@ -299,6 +304,62 @@ def scan_log_for_errors(log_path: Path, role: str) -> None:
             bad.append(f"L{idx}: {line}")
     if bad:
         raise AssertionError(f"Transitera errors in {role} log ({log_path}):\n" + "\n".join(bad[:20]))
+
+
+def run_energy_station(mc_version: str, language: str, screenshot_out: Path) -> None:
+    """Use a separate two-station scene, independent of the mining and refining field test."""
+    build = ROOT / f"src/neoforge/{mc_version}/build"
+    manifest = json.loads((build / "field-client-live/launch.json").read_text(encoding="utf-8"))
+    manifest["server"]["jvmArgs"].append("-Dtrera.qa.energyStation=true")
+    run_dir = build / "run/field-client-live" / f"energy-{language}"
+    session = LiveSession(mc_version, manifest, run_dir, pick_free_port())
+    session.language = language
+    screenshot_out.mkdir(parents=True, exist_ok=True)
+
+    def capture(view: str) -> None:
+        time.sleep(1)
+        name = f"energy-{language}-{view}.png"
+        shutil.copy2(session.wait_screenshot(name), screenshot_out / name)
+
+    try:
+        pos = session.start()["energyStation"]
+        session.wait_until("title", lambda s: s.get("screen") == "TitleScreen" and not s.get("overlay"), timeout=120)
+        session.act("connect")
+        session.wait_until("joined", lambda s: s.get("world") and not s.get("screen") and not s.get("overlay"), timeout=120)
+        session.server_cmd("op TreraFieldTester")
+        session.server_cmd("trerafield prep_energy_station_gui")
+        time.sleep(2)
+        session.act("clear_hud")
+        sprites = session.act("check_sprites")
+        if not sprites.get("spritesOk"):
+            raise AssertionError(sprites["missingSprites"])
+        session.act("right_click_block", **pos, face="south")
+        state = session.wait_until("energy menu", lambda s: s.get("energyStation") and s.get("syncPresent"), timeout=20)
+        if state["menuSlots"] != 108 or state["syncReadyVehicleCount"] != 2 or state["syncTargetCount"] != 1:
+            raise AssertionError(state)
+        if state["syncIoUpgrades"] != 4 or state["syncIoFePerTick"] != 131072 or state["syncMaxEu"] != 131072:
+            raise AssertionError(state)
+        print(f"{language} menu: {state['syncIoUpgrades']} I/O upgrades, {state['syncIoFePerTick']} FE/t")
+        capture("station")
+        session.act("gui_click", button="swap")
+        session.wait_until("swapped", lambda s: s.get("syncStatusKey") == "status.trera.batteries_swapped")
+        session.act("gui_click", button="swap")
+        session.act("gui_click", button="access")
+        session.act("gui_click", button="energy")
+        session.wait_until("energy tab", lambda s: s.get("accessChannel") == 2)
+        session.act("gui_click", button="top_input")
+        session.wait_until("top input", lambda s: s.get("accessTop") == 3)
+        capture("access")
+        session.act("close_screen")
+        session.act("hide_gui", value=True)
+        capture("block")
+    finally:
+        exits = session.stop()
+    for role in ("client", "server"):
+        scan_log_for_errors(run_dir / f"{role}.log", role)
+    if exits != (0, 0):
+        raise RuntimeError(f"Client and server exit codes {exits}")
+    print(f"[{mc_version}] Energy Transport Station passed ({language})", flush=True)
 
 
 def run_live_suite(mc_version: str, screenshot_out: Path) -> None:
@@ -601,8 +662,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mc", required=True, choices=["1.21.1", "26.1.2", "26.2"])
     parser.add_argument("--screenshots-dir", required=True, type=Path)
+    parser.add_argument("--energy-station", choices=["zh_cn", "en_us"], help="Run the isolated battery station scene")
     args = parser.parse_args()
-    run_live_suite(args.mc, args.screenshots_dir.resolve())
+    if args.energy_station:
+        run_energy_station(args.mc, args.energy_station, args.screenshots_dir.resolve())
+    else:
+        run_live_suite(args.mc, args.screenshots_dir.resolve())
 
 
 if __name__ == "__main__":

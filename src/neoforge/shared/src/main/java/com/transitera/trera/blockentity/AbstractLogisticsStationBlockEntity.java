@@ -1,7 +1,7 @@
 package com.transitera.trera.blockentity;
 
-import com.transitera.trera.core.DispatchFailure;
-import com.transitera.trera.world.DroneLinks;
+import com.machinera.mhera.access.MachineAccess;
+import com.machinera.mhera.power.FeItems;
 import com.machinera.mhera.world.MachineAutomation;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
@@ -10,12 +10,14 @@ import com.transitera.trera.api.remote.RemoteStationActionResult;
 import com.transitera.trera.api.remote.RemoteStationSnapshot;
 import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.core.BlockPos3i;
+import com.transitera.trera.core.DispatchFailure;
+import com.transitera.trera.core.DroneStationLayout;
 import com.transitera.trera.core.EnergyCost;
 import com.transitera.trera.core.EnergyCostCalculator;
 import com.transitera.trera.core.EnergyPriority;
-import com.transitera.trera.core.LogisticsConstants;
-import com.transitera.trera.core.FeInput;
 import com.transitera.trera.core.EnergyUnits;
+import com.transitera.trera.core.FeInput;
+import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.PaymentPlan;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.UpgradeSummary;
@@ -25,6 +27,8 @@ import com.transitera.trera.platform.TreraItemAccess;
 import com.transitera.trera.platform.TreraNative;
 import com.transitera.trera.platform.TreraNbt;
 import com.transitera.trera.platform.TreraStationBlockEntityBase;
+import com.transitera.trera.world.BatteryBays;
+import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.world.LogisticsLevelManager;
 import com.transitera.trera.world.LogisticsSavedData;
 import java.util.ArrayList;
@@ -132,6 +136,15 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     /** Returns the station type ({@link StationType#SMART_PORT} or {@link StationType#CARGO_STATION}). */
     public abstract StationType stationType();
+
+    /** Shared offset of the incoming bank, also the number of slots in either bank. */
+    protected final int zoneSize() {
+        return stationType() == StationType.ENERGY_STATION ? DroneStationLayout.ENERGY.zoneSize : OUTBOUND_SLOTS;
+    }
+
+    /** Runs once per tick, independently of immediate neighbor redstone callbacks. */
+    protected void tickPower(ServerLevel level, boolean triggered) {
+    }
 
     /** Returns the single-use battery slot index. */
     public abstract int batterySlotIndex();
@@ -260,6 +273,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         if (dispatchCooldown > 0) {
             dispatchCooldown--;
         }
+        tickPower(level, redstoneTriggered);
         tickStationLogic(level, redstoneTriggered, risingEdge);
 
         // 4. Sync ACTIVE blockstate property for block texture feedback
@@ -345,7 +359,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
                 }
             }
         }
-        evaluatedUpgrades = UpgradeSummary.evaluate(counts);
+        evaluatedUpgrades = UpgradeSummary.evaluate(counts, stationType());
         upgrades = evaluatedUpgrades.summary();
     }
 
@@ -433,6 +447,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     /** Returns {@code true} if at least one installed ejector upgrade targeting {@code face} permits {@code stack}. */
     private boolean permitsEject(Direction face, ItemStack stack) {
+        if (stationType() == StationType.ENERGY_STATION
+                && (FeItems.stored(stack) > 0 || !MachineAccess.allowsUpgrade(this, face, true, false))) return false;
         int start = upgradeSlotStart();
         boolean matchedUpgrade = false;
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
@@ -452,6 +468,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     /** Returns {@code true} if at least one installed pulling upgrade targeting {@code face} permits {@code stack}. */
     private boolean permitsPull(Direction face, ItemStack stack) {
+        if (stationType() == StationType.ENERGY_STATION
+                && (!BatteryBays.accepts(stack) || !MachineAccess.allowsUpgrade(this, face, false, false))) return false;
         int start = upgradeSlotStart();
         boolean matchedUpgrade = false;
         for (int i = 0; i < LogisticsConstants.MACHINE_UPGRADE_SLOTS; i++) {
@@ -532,7 +550,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         List<ItemStack> cargo = new ArrayList<>();
 
         // Step 1: Drain ONLY Outbound Area slots (0..26) — NEVER Storage (27..53)
-        for (int i = OUTBOUND_START; i < OUTBOUND_START + OUTBOUND_SLOTS && cargo.size() < maxStacks; i++) {
+        for (int i = OUTBOUND_START; i < zoneSize() && cargo.size() < maxStacks; i++) {
             ItemStack stack = items.get(i);
             if (!stack.isEmpty()) {
                 cargo.add(stack.copy());
@@ -589,19 +607,17 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     /**
-     * Atomically swaps every slot pair {@code i <-> 27 + i} between Outbound ({@code 0..26})
-     * and Storage ({@code 27..53}), marks the station dirty, and updates status to
-     * {@code status.trera.swapped}.
+     * Swaps the two cargo banks without touching equipment or upgrades.
      */
     public final void swapCargoZones() {
-        for (int i = 0; i < OUTBOUND_SLOTS; i++) {
+        for (int i = 0; i < zoneSize(); i++) {
             int outboundIdx = OUTBOUND_START + i;
-            int storageIdx = STORAGE_START + i;
+            int storageIdx = zoneSize() + i;
             ItemStack tmp = items.get(outboundIdx);
             items.set(outboundIdx, items.get(storageIdx));
             items.set(storageIdx, tmp);
         }
-        setStatusKey("status.trera.swapped");
+        setStatusKey(stationType() == StationType.ENERGY_STATION ? "status.trera.batteries_swapped" : "status.trera.swapped");
         setChanged();
     }
 
@@ -636,15 +652,15 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     public final int computeCargoComparatorSignal() {
         int nonEmpty = 0;
         float fillSum = 0.0F;
-        for (int i = OUTBOUND_START; i < OUTBOUND_START + OUTBOUND_SLOTS; i++) {
+        for (int i = OUTBOUND_START; i < zoneSize(); i++) {
             ItemStack stack = items.get(i);
             if (!stack.isEmpty()) {
-                int limit = Math.min(getMaxStackSize(), Math.max(1, stack.getMaxStackSize()));
+                int limit = Math.min(getSlotMaxStackSize(i), Math.max(1, stack.getMaxStackSize()));
                 fillSum += Math.min(1.0F, (float) stack.getCount() / (float) limit);
                 nonEmpty++;
             }
         }
-        float avg = fillSum / (float) OUTBOUND_SLOTS;
+        float avg = fillSum / (float) zoneSize();
         return Math.min(15, Mth.floor(avg * 14.0F) + (nonEmpty > 0 ? 1 : 0));
     }
 
@@ -677,7 +693,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
                         level,
                         worldPosition.relative(dir),
                         dir.getOpposite(),
-                        remainingBudget,
+                        stationType() == StationType.ENERGY_STATION ? 1 : remainingBudget,
                         stack -> !stack.isEmpty() && permitsPull(dir, stack) && canFitInOutbound(stack)
                 );
                 if (!pulled.isEmpty()) {
@@ -709,7 +725,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         }
         int remainingBudget = budget;
         boolean changed = false;
-        for (int i = STORAGE_START; i < STORAGE_START + STORAGE_SLOTS && remainingBudget > 0; i++) {
+        for (int i = zoneSize(); i < zoneSize() * 2 && remainingBudget > 0; i++) {
             ItemStack slotStack = items.get(i);
             if (slotStack.isEmpty()) {
                 continue;
@@ -743,9 +759,9 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     private boolean hasOutboundSpace() {
-        for (int i = OUTBOUND_START; i < OUTBOUND_START + OUTBOUND_SLOTS; i++) {
+        for (int i = OUTBOUND_START; i < zoneSize(); i++) {
             ItemStack s = items.get(i);
-            if (s.isEmpty() || s.getCount() < s.getMaxStackSize()) {
+            if (s.isEmpty() || (stationType() != StationType.ENERGY_STATION && s.getCount() < s.getMaxStackSize())) {
                 return true;
             }
         }
@@ -753,12 +769,13 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     private boolean canFitInOutbound(ItemStack sample) {
-        for (int i = OUTBOUND_START; i < OUTBOUND_START + OUTBOUND_SLOTS; i++) {
+        for (int i = OUTBOUND_START; i < zoneSize(); i++) {
             ItemStack s = items.get(i);
             if (s.isEmpty()) {
                 return true;
             }
-            if (ItemStack.isSameItemSameComponents(s, sample) && s.getCount() < s.getMaxStackSize()) {
+            if (stationType() != StationType.ENERGY_STATION && ItemStack.isSameItemSameComponents(s, sample)
+                    && s.getCount() < s.getMaxStackSize()) {
                 return true;
             }
         }
@@ -766,15 +783,23 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     }
 
     protected final ItemStack insertIntoOutbound(ItemStack stack) {
-        return insertIntoRange(stack, OUTBOUND_START, OUTBOUND_START + OUTBOUND_SLOTS);
+        return insertIntoRange(stack, OUTBOUND_START, zoneSize());
     }
 
     protected final ItemStack insertIntoStorage(ItemStack stack) {
-        return insertIntoRange(stack, STORAGE_START, STORAGE_START + STORAGE_SLOTS);
+        return insertIntoRange(stack, zoneSize(), zoneSize() * 2);
     }
 
     private ItemStack insertIntoRange(ItemStack stack, int startInclusive, int endExclusive) {
         ItemStack remaining = stack.copy();
+
+        if (stationType() == StationType.ENERGY_STATION) {
+            if (!BatteryBays.accepts(stack)) return remaining;
+            for (int i = startInclusive; i < endExclusive && !remaining.isEmpty(); i++) {
+                if (items.get(i).isEmpty()) items.set(i, remaining.split(1));
+            }
+            return remaining;
+        }
 
         // Pass 1: merge into compatible existing stacks in the target zone
         for (int i = startInclusive; i < endExclusive && !remaining.isEmpty(); i++) {
@@ -987,7 +1012,7 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
     /** Stores one complete address so equal XYZ values in different worlds remain distinct. */
     public void setTargetAddress(BlockPos pos, String dimension) {
         BlockPos next = pos == null ? null : pos.immutable();
-        String nextDimension = next == null || dimension == null || stationType() != StationType.CARGO_STATION
+        String nextDimension = next == null || dimension == null || !stationType().isDroneStation()
                 ? "" : dimension;
         boolean changed = (this.targetPos == null) != (next == null)
                 || (this.targetPos != null && !this.targetPos.equals(next));
@@ -1145,6 +1170,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         if (slot < 0 || slot >= items.size()) {
             return;
         }
+        if (stationType() == StationType.ENERGY_STATION && slot < zoneSize() * 2
+                && !stack.isEmpty() && (stack.getCount() != 1 || !BatteryBays.accepts(stack))) return;
         items.set(slot, stack);
         int limit = Math.min(getMaxStackSize(), getSlotMaxStackSize(slot));
         if (slot >= upgradeSlotStart() && !stack.isEmpty()) {
@@ -1195,8 +1222,8 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         if (slot < 0 || slot >= items.size()) {
             return false;
         }
-        if (isCargoSlot(slot)) {
-            return true;
+        if (slot < zoneSize() * 2) {
+            return stationType() != StationType.ENERGY_STATION || BatteryBays.accepts(stack);
         }
         if (slot == batterySlotIndex()) {
             return TreraNative.isSingleUseBattery(stack);
@@ -1204,24 +1231,29 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
         if (slot >= upgradeSlotStart() && slot < upgradeSlotStart() + LogisticsConstants.MACHINE_UPGRADE_SLOTS) {
             return TreraNative.isSupportedUpgrade(stack)
                     && DroneLinks.canInstall(this, upgradeSlotStart(), slot, stack, TreraNative.itemId(stack),
-                            stationType() == StationType.CARGO_STATION);
+                            stationType().isDroneStation());
         }
         return false;
     }
 
     @Override
     public int[] getSlotsForFace(Direction side) {
-        int[] slots = new int[TOTAL_CARGO_SLOTS + 1];
-        for (int i = 0; i < TOTAL_CARGO_SLOTS; i++) {
+        int[] slots = new int[zoneSize() * 2 + 1];
+        for (int i = 0; i < zoneSize() * 2; i++) {
             slots[i] = i;
         }
-        slots[TOTAL_CARGO_SLOTS] = batterySlotIndex();
+        slots[zoneSize() * 2] = batterySlotIndex();
         return slots;
     }
 
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction direction) {
-        if (isOutboundSlot(slot)) {
+        if (stationType() == StationType.ENERGY_STATION) {
+            if (!MachineAccess.allowsInput(this, direction)) return false;
+            if (slot >= 0 && slot < zoneSize()) {
+                return getItem(slot).isEmpty() && stack.getCount() == 1 && BatteryBays.accepts(stack);
+            }
+        } else if (isOutboundSlot(slot)) {
             return true;
         }
         if (slot == batterySlotIndex()) {
@@ -1232,6 +1264,9 @@ public abstract class AbstractLogisticsStationBlockEntity extends TreraStationBl
 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction direction) {
+        if (stationType() == StationType.ENERGY_STATION) {
+            return slot >= zoneSize() && slot < zoneSize() * 2 && MachineAccess.allowsOutput(this, direction);
+        }
         return isStorageSlot(slot);
     }
 }

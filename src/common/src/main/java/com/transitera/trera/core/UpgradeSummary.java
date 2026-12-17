@@ -183,8 +183,13 @@ public record UpgradeSummary(
      * @return maximum FE capacity
      */
     public double maxCapacityFe() {
+        return maxCapacityFe(StationType.CARGO_STATION);
+    }
+
+    /** Storage capacity including the selected station's own base buffer. */
+    public double maxCapacityFe(StationType station) {
         double perUpgrade = activeStorageBonusPerUpgrade(TransiteraApi.upgrades());
-        return LogisticsConstants.BASE_ENERGY_CAPACITY_FE + perUpgrade * energyStorageCount;
+        return station.baseCapacityFe() + perUpgrade * energyStorageCount;
     }
 
     /** Number of effective I/O upgrades. Excess physical items stay installed. */
@@ -194,7 +199,12 @@ public record UpgradeSummary(
 
     /** Combined per-tick throughput across all receiving faces. */
     public int inputFePerTick() {
-        return LogisticsConstants.BASE_INPUT_FE_PER_TICK << (2 * ioUpgrades());
+        return inputFePerTick(StationType.CARGO_STATION);
+    }
+
+    /** Effective rate for one direction on a specific station type. */
+    public int inputFePerTick(StationType station) {
+        return station.ioFePerTick(ioUpgrades());
     }
 
     /**
@@ -396,7 +406,13 @@ public record UpgradeSummary(
      * @return lossless {@link EvaluatedUpgrades}
      */
     public static EvaluatedUpgrades evaluate(Map<String, Integer> itemCounts) {
-        return evaluate(itemCounts, TransiteraApi.upgrades(), TransiteraApi.config(), TransiteraApi.hasExplicitConfig());
+        return evaluate(itemCounts, StationType.CARGO_STATION);
+    }
+
+    /** Evaluates the installed modules against the physical station's electrical ratings. */
+    public static EvaluatedUpgrades evaluate(Map<String, Integer> itemCounts, StationType station) {
+        return evaluate(itemCounts, TransiteraApi.upgrades(), TransiteraApi.config(),
+                TransiteraApi.hasExplicitConfig(), station);
     }
 
     /**
@@ -412,14 +428,16 @@ public record UpgradeSummary(
             LogisticsUpgradeRegistry registry,
             LogisticsConfig config
     ) {
-        return evaluate(itemCounts, registry, config, config != null && !config.equals(LogisticsConfig.DEFAULT));
+        return evaluate(itemCounts, registry, config, config != null && !config.equals(LogisticsConfig.DEFAULT),
+                StationType.CARGO_STATION);
     }
 
     private static EvaluatedUpgrades evaluate(
             Map<String, Integer> itemCounts,
             LogisticsUpgradeRegistry registry,
             LogisticsConfig config,
-            boolean explicitConfig
+            boolean explicitConfig,
+            StationType station
     ) {
         Objects.requireNonNull(itemCounts, "itemCounts");
         Objects.requireNonNull(registry, "registry");
@@ -489,9 +507,9 @@ public record UpgradeSummary(
             }
         }
 
-        double maxCap = LogisticsConstants.BASE_ENERGY_CAPACITY_FE + extraStorageFe;
-        int ioCount = Math.min(LogisticsConstants.MAX_IO_UPGRADES, extraIoUpgrades);
-        int inputLimit = LogisticsConstants.BASE_INPUT_FE_PER_TICK << (2 * ioCount);
+        double maxCap = station.baseCapacityFe() + extraStorageFe;
+        int ioCount = extraIoUpgrades;
+        int inputLimit = station.ioFePerTick(ioCount);
         int transferRate = (int) Math.min(
                 LogisticsConstants.MAX_TRANSFER_RATE_PER_TICK,
                 LogisticsConstants.BASE_TRANSFER_RATE_PER_TICK + extraTransferRate

@@ -4,6 +4,7 @@ import com.machinera.mhera.wrench.WrenchTarget;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.blockentity.AbstractLogisticsStationBlockEntity;
 import com.transitera.trera.blockentity.CargoStationBlockEntity;
+import com.transitera.trera.blockentity.EnergyStationBlockEntity;
 import com.transitera.trera.platform.TreraNative;
 import com.transitera.trera.platform.TreraStationBlockBase;
 import net.minecraft.core.BlockPos;
@@ -44,7 +45,8 @@ public final class CargoStationBlock extends TreraStationBlockBase
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new CargoStationBlockEntity(pos, state);
+        return this == TreraRegistries.ENERGY_STATION_BLOCK.get()
+                ? new EnergyStationBlockEntity(pos, state) : new CargoStationBlockEntity(pos, state);
     }
 
     @Override
@@ -53,7 +55,8 @@ public final class CargoStationBlock extends TreraStationBlockBase
             BlockState state,
             BlockEntityType<T> type
     ) {
-        if (!(level instanceof ServerLevel) || type != TreraRegistries.CARGO_STATION_BE.get()) {
+        if (!(level instanceof ServerLevel) || type != (this == TreraRegistries.ENERGY_STATION_BLOCK.get()
+                ? TreraRegistries.ENERGY_STATION_BE.get() : TreraRegistries.CARGO_STATION_BE.get())) {
             return null;
         }
         return (lvl, pos, st, be) -> ((CargoStationBlockEntity) be).serverTick((ServerLevel) lvl);

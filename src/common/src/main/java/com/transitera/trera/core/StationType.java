@@ -11,7 +11,10 @@ public enum StationType {
     SMART_PORT(LogisticsConstants.SMART_PORT_ID, 0),
 
     /** Airway Cargo Station dispatching Standard and Heavy Transport Drones. */
-    CARGO_STATION(LogisticsConstants.CARGO_STATION_ID, LogisticsConstants.CARGO_STATION_DRONE_BAYS);
+    CARGO_STATION(LogisticsConstants.CARGO_STATION_ID, LogisticsConstants.CARGO_STATION_DRONE_BAYS),
+
+    /** Battery transport has its own routes, with the same drones and landing rules. */
+    ENERGY_STATION(LogisticsConstants.ENERGY_STATION_ID, LogisticsConstants.CARGO_STATION_DRONE_BAYS);
 
     private final String blockId;
     private final int maxDroneBays;
@@ -33,10 +36,38 @@ public enum StationType {
     /**
      * Returns the maximum number of physical drone landing bays on this station type.
      *
-     * @return {@code 6} for {@link #CARGO_STATION}, {@code 0} for {@link #SMART_PORT}
+     * @return {@code 6} for both drone terminals, {@code 0} for {@link #SMART_PORT}
      */
     public int maxDroneBays() {
         return maxDroneBays;
+    }
+
+    /** Initial buffer size before storage upgrades. */
+    public int baseCapacityFe() {
+        return this == ENERGY_STATION
+                ? LogisticsConstants.ENERGY_STATION_CAPACITY_FE : LogisticsConstants.BASE_ENERGY_CAPACITY_FE;
+    }
+
+    /** Combined rate across all faces, applied independently to input and output. */
+    public int ioFePerTick(int upgradeCount) {
+        int count = Math.max(0, Math.min(upgradeCount, LogisticsConstants.MAX_IO_UPGRADES));
+        int base = this == ENERGY_STATION
+                ? LogisticsConstants.ENERGY_STATION_BASE_IO_FE_PER_TICK : LogisticsConstants.BASE_INPUT_FE_PER_TICK;
+        return base << (2 * count);
+    }
+
+    /** Localized fallback used by the operation terminal and communication probes. */
+    public String unnamedKey() {
+        return switch (this) {
+            case SMART_PORT -> "gui.trera.terminal.unnamed_port";
+            case CARGO_STATION -> "gui.trera.terminal.unnamed_cargo";
+            case ENERGY_STATION -> "gui.trera.terminal.unnamed_energy";
+        };
+    }
+
+    /** Both aerial station types can reserve and park drones. */
+    public boolean isDroneStation() {
+        return maxDroneBays > 0;
     }
 
     /**
@@ -49,7 +80,7 @@ public enum StationType {
         if (kind == null) {
             return false;
         }
-        return kind.stationType() == this;
+        return kind.isDrone() == isDroneStation();
     }
 
     /**

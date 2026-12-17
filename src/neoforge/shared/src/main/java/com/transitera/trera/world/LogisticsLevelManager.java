@@ -1,6 +1,5 @@
 package com.transitera.trera.world;
 
-import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.TreraRegistries;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
@@ -18,13 +17,13 @@ import com.transitera.trera.blockentity.SmartPortBlockEntity;
 import com.transitera.trera.core.AirspaceRouter;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
+import com.transitera.trera.core.DroneFlight;
 import com.transitera.trera.core.EnergyCost;
 import com.transitera.trera.core.StationEntry;
 import com.transitera.trera.core.StationRegistry;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TransitPhase;
 import com.transitera.trera.core.TransitRecord;
-import com.transitera.trera.world.DroneStacks;
 import com.transitera.trera.core.Vec3d;
 import com.transitera.trera.core.VehicleKind;
 import com.transitera.trera.core.VirtualTransitEngine;
@@ -33,6 +32,7 @@ import com.transitera.trera.entity.CargoDroneEntity;
 import com.transitera.trera.entity.ElectricCargoBoatEntity;
 import com.transitera.trera.platform.LogisticsChunkTickets;
 import com.transitera.trera.platform.TreraNative;
+import com.transitera.trera.world.DroneStacks;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -311,7 +311,8 @@ public final class LogisticsLevelManager {
                 if (expectedType == StationType.SMART_PORT) {
                     return level.getBlockEntity(blockPos) instanceof SmartPortBlockEntity port && !port.isRemoved();
                 }
-                return level.getBlockEntity(blockPos) instanceof CargoStationBlockEntity station && !station.isRemoved();
+                return level.getBlockEntity(blockPos) instanceof CargoStationBlockEntity station
+                        && station.stationType() == expectedType && !station.isRemoved();
             }
         };
 
@@ -471,7 +472,11 @@ public final class LogisticsLevelManager {
         BlockPos targetBlock = LogisticsSavedData.toBlockPos(transit.targetPos());
         if (transit.vehicleKind().isDrone()) {
             if (level.getBlockEntity(targetBlock) instanceof CargoStationBlockEntity targetStation) {
-                return targetStation.tryPayReturnEnergy(returnCost);
+                boolean paid = targetStation.tryPayReturnEnergy(returnCost);
+                if (!paid && targetStation instanceof EnergyStationPort port && returnCost.feCost() <= port.feCapacity()) {
+                    port.batteries().requestReturnPower(level);
+                }
+                return paid;
             }
             return false;
         }

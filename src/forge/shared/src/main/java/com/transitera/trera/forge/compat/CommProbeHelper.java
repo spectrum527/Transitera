@@ -127,9 +127,7 @@ public final class CommProbeHelper {
                     int ord = entry.getInt("type");
                     if (ord >= 0 && ord < types.length) {
                         StationType type = types[ord];
-                        String key = type == StationType.SMART_PORT
-                                ? "gui.trera.terminal.unnamed_port"
-                                : "gui.trera.terminal.unnamed_cargo";
+                        String key = type.unnamedKey();
                         joined.append(Component.translatable(
                                 key,
                                 entry.getInt("x"),

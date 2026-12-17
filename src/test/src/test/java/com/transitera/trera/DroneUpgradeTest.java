@@ -6,6 +6,7 @@ import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
 import com.transitera.trera.core.DroneAnimation;
 import com.transitera.trera.core.DroneFlight;
+import com.transitera.trera.core.DroneStationLayout;
 import com.transitera.trera.core.EnergyCost;
 import com.transitera.trera.core.EnergyPriority;
 import com.transitera.trera.core.LogisticsConstants;
@@ -144,7 +145,56 @@ class DroneUpgradeTest {
     }
 
     @Test
+    void expandedDroneInventoryKeepsAllSlotsClearOfTheSwapButton() {
+        assertEquals(66, DroneStationLayout.CARGO.machineSlots);
+        var bank = DroneStationLayout.ENERGY;
+        assertEquals(30, bank.zoneSize);
+        assertEquals(60, bank.chip);
+        assertEquals(61, bank.bays);
+        assertEquals(67, bank.fuel);
+        assertEquals(68, bank.upgrades);
+        assertEquals(72, bank.machineSlots);
+        for (int i = 0; i < bank.chip; i++) {
+            assertTrue(bank.cargoX(i) + 16 <= bank.swapX || bank.cargoX(i) >= bank.swapX + 16);
+            assertTrue(bank.cargoY(i) >= 87 && bank.cargoY(i) + 16 < 141);
+            for (int j = 0; j < i; j++) {
+                assertTrue(Math.abs(bank.cargoX(i) - bank.cargoX(j)) >= 18
+                        || Math.abs(bank.cargoY(i) - bank.cargoY(j)) >= 18);
+            }
+        }
+    }
+
+    @Test
+    void energyRoutesRejectMixedTerminalsBeforeReservingABay() {
+        var registry = home.stationRegistry();
+        var receiver = new BlockPos3i(10, 64, 0);
+        registry.register(receiver, StationType.ENERGY_STATION, "", null);
+        var ordinary = request(receiver, UpgradeSummary.EMPTY, RfChipTier.TIER_1, 3200, 0,
+                VehicleKind.STANDARD_DRONE, false);
+        assertEquals(DispatchFailure.TARGET_NOT_FOUND, home.dispatchDrone(ordinary).failure());
+        assertEquals(6, registry.freeBays(receiver));
+        registry.register(PAD, StationType.ENERGY_STATION, "", null);
+        var rift = request(FAR, RIFT, RfChipTier.TIER_1, 56000, 0, VehicleKind.STANDARD_DRONE, false);
+        assertEquals(DispatchFailure.TARGET_NOT_FOUND, home.dispatchDrone(rift, null, false, away).failure());
+        assertEquals(6, away.stationRegistry().freeBays(FAR));
+        assertEquals(receiver, registry.listReachableDroneTargets(PAD, RfChipTier.TIER_1).get(0).pos());
+        assertTrue(home.dispatchDrone(ordinary).isSuccess());
+        assertEquals(5, registry.freeBays(receiver));
+    }
+
+    @Test
+    void batteryRiftKeepsReservationsAndPaysOnceAcrossRestart() {
+        home.stationRegistry().register(PAD, StationType.ENERGY_STATION, "", null);
+        away.stationRegistry().register(FAR, StationType.ENERGY_STATION, "", null);
+        verifyRiftRoundTrip();
+    }
+
+    @Test
     void riftSkipsDistanceAndSurvivesUnloadAndRestartInBothDirections() {
+        verifyRiftRoundTrip();
+    }
+
+    private void verifyRiftRoundTrip() {
         var res = home.dispatchDrone(request(FAR, RIFT, RfChipTier.TIER_1, 56_000, 0,
                 VehicleKind.STANDARD_DRONE, true), null, false, away);
         assertTrue(res.isSuccess());

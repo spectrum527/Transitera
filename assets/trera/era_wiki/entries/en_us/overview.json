@@ -39,6 +39,11 @@
               "target": "trera:cargo_station#overview"
             },
             {
+              "item": "trera:energy_station",
+              "label": "Energy Transport Station",
+              "target": "trera:energy_station#overview"
+            },
+            {
               "item": "trera:comm_base_station",
               "label": "Communication Base Station",
               "target": "trera:comm_base_station#overview"
@@ -142,7 +147,7 @@
             [
               "I/O Upgrade (mhera:transformer_upgrade)",
               "4 upgrade slots",
-              "Each I/O Upgrade multiplies the input rate by four. Four upgrades allow up to 32,768 FE/t."
+              "Each upgrade quadruples throughput. Four upgrades allow 32,768 FE/t input at Smart Ports and Cargo Stations, or 131,072 FE/t each way at Energy Transport Stations."
             ],
             [
               "Energy Storage Upgrade (mhera:energy_storage_upgrade)",

@@ -237,7 +237,7 @@ public final class StationRegistry {
         Objects.requireNonNull(stationPos, "stationPos");
         Objects.requireNonNull(transitId, "transitId");
         MutableStation state = stations.get(stationPos);
-        if (state == null || state.type != StationType.CARGO_STATION) {
+        if (state == null || !state.type.isDroneStation()) {
             return OptionalInt.empty();
         }
         Integer existing = state.reservedBays.get(transitId);
@@ -264,7 +264,7 @@ public final class StationRegistry {
     public synchronized boolean tryReserveBay(BlockPos3i stationPos) {
         Objects.requireNonNull(stationPos, "stationPos");
         MutableStation state = stations.get(stationPos);
-        if (state == null || state.type != StationType.CARGO_STATION || state.freeBays() <= 0) {
+        if (state == null || !state.type.isDroneStation() || state.freeBays() <= 0) {
             return false;
         }
         state.anonymousReservations++;
@@ -384,7 +384,7 @@ public final class StationRegistry {
 
     private void restoreReservationInternal(BlockPos3i stationPos, UUID transitId, int bayIndex) {
         MutableStation state = stations.get(stationPos);
-        if (state == null || state.type != StationType.CARGO_STATION) {
+        if (state == null || !state.type.isDroneStation()) {
             return;
         }
         if (bayIndex >= 0 && bayIndex < state.maxDroneBays) {
@@ -416,6 +416,11 @@ public final class StationRegistry {
         return result;
     }
 
+    private StationType droneStationType(BlockPos3i origin) {
+        var state = stations.get(origin);
+        return state != null && state.type.isDroneStation() ? state.type : StationType.CARGO_STATION;
+    }
+
     /**
      * Lists all Cargo Stations reachable from {@code originPos} with the installed {@code chip},
      * sorted by Manhattan distance ascending.
@@ -429,7 +434,7 @@ public final class StationRegistry {
         if (chip == null || !chip.isInstalled()) {
             return List.of();
         }
-        List<StationEntry> targets = listCompatibleTargets(originPos, StationType.CARGO_STATION);
+        List<StationEntry> targets = listCompatibleTargets(originPos, droneStationType(originPos));
         List<StationEntry> reachable = new ArrayList<>(targets.size());
         for (StationEntry entry : targets) {
             if (chip.canReach(originPos.manhattanDistance(entry.pos()))) {
@@ -452,7 +457,7 @@ public final class StationRegistry {
         if (chip == null) {
             return List.of();
         }
-        List<StationEntry> targets = listCompatibleTargets(originPos, StationType.CARGO_STATION);
+        List<StationEntry> targets = listCompatibleTargets(originPos, droneStationType(originPos));
         List<StationEntry> reachable = new ArrayList<>(targets.size());
         for (StationEntry entry : targets) {
             if (chip.canReach(originPos.manhattanDistance(entry.pos()))) {

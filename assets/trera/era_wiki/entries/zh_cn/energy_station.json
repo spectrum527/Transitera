@@ -1,0 +1,66 @@
+{
+  "id": "energy_station",
+  "category": "stations",
+  "order": 25,
+  "title": "能源运输基站",
+  "summary": "无人机在两座能源运输基站之间运送电池。左侧 30 格充电，右侧 30 格放电，基站可向附近的设备供电。",
+  "icon": "trera:energy_station",
+  "tags": [
+    "trera",
+    "energy_station",
+    "drone",
+    "battery",
+    "FE",
+    "能源运输基站",
+    "电池",
+    "充电",
+    "放电"
+  ],
+  "item_bindings": [
+    "trera:energy_station"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "用无人机运送电力",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "在发电端和用电端各放一座 §<item;trera:energy_station>，并为无人机留出起降空间。点击界面旁的齿轮，在六面权限的能量页把接发电机的一面设为输入，把接用电设备的一面设为输出。默认各面均可输入和输出，也可以单独关闭某一面。"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "发货站需要一枚 §<link;trera:rf_chip_1#overview;射频芯片> 和至少一架无人机。选择另一座能源运输基站作为目标。两站之间的航程、停机位预留和运费规则与 §<link;trera:cargo_station#overview;货运基站> 相同。",
+            "左侧每格放一块可充电电池或储能水晶。红石信号只发运满电电池，未充满的留在原位。没有满电电池时不发车，也不扣费。手动发车可以运送任意电量的电池。",
+            "无人机把电池卸到右侧。电池向基站放电，供当地电网使用。开启自动返航后，目标站支付返程费用。电量不足时无人机等待，送达的电池可为返航供电。",
+            "要回运空电池，先将两区互换，再选好返程目标并手动发车。也可以用 §<link;mhera:ejector_upgrade#overview;弹出升级> 把放空的电池送入相邻容器。"
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:energy_station",
+          "title": "能源运输基站合成配方"
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "title": "电量与升级",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "基站储存 131,072 FE，输入和输出上限各为 512 FE/t。放电区与外部供电共用输入额度，充电区与外部用电设备共用输出额度。每片 §<link;mhera:transformer_upgrade#overview;I/O升级> 将两项上限提高到原来的 4 倍。安装 4 片后，双向各可达 131,072 FE/t，与 §<link;mhera:uhv_cable#overview;超高压导线> 的额定速率相同。每块电池仍受自身充放电速率限制。每片 §<link;mhera:energy_storage_upgrade#overview;储能升级> 增加 40,000 FE 容量。"
+        },
+        {
+          "type": "paragraph",
+          "text": "两区都可放入 §<link;mhera:re_battery#overview;充电电池>、§<link;mhera:energy_crystal#overview;能量水晶>、§<link;mhera:lapotron_crystal#overview;兰波顿水晶> 等储电物品。§<link;mhera:single_use_battery#overview;一次性电池> 放入独立的备用槽，只用于支付运费。"
+        },
+        {
+          "type": "paragraph",
+          "text": "站顶有 6 个停机位，支持 §<link;trera:transport_drone#overview;运输无人机> 和 §<link;trera:heavy_transport_drone#overview;重型运输无人机>。四个升级槽兼容 §<link;trera:signal_amplifier_upgrade#overview;通讯强度倍增升级>、§<link;trera:dimension_rift_upgrade#overview;维度撕裂升级>、§<link;trera:chunk_loading_upgrade#overview;区块加载升级> 和 §<link;mhera:redstone_inverter_upgrade#overview;红石信号反转升级>。"
+        }
+      ]
+    }
+  ]
+}

@@ -137,6 +137,22 @@ When a Smart Port or Cargo Station is opened remotely (`menu.isRemoteMode() == t
 
 ---
 
+### Energy Transport Station (`trera:energy_station`)
+
+The 392 × 234 panel reuses the flight deck, status strip and player inventory. The gear opens Machinera side access on local menus only. The two bank counters show completed batteries divided by installed batteries.
+
+| Slots | Contents | Position |
+|---|---|---|
+| 0–29 | Charge and dispatch | 10 × 3 from (8, 87) |
+| 30–59 | Receive and discharge | 10 × 3 from (206, 87) |
+| 60 | RF chip | (8, 57) |
+| 61–66 | Drones | 6 × 1 from (74, 57) |
+| 67 | Flight fuel | (324, 154) |
+| 68–71 | Upgrades | 2 × 2 from (306, 180) |
+| 72–107 | Player inventory and hotbar | (99, 153) and (99, 211) |
+
+The swap button starts at (188, 104). Remote menus lock slots 0–71.
+
 ## 5. Electric Smart Cargo Boat Menu (`trera:electric_cargo_boat`)
 
 The Electric Smart Cargo Boat has a **54-slot** cargo hold (`6 rows × 9 cols`), matching vanilla Minecraft's standard `ChestMenu.sixRows` (`minecraft:textures/gui/container/generic_54.png`, `176×222`). No custom GUI PNG is required for the boat hold.

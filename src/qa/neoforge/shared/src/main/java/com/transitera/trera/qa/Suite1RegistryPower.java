@@ -29,8 +29,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
- * Suite 1: Mod JAR verification, Registries (3 blocks, 3 BEs, 2 entities, 13 items, 3 menus),
- * all 13 crafting recipes (RecipeManager + live CraftingMenu assembly), Machinera Generator + #mhera:cable_connectable
+ * Suite 1: Mod JAR verification, Registries (4 blocks, 4 BEs, 2 entities, 14 items, 4 menus),
+ * all 14 crafting recipes (RecipeManager + live CraftingMenu assembly), Machinera Generator + #mhera:cable_connectable
  * visual connection (both placement orders!), real Machinera EnergyNetwork FE flow, and Energy Storage /
  * Transformer upgrades.
  */
@@ -46,6 +46,9 @@ public final class Suite1RegistryPower {
             new RecipeSpec("trera:cargo_station", new String[]{"AFA", "PMP", "HCH"}, Map.of(
                     'A', "mhera:advanced_circuit", 'F', "mhera:frequency_transmitter", 'P', "mhera:steel_plate",
                     'M', "mhera:advanced_machine", 'H', "minecraft:hopper", 'C', "mhera:energy_crystal")),
+            new RecipeSpec("trera:energy_station", new String[]{"ACA", "BSB", "ACA"}, Map.of(
+                    'A', "mhera:steel_plate", 'C', "mhera:advanced_circuit",
+                    'B', "mhera:energy_crystal", 'S', "trera:cargo_station")),
             new RecipeSpec("trera:electric_cargo_boat", new String[]{"XCX", "PBP", "PEP"}, Map.of(
                     'X', "minecraft:chest", 'C', "mhera:circuit", 'P', "mhera:iron_plate",
                     'B', "mhera:electric_boat", 'E', "mhera:electric_motor")),
@@ -90,6 +93,7 @@ public final class Suite1RegistryPower {
     private static final BlockPos CARGO_STATION = new BlockPos(12, 64, 11);
 
     private int startTick = -1;
+    private long previousCharge;
     private boolean done = false;
 
     public void setup(ServerLevel level, QaChecks checks) throws Exception {
@@ -109,8 +113,8 @@ public final class Suite1RegistryPower {
         checks.check("s1.jar.mhera_loaded_from_mods",
                 Files.isSameFile(mheraJar, Path.of("mods", expectedMhera)), mheraJar.getFileName().toString());
 
-        // 2. Verify all registries: 3 blocks, 3 BEs, 2 entities, 13 items, 3 menus
-        for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:comm_base_station")) {
+        // 2. Verify all registries: 4 blocks, 4 BEs, 2 entities, 14 items, 4 menus
+        for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:energy_station", "trera:comm_base_station")) {
             checks.check("s1.reg.block." + id, QaChecks.hasBlock(id));
             checks.check("s1.reg.be." + id, QaChecks.hasBlockEntity(id));
         }
@@ -118,17 +122,17 @@ public final class Suite1RegistryPower {
             checks.check("s1.reg.entity." + id, QaChecks.hasEntity(id));
         }
         for (String id : List.of(
-                "trera:smart_port", "trera:cargo_station", "trera:comm_base_station", "trera:operation_terminal",
+                "trera:smart_port", "trera:cargo_station", "trera:energy_station", "trera:comm_base_station", "trera:operation_terminal",
                 "trera:electric_cargo_boat", "trera:transport_drone", "trera:heavy_transport_drone",
                 "trera:rf_chip_1", "trera:rf_chip_2", "trera:rf_chip_3", "trera:chunk_loading_upgrade",
                 "trera:dimension_rift_upgrade", "trera:signal_amplifier_upgrade")) {
             checks.check("s1.reg.item." + id, QaChecks.hasItem(id));
         }
-        for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:electric_cargo_boat")) {
+        for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:energy_station", "trera:electric_cargo_boat")) {
             checks.check("s1.reg.menu." + id, QaChecks.hasMenu(id));
         }
 
-        // 3. Verify all 13 crafting recipes exist in live RecipeManager AND assemble via live CraftingMenu
+        // 3. Verify all 14 crafting recipes exist in live RecipeManager AND assemble via live CraftingMenu
         Set<String> liveRecipes = QaPlatform.allRecipeIds(server);
         FakePlayer crafter = FakePlayerFactory.getMinecraft(level);
         for (RecipeSpec spec : EXPECTED_RECIPES) {
@@ -153,7 +157,7 @@ public final class Suite1RegistryPower {
         }
 
         // 3b. Verify common relocation_not_supported tag, Transitera grouping tags, recipe common tags, and SmartPort rotation/mirror
-        for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:comm_base_station")) {
+        for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:energy_station", "trera:comm_base_station")) {
             BlockState defaultState = QaChecks.block(id).defaultBlockState();
             checks.check("s1.tag.relocation_not_supported." + id,
                     defaultState.is(TreraNative.TAG_C_RELOCATION_NOT_SUPPORTED));
@@ -164,7 +168,7 @@ public final class Suite1RegistryPower {
             checks.check("s1.tag.power_blocks.item." + id,
                     new ItemStack(QaChecks.item(id)).is(TreraNative.itemTag("trera", "power_blocks")));
         }
-        for (String id : List.of("trera:smart_port", "trera:cargo_station")) {
+        for (String id : List.of("trera:smart_port", "trera:cargo_station", "trera:energy_station")) {
             checks.check("s1.tag.stations.block." + id,
                     QaChecks.block(id).defaultBlockState().is(TreraNative.blockTag("trera", "stations")));
             checks.check("s1.tag.stations.item." + id,
@@ -248,6 +252,7 @@ public final class Suite1RegistryPower {
                         && cableStationState.getValue(BlockStateProperties.EAST),
                 "state=" + cableStationState);
 
+        EnergyStationChecks.wire(level, crafter);
         // Prime both Machinera Generators with coal
         IndustrialMachine genPortBe = (IndustrialMachine) level.getBlockEntity(GEN_PORT);
         IndustrialMachine genStationBe = (IndustrialMachine) level.getBlockEntity(GEN_STATION);
@@ -280,11 +285,13 @@ public final class Suite1RegistryPower {
             startTick = tick;
         }
         if (tick - startTick < 35) {
+            previousCharge = EnergyStationChecks.cableCharge(level);
             return false;
         }
 
         SmartPortBlockEntity portBe = (SmartPortBlockEntity) level.getBlockEntity(SMART_PORT);
         CargoStationBlockEntity stationBe = (CargoStationBlockEntity) level.getBlockEntity(CARGO_STATION);
+        EnergyStationChecks.verifyCable(level, checks, previousCharge);
         checks.check("s1.power.real_eu_flows_to_smart_port",
                 portBe != null && portBe.getStoredFe() > 200L,
                 "smartPortEu=" + (portBe != null ? portBe.getStoredFe() : -1));

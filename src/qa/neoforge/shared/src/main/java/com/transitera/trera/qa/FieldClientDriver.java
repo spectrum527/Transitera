@@ -46,6 +46,8 @@ public final class FieldClientDriver {
             "trera:block/smart_port_side",
             "trera:block/smart_port_top",
             "trera:block/cargo_station_bottom",
+            "trera:block/energy_station_side",
+            "trera:block/energy_station_side_active",
             "trera:block/cargo_station_side",
             "trera:block/cargo_station_side_active",
             "trera:block/cargo_station_top",
@@ -66,6 +68,7 @@ public final class FieldClientDriver {
 
     private static final List<String> REQUIRED_RESOURCES = List.of(
             "trera:textures/gui/smart_port.png",
+            "trera:textures/gui/energy_station.png",
             "trera:textures/gui/cargo_station.png",
             "trera:textures/entity/boat/electric_cargo_boat.png",
             "trera:textures/entity/drone/transport_drone.png",
