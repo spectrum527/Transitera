@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 25,
   "title": "Energy Transport Station",
-  "summary": "Drones carry batteries between two Energy Transport Stations. Each station has 30 charging slots and 30 discharging slots and can supply nearby machines.",
+  "summary": "Drones carry batteries between two Energy Transport Stations. Each station has 30 charging slots on the left and 30 discharging slots on the right, and it can supply nearby machines.",
   "icon": "trera:energy_station",
   "tags": [
     "trera",
@@ -25,15 +25,15 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Place an §<item;trera:energy_station> at the power source and another at the destination. Keep both roofs clear. Open the gear button and select the energy tab. Set the generator connection to input and the connection to the local machines to output. All faces start in bidirectional mode and can be disabled individually."
+          "text": "Place an §<item;trera:energy_station> at the power source and another at the destination, leaving clear space above both roofs for drones. Click the gear button beside the interface to open Side access, switch to the FE tab, then set the face connected to generators to Input and the face connected to nearby machines to Output. By default, all faces are set to Both (allowing input and output) and can be switched to Off individually."
         },
         {
           "type": "bullets",
           "items": [
-            "Install an §<link;trera:rf_chip_1#overview;RF Chip> and at least one drone at the sending station. Select another Energy Transport Station. Range, landing reservations and flight costs follow the §<link;trera:cargo_station#overview;Cargo Station> rules.",
-            "Each slot on the left holds one rechargeable battery or crystal. Redstone sends only full batteries. If none are full, the drone stays docked and no fare is charged. Manual dispatch accepts any charge level.",
-            "Drones unload into the right bank. Its batteries feed the station and the local grid. With auto-return enabled, the destination pays for the return flight. A waiting drone can use power from the batteries it delivered.",
-            "To send spent batteries back, swap the banks, select the return destination and launch manually. An §<link;mhera:ejector_upgrade#overview;Ejector Upgrade> can also move empty batteries to an adjacent inventory."
+            "Install an §<link;trera:rf_chip_1#overview;RF Chip> and at least one drone in the sending station, then select another Energy Transport Station as the target. Range, landing bay reservations, and flight costs follow the same rules as a §<link;trera:cargo_station#overview;Cargo Station>.",
+            "Each slot in the left charging bank holds one rechargeable battery or energy crystal. Redstone dispatch loads only full batteries and leaves partially charged ones in place; if none are full, the drone stays docked and no flight cost is charged. Manual dispatch sends batteries at any charge level.",
+            "Arriving drones unload batteries into the right discharging bank, where they discharge into the station to supply the local grid. With auto-return enabled, the destination station pays for the return flight; if it lacks enough power, the drone waits docked, and the batteries it delivered can power the return trip.",
+            "To send empty batteries back, swap the two banks, select the return destination, and launch manually. You can also install an §<link;mhera:ejector_upgrade#overview;Ejector Upgrade> to move empty batteries into an adjacent inventory."
           ]
         },
         {
@@ -49,15 +49,15 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "The station holds 131,072 FE. Cable input and discharging batteries share a 512 FE/t input limit. Cable output and charging batteries share a separate 512 FE/t output limit. Each §<link;mhera:transformer_upgrade#overview;I/O Upgrade> quadruples both limits. Four upgrades reach 131,072 FE/t each way, matching the §<link;mhera:uhv_cable#overview;Ultra High Voltage Cable>. Each battery still has its own transfer limit. Each §<link;mhera:energy_storage_upgrade#overview;Energy Storage Upgrade> adds 40,000 FE."
+          "text": "The station has a base buffer of 131,072 FE, with separate input and output limits of 512 FE/t each. External cable input shares the input limit with discharging batteries, while cable output shares the output limit with charging batteries. Each §<link;mhera:transformer_upgrade#overview;I/O Upgrade> quadruples both limits, so four upgrades reach 131,072 FE/t each way and match the rating of an §<link;mhera:uhv_cable#overview;Ultra High Voltage Cable>, though each battery still keeps its own transfer limit. Installing §<link;mhera:energy_storage_upgrade#overview;Energy Storage Upgrades> adds 40,000 FE of buffer capacity per upgrade."
         },
         {
           "type": "paragraph",
-          "text": "Both banks accept items such as the §<link;mhera:re_battery#overview;RE-Battery>, §<link;mhera:energy_crystal#overview;Energy Crystal> and §<link;mhera:lapotron_crystal#overview;Lapotron Crystal>. The separate slot for §<link;mhera:single_use_battery#overview;Single-Use Batteries> pays for flights only."
+          "text": "Both banks accept rechargeable items such as the §<link;mhera:re_battery#overview;RE-Battery>, §<link;mhera:energy_crystal#overview;Energy Crystal>, and §<link;mhera:lapotron_crystal#overview;Lapotron Crystal>. §<link;mhera:single_use_battery#overview;Single-Use Batteries> go in a separate reserve slot and pay for flights only."
         },
         {
           "type": "paragraph",
-          "text": "The six landing bays accept §<link;trera:transport_drone#overview;Transport Drones> and §<link;trera:heavy_transport_drone#overview;Heavy Transport Drones>. The four upgrade slots support the §<link;trera:signal_amplifier_upgrade#overview;Signal Amplifier Upgrade>, §<link;trera:dimension_rift_upgrade#overview;Dimension Rift Upgrade>, §<link;trera:chunk_loading_upgrade#overview;Chunk Loading Upgrade> and §<link;mhera:redstone_inverter_upgrade#overview;Redstone Signal Inverter Upgrade>."
+          "text": "The six roof landing bays accept §<link;trera:transport_drone#overview;Transport Drones> and §<link;trera:heavy_transport_drone#overview;Heavy Transport Drones>. Alongside the power and ejector upgrades mentioned above, the four upgrade slots accept the §<link;trera:signal_amplifier_upgrade#overview;Signal Amplifier Upgrade> and §<link;trera:dimension_rift_upgrade#overview;Dimension Rift Upgrade>, as well as the §<link;trera:chunk_loading_upgrade#overview;Chunk Loading Upgrade> and §<link;mhera:redstone_inverter_upgrade#overview;Redstone Signal Inverter Upgrade>."
         }
       ]
     }

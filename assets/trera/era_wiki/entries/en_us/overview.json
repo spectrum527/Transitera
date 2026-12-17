@@ -3,7 +3,7 @@
   "category": "overview",
   "order": 10,
   "title": "Logistics system overview",
-  "summary": "Outbound and Storage zone isolation, FE and Single-Use Battery payment priority, machine upgrades, and background transit across unloaded chunks.",
+  "summary": "Outbound and Storage zone separation, FE and Single-Use Battery payment priority, machine upgrades, and background transit across unloaded chunks.",
   "icon": "trera:smart_port",
   "tags": [
     "trera",
@@ -22,7 +22,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Transitera builds a bulk cargo network on Machinera's FE power grid, split into maritime shipping and aerial drone transport. A §<link;trera:smart_port#overview;Smart Port> paired with an §<link;trera:electric_cargo_boat#overview;Electric Smart Cargo Boat> moves large loads across connected water at a flat energy cost regardless of distance. A §<link;trera:cargo_station#overview;Cargo Station> paired with a §<link;trera:transport_drone#overview;Transport Drone> or §<link;trera:heavy_transport_drone#overview;Heavy Transport Drone> flies straight over terrain obstacles within RF Chip range. Placing a §<link;trera:comm_base_station#overview;Communication Base Station> next to a station and binding an §<link;trera:operation_terminal#overview;Operation Terminal> lets you check station status and trigger launches from anywhere in the same dimension."
+          "text": "Transitera builds a bulk cargo network on Machinera's FE power grid, split into maritime shipping and aerial drone transport. A §<link;trera:smart_port#overview;Smart Port> paired with an §<link;trera:electric_cargo_boat#overview;Electric Smart Cargo Boat> moves large loads across connected water at a flat energy cost regardless of distance. From a §<link;trera:cargo_station#overview;Cargo Station>, a §<link;trera:transport_drone#overview;Transport Drone> or §<link;trera:heavy_transport_drone#overview;Heavy Transport Drone> flies straight over terrain obstacles within RF Chip range. Placing a §<link;trera:comm_base_station#overview;Communication Base Station> next to a station and binding an §<link;trera:operation_terminal#overview;Operation Terminal> lets you check station status and trigger launches from anywhere in the same dimension."
         },
         {
           "type": "item_showcase",
@@ -121,7 +121,7 @@
         {
           "type": "bullets",
           "items": [
-            "Clicking the center Swap button of the station GUI exchanges all 27 Outbound slots with all 27 Storage slots in place for relay routing or return shipments.",
+            "Clicking the center Swap button in the station GUI exchanges all 27 Outbound slots with all 27 Storage slots in place for relay routing or return shipments.",
             "With a Machinera §<link;mhera:pulling_upgrade#overview;Pulling Upgrade> or §<link;mhera:advanced_pulling_upgrade#overview;Advanced Pulling Upgrade> installed, a departing vehicle that still has free hold space after draining Outbound pulls matching items from configured adjacent inventories; without a Pulling Upgrade, launch only loads from Outbound.",
             "When both Ejector and Pulling Upgrades are installed, the station excludes active ejector faces from pulling so items do not cycle back and forth with the same adjacent chest."
           ]
@@ -147,7 +147,7 @@
             [
               "I/O Upgrade (mhera:transformer_upgrade)",
               "4 upgrade slots",
-              "Each upgrade quadruples throughput. Four upgrades allow 32,768 FE/t input at Smart Ports and Cargo Stations, or 131,072 FE/t each way at Energy Transport Stations."
+              "Each upgrade quadruples the power transfer limit (up to 4 upgrades); Smart Ports and Cargo Stations reach 32,768 FE/t input, and Energy Transport Stations reach 131,072 FE/t each way"
             ],
             [
               "Energy Storage Upgrade (mhera:energy_storage_upgrade)",
@@ -157,7 +157,7 @@
             [
               "Overclocker Upgrade (mhera:overclocker_upgrade)",
               "4 upgrade slots",
-              "+8 items/tick adjacent I/O budget (base 4, max 64) and +8% vehicle cruise speed per upgrade (max +40%)"
+              "+8 items/tick adjacent container transfer rate (base 4, max 64) and +8% vehicle cruise speed per upgrade (max +40%)"
             ],
             [
               "Ejector / Pulling Upgrades (standard & advanced)",
@@ -165,7 +165,7 @@
               "Push Storage items out or pull external items into Outbound with directional and item filters"
             ],
             [
-              "Redstone Inverter Upgrade (mhera:redstone_inverter_upgrade)",
+              "Redstone Signal Inverter Upgrade (mhera:redstone_inverter_upgrade)",
               "4 upgrade slots",
               "Inverts the redstone dispatch trigger state"
             ],
@@ -176,13 +176,13 @@
             ],
             [
               "§<link;trera:dimension_rift_upgrade#overview;Dimension Rift Upgrade>",
-              "Cargo Station",
-              "Drones cross to a Cargo Station in another dimension 3 seconds after launch, regardless of distance."
+              "Cargo Station and Energy Transport Station",
+              "Drones cross to a matching station in another dimension 3 seconds after launch, regardless of distance"
             ],
             [
               "§<link;trera:signal_amplifier_upgrade#overview;Signal Amplifier Upgrade>",
-              "Cargo Station",
-              "Each upgrade doubles local RF Chip range and adds 25% of the base dispatch cost. Install up to four."
+              "Cargo Station and Energy Transport Station",
+              "Each upgrade doubles local RF Chip range and adds 25% of the base dispatch cost (up to 4 upgrades)"
             ]
           ]
         },
@@ -190,7 +190,7 @@
           "type": "callout",
           "style": "info",
           "title": "Background transit across unloaded chunks",
-          "text": "Once a cargo boat or drone leaves loaded chunks, the game continues advancing its trip in the background based on route distance and cruise speed, preserving progress across world restarts without needing chunk loaders along the route. Install a Chunk Loading Upgrade at the origin and destination stations if you want unattended redstone launches, automatic unloading into pipes, and continuous Communication Base Station uptime."
+          "text": "Once a cargo boat or drone leaves loaded chunks, the game continues advancing its trip in the background based on route distance and cruise speed and preserves progress across world restarts without needing chunk loaders along the route. Install a Chunk Loading Upgrade at the origin and destination stations if you want unattended redstone launches, automatic unloading into pipes, and continuous Communication Base Station uptime."
         }
       ]
     }

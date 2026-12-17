@@ -3,7 +3,7 @@
   "category": "stations",
   "order": 25,
   "title": "能源运输基站",
-  "summary": "无人机在两座能源运输基站之间运送电池。左侧 30 格充电，右侧 30 格放电，基站可向附近的设备供电。",
+  "summary": "无人机在两座能源运输基站之间运送电池。每座基站左侧有 30 格充电区、右侧有 30 格放电区，可向附近设备供电。",
   "icon": "trera:energy_station",
   "tags": [
     "trera",
@@ -26,15 +26,15 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "在发电端和用电端各放一座 §<item;trera:energy_station>，并为无人机留出起降空间。点击界面旁的齿轮，在六面权限的能量页把接发电机的一面设为输入，把接用电设备的一面设为输出。默认各面均可输入和输出，也可以单独关闭某一面。"
+          "text": "在发电端和用电端各放一座 §<item;trera:energy_station>，并在两座基站上方留出无人机起降空间。点击界面旁的齿轮打开六面权限，切换到 FE 页，把接发电机的一面设为“仅入”，把接附近用电设备的一面设为“仅出”。默认各面均为“双向”（同时允许输入和输出），也可以单独将某一面设为“禁用”。"
         },
         {
           "type": "bullets",
           "items": [
-            "发货站需要一枚 §<link;trera:rf_chip_1#overview;射频芯片> 和至少一架无人机。选择另一座能源运输基站作为目标。两站之间的航程、停机位预留和运费规则与 §<link;trera:cargo_station#overview;货运基站> 相同。",
-            "左侧每格放一块可充电电池或储能水晶。红石信号只发运满电电池，未充满的留在原位。没有满电电池时不发车，也不扣费。手动发车可以运送任意电量的电池。",
-            "无人机把电池卸到右侧。电池向基站放电，供当地电网使用。开启自动返航后，目标站支付返程费用。电量不足时无人机等待，送达的电池可为返航供电。",
-            "要回运空电池，先将两区互换，再选好返程目标并手动发车。也可以用 §<link;mhera:ejector_upgrade#overview;弹出升级> 把放空的电池送入相邻容器。"
+            "发货站需要装入一枚 §<link;trera:rf_chip_1#overview;射频芯片> 和至少一架无人机，并选定另一座能源运输基站作为目标。两站之间的航程、停机位预留和运费规则均与 §<link;trera:cargo_station#overview;货运基站> 相同。",
+            "左侧充电区每格可放一块可充电电池或储能水晶。用红石信号发车时只装运已充满的电池，未充满的会留在原位；如果没有满电电池，无人机不会起飞，也不会扣费。手动发车则可以运送任意电量的电池。",
+            "无人机抵达后会把电池卸入右侧放电区，由这些电池向基站放电并供应当地电网。开启自动返航后，返程费用由目标站支付；电量不足时无人机会停靠等待，送达的电池可以为返航供电。",
+            "要把放空的电池运回时，先互换左右两区，选好返程目标后再手动发车。也可以安装 §<link;mhera:ejector_upgrade#overview;弹出升级>，把放空的电池送入相邻容器。"
           ]
         },
         {
@@ -50,15 +50,15 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "基站储存 131,072 FE，输入和输出上限各为 512 FE/t。放电区与外部供电共用输入额度，充电区与外部用电设备共用输出额度。每片 §<link;mhera:transformer_upgrade#overview;I/O升级> 将两项上限提高到原来的 4 倍。安装 4 片后，双向各可达 131,072 FE/t，与 §<link;mhera:uhv_cable#overview;超高压导线> 的额定速率相同。每块电池仍受自身充放电速率限制。每片 §<link;mhera:energy_storage_upgrade#overview;储能升级> 增加 40,000 FE 容量。"
+          "text": "基站基础储能为 131,072 FE，输入和输出上限各为 512 FE/t。外部导线输入与放电区电池共用输入上限，外部导线输出与充电区电池共用另一项输出上限。每片 §<link;mhera:transformer_upgrade#overview;I/O升级> 都会将两项上限提高到原来的 4 倍，安装 4 片后双向各可达 131,072 FE/t，与 §<link;mhera:uhv_cable#overview;超高压导线> 的额定速率相同，但每块电池仍受自身充放电速率限制。安装 §<link;mhera:energy_storage_upgrade#overview;储能升级> 时，每片可增加 40,000 FE 储能容量。"
         },
         {
           "type": "paragraph",
-          "text": "两区都可放入 §<link;mhera:re_battery#overview;充电电池>、§<link;mhera:energy_crystal#overview;能量水晶>、§<link;mhera:lapotron_crystal#overview;兰波顿水晶> 等储电物品。§<link;mhera:single_use_battery#overview;一次性电池> 放入独立的备用槽，只用于支付运费。"
+          "text": "左右两区都可放入 §<link;mhera:re_battery#overview;充电电池>、§<link;mhera:energy_crystal#overview;能量水晶> 和 §<link;mhera:lapotron_crystal#overview;兰波顿水晶> 等储电物品。§<link;mhera:single_use_battery#overview;一次性电池> 则放入独立的备用槽，只用于支付运费。"
         },
         {
           "type": "paragraph",
-          "text": "站顶有 6 个停机位，支持 §<link;trera:transport_drone#overview;运输无人机> 和 §<link;trera:heavy_transport_drone#overview;重型运输无人机>。四个升级槽兼容 §<link;trera:signal_amplifier_upgrade#overview;通讯强度倍增升级>、§<link;trera:dimension_rift_upgrade#overview;维度撕裂升级>、§<link;trera:chunk_loading_upgrade#overview;区块加载升级> 和 §<link;mhera:redstone_inverter_upgrade#overview;红石信号反转升级>。"
+          "text": "站顶有 6 个停机位，支持 §<link;trera:transport_drone#overview;运输无人机> 和 §<link;trera:heavy_transport_drone#overview;重型运输无人机>。四个升级槽除上述电力与弹出升级外，也兼容 §<link;trera:signal_amplifier_upgrade#overview;通讯强度倍增升级> 和 §<link;trera:dimension_rift_upgrade#overview;维度撕裂升级>，并支持 §<link;trera:chunk_loading_upgrade#overview;区块加载升级> 与 §<link;mhera:redstone_inverter_upgrade#overview;红石信号反转升级>。"
         }
       ]
     }

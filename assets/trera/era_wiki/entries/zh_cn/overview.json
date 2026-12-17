@@ -3,7 +3,7 @@
   "category": "overview",
   "order": 10,
   "title": "物流系统总览",
-  "summary": "智能港口与货运基站的待发货区和存储区设计、FE 与一次性电池扣费顺序，以及载具在未加载区块中的后台运行机制。",
+  "summary": "智能港口与货运基站的待发货区和存储区设计、FE 与一次性电池扣费顺序，以及机器升级效果和载具在未加载区块中的后台运行机制。",
   "icon": "trera:smart_port",
   "tags": [
     "trera",
@@ -25,7 +25,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "物流纪元借助机电纪元的电网搭建大宗物资运输网络，分为水路航运与无人机空运两条路线。§<link;trera:smart_port#overview;智能港口> 搭配 §<link;trera:electric_cargo_boat#overview;电动智能运输船> 在连通水域间运送大宗货物，无论航程远近均按固定能耗计费；§<link;trera:cargo_station#overview;货运基站> 搭配 §<link;trera:transport_drone#overview;运输无人机> 或 §<link;trera:heavy_transport_drone#overview;重型运输无人机>，可在射频芯片覆盖范围内越过地形障碍直达目标站点。在站点旁贴放 §<link;trera:comm_base_station#overview;通讯基站> 并绑定 §<link;trera:operation_terminal#overview;操作终端> 后，就能在同维度任意距离查看站点状态并手动发车。"
+          "text": "物流纪元借助机电纪元的电网搭建大宗物资运输网络，分为水路航运与无人机空运两条路线。§<link;trera:smart_port#overview;智能港口> 搭配 §<link;trera:electric_cargo_boat#overview;电动智能运输船> 在连通水域间运送大宗货物，无论航程远近均按固定能耗计费；在 §<link;trera:cargo_station#overview;货运基站> 部署 §<link;trera:transport_drone#overview;运输无人机> 或 §<link;trera:heavy_transport_drone#overview;重型运输无人机> 后，无人机可在射频芯片覆盖范围内越过地形障碍直达目标站点。在站点旁贴放 §<link;trera:comm_base_station#overview;通讯基站> 并绑定 §<link;trera:operation_terminal#overview;操作终端> 后，就能在同维度任意距离查看站点状态并手动发车。"
         },
         {
           "type": "item_showcase",
@@ -150,7 +150,7 @@
             [
               "I/O升级 (mhera:transformer_upgrade)",
               "4 个机器升级槽",
-              "每片将速率乘 4，最多计入 4 片。智能港口和货运基站最高输入 32,768 FE/t，能源运输基站输入和输出各可达 131,072 FE/t。"
+              "每片将电力传输上限提高到原来的 4 倍，最多计入 4 片；智能港口和货运基站最高输入 32,768 FE/t，能源运输基站输入和输出各可达 131,072 FE/t"
             ],
             [
               "储能升级 (mhera:energy_storage_upgrade)",
@@ -160,7 +160,7 @@
             [
               "超频升级 (mhera:overclocker_upgrade)",
               "4 个机器升级槽",
-              "每片提高相邻容器吞吐 +8 个/tick（基础 4，上限 64）并提升载具巡航速度 +8%（上限 +40%）"
+              "每片将相邻容器传输速率增加 8 个/刻（基础 4，上限 64），并将载具巡航速度提高 8%（上限 +40%）"
             ],
             [
               "弹出 / 抽入升级（含高级版）",
@@ -179,13 +179,13 @@
             ],
             [
               "§<link;trera:dimension_rift_upgrade#overview;维度撕裂升级>",
-              "货运基站",
-              "起飞 3 秒后将无人机传送到其他维度的货运基站，不限距离"
+              "货运基站与能源运输基站",
+              "起飞 3 秒后将无人机传送到其他维度的同类基站，不限距离"
             ],
             [
               "§<link;trera:signal_amplifier_upgrade#overview;通讯强度倍增升级>",
-              "货运基站",
-              "每片使射频芯片的同维度通讯距离翻倍，发运能耗增加基础值的 25%，最多 4 片"
+              "货运基站与能源运输基站",
+              "每片使射频芯片的同维度通讯距离翻倍，发运能耗增加基础值的 25%，最多计入 4 片"
             ]
           ]
         },
