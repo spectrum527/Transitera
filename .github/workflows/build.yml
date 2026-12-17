@@ -18,9 +18,9 @@ permissions:
   contents: read
 
 env:
-  MHERA_WIKIERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/wikiera-common-4.0.0.jar
-  MNERA_WIKIERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/wikiera-common-4.0.0.jar
-  MNERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/mnera-common-4.0.0.jar
+  MHERA_WIKIERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/wikiera-common-4.1.0.jar
+  MNERA_WIKIERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/wikiera-common-4.1.0.jar
+  MNERA_COMMON_JAR: ${{ github.workspace }}/.mhera-deps/mnera-common-4.1.0.jar
 
 jobs:
   build-all-targets:
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: spectrum527/Wikiera
-          ref: f55b8c9c35ee3a52110c8d3082903f56fb37dc84
+          ref: 1476f0b34f5ab3aa2b5740942ea8b9487cba7934
           path: build/dependencies/Wikiera
           persist-credentials: false
 
@@ -72,7 +72,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: spectrum527/Machinera
-          ref: 2f6b5c357f2ef4e7210f440dec52ade23f148a71
+          ref: 031102478655f3d129e9f80f0e6c223105c76c2e
           path: build/dependencies/Machinera
           persist-credentials: false
 
@@ -80,7 +80,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Alexme9125/Monetera
-          ref: 1d29de52fb9db49a53d8bf340052f9721119aa52
+          ref: 61c5e1d97bcd9aa0ebb486e70918f877d46fae54
           path: build/dependencies/Monetera
           persist-credentials: false
 
@@ -95,7 +95,7 @@ jobs:
             sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
             ./gradlew :common:jar
           )
-          cp build/dependencies/Wikiera/src/common/build/libs/common-4.0.0.jar .mhera-deps/wikiera-common-4.0.0.jar
+          cp build/dependencies/Wikiera/src/common/build/libs/common-4.1.0.jar .mhera-deps/wikiera-common-4.1.0.jar
           (
             cd build/dependencies/Machinera
             sha256sum -c gradle/wrapper/gradle-wrapper.jar.sha256
@@ -103,7 +103,7 @@ jobs:
               :neoforge:1.21.1:jar :neoforge:26.1.2:jar :neoforge:26.2:jar
           )
           for target in forge/1.19.2 forge/1.20.1 neoforge/1.21.1 neoforge/26.1.2 neoforge/26.2; do
-            cp "build/dependencies/Machinera/src/$target/build/libs/mhera-${target/\//-}-4.0.0.jar" .mhera-deps/
+            cp "build/dependencies/Machinera/src/$target/build/libs/mhera-${target/\//-}-4.1.0.jar" .mhera-deps/
           done
           (
             cd build/dependencies/Monetera
@@ -111,7 +111,7 @@ jobs:
             cp -R "$GITHUB_WORKSPACE/.mhera-deps" .mhera-deps
             ./gradlew :common:jar
           )
-          cp build/dependencies/Monetera/src/common/build/libs/common-4.0.0.jar .mhera-deps/mnera-common-4.0.0.jar
+          cp build/dependencies/Monetera/src/common/build/libs/common-4.1.0.jar .mhera-deps/mnera-common-4.1.0.jar
           (cd .mhera-deps && sha256sum *.jar | tee SHA256SUMS)
 
       - name: Share the exact dependencies with the server test
@@ -142,7 +142,7 @@ jobs:
         shell: bash
         run: |
           for target in forge/1.19.2 forge/1.20.1 neoforge/1.21.1 neoforge/26.1.2 neoforge/26.2; do
-            jar="src/$target/build/libs/trera-${target/\//-}-4.0.0.jar"
+            jar="src/$target/build/libs/trera-${target/\//-}-4.1.0.jar"
             "${{ steps.java25.outputs.path }}/bin/java" -cp "$jar:$MNERA_COMMON_JAR" src/qa/FreightContract.java
           done
 

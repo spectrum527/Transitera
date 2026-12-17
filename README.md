@@ -146,15 +146,15 @@
 
 ### 放入机电纪元依赖 JAR
 
-先构建机电纪元 4.0.0，把下列五个 JAR 放到本仓的 `.mhera-deps/`。指定 `-Pmnera_common_jar=../Monetera/src/common/build/libs/common-4.0.0.jar` 可锁定经贸纪元的编译接口。
+先构建机电纪元 4.1.0，把下列五个 JAR 放到本仓的 `.mhera-deps/`。指定 `-Pmnera_common_jar=../Monetera/src/common/build/libs/common-4.1.0.jar` 可锁定经贸纪元的编译接口。
 
 ```text
 .mhera-deps/
-├── mhera-forge-1.19.2-4.0.0.jar
-├── mhera-forge-1.20.1-4.0.0.jar
-├── mhera-neoforge-1.21.1-4.0.0.jar
-├── mhera-neoforge-26.1.2-4.0.0.jar
-└── mhera-neoforge-26.2-4.0.0.jar
+├── mhera-forge-1.19.2-4.1.0.jar
+├── mhera-forge-1.20.1-4.1.0.jar
+├── mhera-neoforge-1.21.1-4.1.0.jar
+├── mhera-neoforge-26.1.2-4.1.0.jar
+└── mhera-neoforge-26.2-4.1.0.jar
 ```
 
 > 根目录统一多模块 Gradle 9.2.1 工程在配置阶段会校验各 NeoForge 子项目的 `.mhera-deps/` 依赖；构建全部五个平台版本前请将上述 5 个 `mhera` JAR 放入 `.mhera-deps/`。
@@ -179,11 +179,11 @@ python3 src/qa/audit_jars.py
 
 构建完成后，各版本 JAR 会输出到对应模块的 `build/libs/` 目录，直接放入游戏 `mods/` 即可使用。
 
-- Forge 1.19.2：`src/forge/1.19.2/build/libs/trera-forge-1.19.2-4.0.0.jar`
-- Forge 1.20.1：`src/forge/1.20.1/build/libs/trera-forge-1.20.1-4.0.0.jar`
-- NeoForge 1.21.1：`src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-4.0.0.jar`
-- NeoForge 26.1.2：`src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-4.0.0.jar`
-- NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-4.0.0.jar`
+- Forge 1.19.2：`src/forge/1.19.2/build/libs/trera-forge-1.19.2-4.1.0.jar`
+- Forge 1.20.1：`src/forge/1.20.1/build/libs/trera-forge-1.20.1-4.1.0.jar`
+- NeoForge 1.21.1：`src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-4.1.0.jar`
+- NeoForge 26.1.2：`src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-4.1.0.jar`
+- NeoForge 26.2：`src/neoforge/26.2/build/libs/trera-neoforge-26.2-4.1.0.jar`
 
 更多工程规格与开发接口见 [附属与数据包开发指南](docs/ADDON_INTEGRATION.md)、[设计文档](docs/DESIGN.md)、[GUI 布局](docs/GUI_LAYOUT.md) 与 [无人机模型 UV](docs/DRONE_MODEL_UV.md)。
 
