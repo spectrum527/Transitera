@@ -1,0 +1,65 @@
+{
+  "id": "energy_station",
+  "category": "stations",
+  "order": 25,
+  "title": "Energy Transport Station",
+  "summary": "Drones carry batteries between two Energy Transport Stations. Each station has 30 charging slots and 30 discharging slots and can supply nearby machines.",
+  "icon": "trera:energy_station",
+  "tags": [
+    "trera",
+    "energy_station",
+    "drone",
+    "battery",
+    "FE",
+    "Energy Transport Station",
+    "charging",
+    "discharging"
+  ],
+  "item_bindings": [
+    "trera:energy_station"
+  ],
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Moving power by drone",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Place an §<item;trera:energy_station> at the power source and another at the destination. Keep both roofs clear. Open the gear button and select the energy tab. Set the generator connection to input and the connection to the local machines to output. All faces start in bidirectional mode and can be disabled individually."
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Install an §<link;trera:rf_chip_1#overview;RF Chip> and at least one drone at the sending station. Select another Energy Transport Station. Range, landing reservations and flight costs follow the §<link;trera:cargo_station#overview;Cargo Station> rules.",
+            "Each slot on the left holds one rechargeable battery or crystal. Redstone sends only full batteries. If none are full, the drone stays docked and no fare is charged. Manual dispatch accepts any charge level.",
+            "Drones unload into the right bank. Its batteries feed the station and the local grid. With auto-return enabled, the destination pays for the return flight. A waiting drone can use power from the batteries it delivered.",
+            "To send spent batteries back, swap the banks, select the return destination and launch manually. An §<link;mhera:ejector_upgrade#overview;Ejector Upgrade> can also move empty batteries to an adjacent inventory."
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "trera:energy_station",
+          "title": "Energy Transport Station recipe"
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "title": "Power and upgrades",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The station holds 131,072 FE. Cable input and discharging batteries share a 512 FE/t input limit. Cable output and charging batteries share a separate 512 FE/t output limit. Each §<link;mhera:transformer_upgrade#overview;I/O Upgrade> quadruples both limits. Four upgrades reach 131,072 FE/t each way, matching the §<link;mhera:uhv_cable#overview;Ultra High Voltage Cable>. Each battery still has its own transfer limit. Each §<link;mhera:energy_storage_upgrade#overview;Energy Storage Upgrade> adds 40,000 FE."
+        },
+        {
+          "type": "paragraph",
+          "text": "Both banks accept items such as the §<link;mhera:re_battery#overview;RE-Battery>, §<link;mhera:energy_crystal#overview;Energy Crystal> and §<link;mhera:lapotron_crystal#overview;Lapotron Crystal>. The separate slot for §<link;mhera:single_use_battery#overview;Single-Use Batteries> pays for flights only."
+        },
+        {
+          "type": "paragraph",
+          "text": "The six landing bays accept §<link;trera:transport_drone#overview;Transport Drones> and §<link;trera:heavy_transport_drone#overview;Heavy Transport Drones>. The four upgrade slots support the §<link;trera:signal_amplifier_upgrade#overview;Signal Amplifier Upgrade>, §<link;trera:dimension_rift_upgrade#overview;Dimension Rift Upgrade>, §<link;trera:chunk_loading_upgrade#overview;Chunk Loading Upgrade> and §<link;mhera:redstone_inverter_upgrade#overview;Redstone Signal Inverter Upgrade>."
+        }
+      ]
+    }
+  ]
+}

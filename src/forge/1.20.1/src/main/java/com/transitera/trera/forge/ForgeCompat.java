@@ -42,6 +42,7 @@ public final class ForgeCompat {
                     .displayItems((params, output) -> {
                         output.accept(TreraRegistries.SMART_PORT_ITEM.get());
                         output.accept(TreraRegistries.CARGO_STATION_ITEM.get());
+                        output.accept(TreraRegistries.ENERGY_STATION_ITEM.get());
                         output.accept(TreraRegistries.COMM_BASE_STATION_ITEM.get());
                         output.accept(TreraRegistries.OPERATION_TERMINAL_ITEM.get());
                         output.accept(OperationTerminalItem.createChargedStack());

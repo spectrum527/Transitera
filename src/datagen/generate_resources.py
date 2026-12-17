@@ -23,7 +23,7 @@ TARGETS = ("forge-1.19.2", "forge-1.20.1", "neoforge-1.21.1", "neoforge-26.1.2",
 MOD_ID = "trera"
 MARKER_NAME = ".trera-generated-output"
 
-BLOCK_ITEMS = ("smart_port", "cargo_station", "comm_base_station")
+BLOCK_ITEMS = ("smart_port", "cargo_station", "energy_station", "comm_base_station")
 SPRITE_ITEMS = (
     "electric_cargo_boat",
     "transport_drone",
@@ -72,6 +72,16 @@ SHAPED_RECIPES: dict[str, tuple[list[str], dict[str, str], int]] = {
             "M": "mhera:advanced_machine",
             "H": "minecraft:hopper",
             "C": "mhera:energy_crystal",
+        },
+        1,
+    ),
+    "energy_station": (
+        ["ACA", "BSB", "ACA"],
+        {
+            "A": "#common:plates/steel",
+            "C": "#common:circuits/advanced",
+            "B": "mhera:energy_crystal",
+            "S": "trera:cargo_station",
         },
         1,
     ),
@@ -376,29 +386,30 @@ def generate(target: str, destination: Path) -> int:
                 sp_variants[f"active={str(active).lower()},facing={facing}"] = entry
         asset("blockstates/smart_port", {"variants": sp_variants})
 
-        # Cargo Station: multipart on active=false/true (works with or without facing property)
-        for active in (False, True):
-            suffix = "_active" if active else ""
-            asset(
-                f"models/block/cargo_station{suffix}",
-                {
-                    "parent": "minecraft:block/cube_bottom_top",
-                    "textures": {
-                        "top": mod(f"block/cargo_station_top{suffix}"),
-                        "side": mod(f"block/cargo_station_side{suffix}"),
-                        "bottom": mod("block/cargo_station_bottom"),
+        # Both drone terminals share the six-bay roof and underside.
+        for station in ("cargo_station", "energy_station"):
+            for active in (False, True):
+                suffix = "_active" if active else ""
+                asset(
+                    f"models/block/{station}{suffix}",
+                    {
+                        "parent": "minecraft:block/cube_bottom_top",
+                        "textures": {
+                            "top": mod(f"block/cargo_station_top{suffix}"),
+                            "side": mod(f"block/{station}_side{suffix}"),
+                            "bottom": mod("block/cargo_station_bottom"),
+                        },
                     },
+                )
+            asset(
+                f"blockstates/{station}",
+                {
+                    "multipart": [
+                        {"when": {"active": "false"}, "apply": {"model": mod(f"block/{station}")}},
+                        {"when": {"active": "true"}, "apply": {"model": mod(f"block/{station}_active")}},
+                    ]
                 },
             )
-        asset(
-            "blockstates/cargo_station",
-            {
-                "multipart": [
-                    {"when": {"active": "false"}, "apply": {"model": mod("block/cargo_station")}},
-                    {"when": {"active": "true"}, "apply": {"model": mod("block/cargo_station_active")}},
-                ]
-            },
-        )
 
         # Communication Base Station: custom 3D multi-element model strictly within [0,0,0]..[16,16,16]
         for active in (False, True):
@@ -607,7 +618,7 @@ def generate(target: str, destination: Path) -> int:
             )
 
         # Mod-internal grouping tags (block + symmetric item tags where applicable)
-        station_ids = [mod("smart_port"), mod("cargo_station")]
+        station_ids = [mod("smart_port"), mod("cargo_station"), mod("energy_station")]
         power_block_ids = [mod(b) for b in BLOCK_ITEMS]
         write_json(
             f"data/{MOD_ID}/{block_tag_dir}stations.json",

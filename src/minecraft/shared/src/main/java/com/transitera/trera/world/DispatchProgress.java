@@ -14,7 +14,7 @@ public final class DispatchProgress {
                               String destination, boolean remote) {
         if (type == StationType.SMART_PORT) {
             ProgressPlatform.award(player, "sailing", "dispatched");
-        } else if (type == StationType.CARGO_STATION) {
+        } else if (type.isDroneStation()) {
             ProgressPlatform.award(player, "flying", "dispatched");
             if (!destination.isEmpty() && !destination.equals(TerminalPlatform.dimension(level))) {
                 ProgressPlatform.award(player, "rift", "dispatched");

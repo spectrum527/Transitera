@@ -4,13 +4,13 @@ import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.remote.RemoteStationSnapshot;
 import com.transitera.trera.api.remote.RemoteStationTarget;
 import com.transitera.trera.core.EnergyUnits;
-import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.FeInput;
+import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TerminalTargetResolver;
 import com.transitera.trera.forge.TreraRegistries;
-import com.transitera.trera.forge.util.TreraCoords;
 import com.transitera.trera.forge.util.TerminalSessionService;
+import com.transitera.trera.forge.util.TreraCoords;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -118,7 +118,7 @@ public class CommBaseStationBlockEntity extends BlockEntity {
             } else if (be instanceof CargoStationBlockEntity cargo) {
                 found.add(new TerminalTargetResolver.AdjacentStationInfo(
                         TreraCoords.toCore(neighborPos),
-                        StationType.CARGO_STATION,
+                        cargo.stationType(),
                         cargo.getStationName()
                 ));
             }

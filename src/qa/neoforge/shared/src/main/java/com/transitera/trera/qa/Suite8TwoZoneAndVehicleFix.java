@@ -226,6 +226,7 @@ public final class Suite8TwoZoneAndVehicleFix {
 
         // --- Scenario E: Atomic Swap + Menu Quick-Move Outbound-Only + Legacy v1->v2 NBT Migration ---
         runSwapQuickMoveAndMigrationChecks(level, player, checks);
+        EnergyStationChecks.setup(level, player, checks);
 
         stage = Stage.VERIFY_NO_VEHICLE_THEN_ADD_VEHICLES;
         stageStartTick = tick;
@@ -412,6 +413,7 @@ public final class Suite8TwoZoneAndVehicleFix {
                         && QaChecks.countOutboundItems(boatOrigin).getOrDefault("minecraft:emerald", 0) == 14,
                 "status=" + boatOrigin.getStatusKey());
 
+        EnergyStationChecks.launch(level, checks);
         // NOW add drone into bay 55 (should IMMEDIATELY reset dispatchCooldown=0!)
         droneOrigin.setItem(CargoStationBlockEntity.DRONE_BAY_START,
                 new ItemStack(QaChecks.item(LogisticsConstants.TRANSPORT_DRONE_ID), 1));
@@ -596,6 +598,7 @@ public final class Suite8TwoZoneAndVehicleFix {
                 checks.check("s8.items_before_boat.spawn_and_dock_launches_immediately",
                         delay <= 3,
                         "launchDelayTicks=" + delay);
+                EnergyStationChecks.verifyDelivery(level, checks);
                 // Cancel the second boat flight cleanly and clean up Suite 8 redstone & forced chunks
                 LogisticsLevelManager.cancelAndTakeCargo(level, boat2TransitId);
                 level.setBlockAndUpdate(DRONE_REDSTONE, Blocks.AIR.defaultBlockState());

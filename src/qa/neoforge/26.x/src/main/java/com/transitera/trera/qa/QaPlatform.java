@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /**
@@ -41,6 +42,17 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class QaPlatform {
 
     private QaPlatform() {
+    }
+
+    /** Simulate or commit a multi-item insertion through the station's native automation port. */
+    static int insertBatteries(ServerLevel level, BlockPos pos, int slot, ItemStack stack, boolean simulate) {
+        var handler = level.getCapability(Capabilities.Item.BLOCK, pos, Direction.EAST);
+        if (handler == null) throw new AssertionError("Missing station item handler");
+        try (var tx = Transaction.openRoot()) {
+            int accepted = handler.insert(slot, ItemResource.of(stack), stack.getCount(), tx);
+            if (!simulate) tx.commit();
+            return accepted;
+        }
     }
 
     /** Returns all registered recipe IDs in the live RecipeManager as qualified strings. */

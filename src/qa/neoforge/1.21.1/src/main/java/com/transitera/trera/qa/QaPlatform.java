@@ -38,6 +38,13 @@ public final class QaPlatform {
     private QaPlatform() {
     }
 
+    /** Simulate or commit a multi-item insertion through the station's native automation port. */
+    static int insertBatteries(ServerLevel level, BlockPos pos, int slot, ItemStack stack, boolean simulate) {
+        var handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.EAST);
+        if (handler == null) throw new AssertionError("Missing station item handler");
+        return stack.getCount() - handler.insertItem(slot, stack, simulate).getCount();
+    }
+
     /** Returns all registered recipe IDs in the live RecipeManager as qualified strings. */
     public static Set<String> allRecipeIds(MinecraftServer server) {
         Set<String> ids = new TreeSet<>();

@@ -39,6 +39,11 @@ public final class TreraJeiPlugin implements IModPlugin {
                 Component.translatable("info.trera.cargo_station")
         );
         registration.addIngredientInfo(
+                new ItemStack(TreraRegistries.ENERGY_STATION_ITEM.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("info.trera.energy_station")
+        );
+        registration.addIngredientInfo(
                 new ItemStack(TreraRegistries.COMM_BASE_STATION_ITEM.get()),
                 VanillaTypes.ITEM_STACK,
                 Component.translatable("info.trera.comm_base_station")

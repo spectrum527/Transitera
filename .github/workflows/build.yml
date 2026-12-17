@@ -72,7 +72,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: spectrum527/Machinera
-          ref: 36cdf4091eeccb100fc69f57d8a701a7e33d0d59
+          ref: 88d2d541624aec657215c86eeb0371c9993537eb
           path: build/dependencies/Machinera
           persist-credentials: false
 

@@ -23,6 +23,9 @@ public final class LogisticsConstants {
     /** Cargo Station block and block entity registry ID. */
     public static final String CARGO_STATION_ID = "trera:cargo_station";
 
+    /** Battery-only drone terminal. */
+    public static final String ENERGY_STATION_ID = "trera:energy_station";
+
     /** Electric Smart Cargo Boat item and entity registry ID. */
     public static final String ELECTRIC_CARGO_BOAT_ID = "trera:electric_cargo_boat";
 
@@ -97,6 +100,12 @@ public final class LogisticsConstants {
 
     /** Base internal FE buffer capacity of Smart Port and Cargo Station. */
     public static final int BASE_ENERGY_CAPACITY_FE = 57_600;
+
+    /** The battery station can buffer a full tick of one ultra high voltage cable. */
+    public static final int ENERGY_STATION_CAPACITY_FE = 131_072;
+
+    /** Four successive 4x I/O upgrades reach the 131,072 FE/t cable rating. */
+    public static final int ENERGY_STATION_BASE_IO_FE_PER_TICK = 512;
 
     /** Additional FE buffer capacity per {@code mhera:energy_storage_upgrade}. */
     public static final int ENERGY_STORAGE_BONUS_FE = 40_000;

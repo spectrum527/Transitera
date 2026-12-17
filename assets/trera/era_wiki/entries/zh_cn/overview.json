@@ -42,6 +42,11 @@
               "target": "trera:cargo_station#overview"
             },
             {
+              "item": "trera:energy_station",
+              "label": "能源运输基站",
+              "target": "trera:energy_station#overview"
+            },
+            {
               "item": "trera:comm_base_station",
               "label": "通讯基站",
               "target": "trera:comm_base_station#overview"
@@ -145,7 +150,7 @@
             [
               "I/O升级 (mhera:transformer_upgrade)",
               "4 个机器升级槽",
-              "每片将输入上限乘 4，最多计入 4 片，最高为 32,768 FE/t"
+              "每片将速率乘 4，最多计入 4 片。智能港口和货运基站最高输入 32,768 FE/t，能源运输基站输入和输出各可达 131,072 FE/t。"
             ],
             [
               "储能升级 (mhera:energy_storage_upgrade)",

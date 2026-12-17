@@ -63,6 +63,7 @@ Mod ID: `trera` · Root Package: `com.transitera.trera` · Version: `4.0.0`
 ### 2.1 Shared Power, Upgrades, & Container Rules (Smart Port & Cargo Station)
 - All six faces share a native 128 FE/t input budget and a 57,600 FE buffer.
   - Sink on all 6 faces (`Ports(ALL_FACES, Set.of(), false)`).
+- The Energy Transport Station uses a 131,072 FE buffer and configurable input and output faces. Incoming power and battery discharge share one limit. Outgoing power and battery charging share another. Both limits start at 512 FE/t and increase to 2,048, 8,192, 32,768 and 131,072 FE/t with one to four I/O Upgrades. Each battery retains its own transfer limit.
 - **Single-Use Battery Slot (1 slot)**:
   - Accepts **only** `mhera:single_use_battery` (up to 64).
   - Both Smart Port and Cargo Station have this slot.

@@ -3,6 +3,7 @@ package com.transitera.trera.forge.util;
 import com.machinera.mhera.world.MachineAutomation;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.forge.block.AbstractLogisticsStationBlockEntity;
+import com.transitera.trera.world.EnergyStationPort;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -227,7 +228,7 @@ public final class ContainerIoHelper {
             return ItemStack.EMPTY;
         }
         ItemStack remaining = stack.copy();
-        int maxStack = Math.min(remaining.getMaxStackSize(), container.getMaxStackSize());
+        int maxStack = container instanceof EnergyStationPort ? 1 : Math.min(remaining.getMaxStackSize(), container.getMaxStackSize());
 
         // Pass 1: merge with existing compatible stacks
         for (int slot = startSlot; slot < endExclusive && !remaining.isEmpty(); slot++) {
@@ -273,7 +274,7 @@ public final class ContainerIoHelper {
         if (sample.isEmpty()) {
             return 0;
         }
-        int maxStack = Math.min(sample.getMaxStackSize(), container.getMaxStackSize());
+        int maxStack = container instanceof EnergyStationPort ? 1 : Math.min(sample.getMaxStackSize(), container.getMaxStackSize());
         int totalSpace = 0;
         for (int slot = startSlot; slot < endExclusive; slot++) {
             ItemStack existing = container.getItem(slot);

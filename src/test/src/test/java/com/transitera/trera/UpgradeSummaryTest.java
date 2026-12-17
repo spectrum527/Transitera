@@ -1,6 +1,7 @@
 package com.transitera.trera;
 
 import com.transitera.trera.core.LogisticsConstants;
+import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.UpgradeSummary;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,29 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UpgradeSummaryTest {
+
+    @Test
+    void batteryStationReachesCableRateWithoutChangingFreightStations() {
+        int[] rates = {512, 2048, 8192, 32768, 131072};
+        for (int count : List.of(0, 1, 2, 3, 4, 5, 64)) {
+            var modules = Map.of(LogisticsConstants.UPGRADE_TRANSFORMER, count);
+            var energy = UpgradeSummary.evaluate(modules, StationType.ENERGY_STATION);
+            int tier = Math.min(count, 4);
+            assertEquals(tier, energy.ioUpgrades());
+            assertEquals(rates[tier], energy.inputFePerTick());
+            assertEquals(rates[tier], energy.summary().inputFePerTick(StationType.ENERGY_STATION));
+            assertEquals(131072, energy.maxCapacityFe());
+            for (var type : List.of(StationType.SMART_PORT, StationType.CARGO_STATION)) {
+                var normal = UpgradeSummary.evaluate(modules, type);
+                assertEquals(rates[tier] / 4, normal.inputFePerTick());
+                assertEquals(57600, normal.maxCapacityFe());
+            }
+        }
+        var combined = UpgradeSummary.evaluate(Map.of(LogisticsConstants.UPGRADE_TRANSFORMER, 4,
+                LogisticsConstants.UPGRADE_ENERGY_STORAGE, 2), StationType.ENERGY_STATION);
+        assertEquals(211072, combined.maxCapacityFe());
+        assertEquals(131072, combined.inputFePerTick());
+    }
 
     @Test
     void allBuiltInSupportedUpgradeIdsAreRecognized() {

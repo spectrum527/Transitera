@@ -1,15 +1,15 @@
 package com.transitera.trera.forge.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.transitera.trera.core.CommStationStatus;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TerminalTargetEntry;
 import com.transitera.trera.forge.network.C2STerminalActionPacket;
-import com.transitera.trera.forge.network.TreraNetwork;
 import com.transitera.trera.forge.network.S2CTerminalSyncPacket;
+import com.transitera.trera.forge.network.TreraNetwork;
 import com.transitera.trera.forge.util.TreraCoords;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -384,7 +384,7 @@ public class OperationTerminalScreen extends Screen {
         int badgeU;
         if (entry.hasStation() && entry.stationType() == StationType.SMART_PORT) {
             badgeU = 328;
-        } else if (entry.hasStation() && entry.stationType() == StationType.CARGO_STATION) {
+        } else if (entry.hasStation() && !entry.external() && entry.stationType().isDroneStation()) {
             badgeU = 344;
         } else {
             badgeU = 360;
@@ -483,9 +483,8 @@ public class OperationTerminalScreen extends Screen {
             if (!entry.stationName().isBlank()) {
                 return entry.stationName();
             }
-            String key = entry.stationType() == StationType.SMART_PORT
-                    ? "gui.trera.terminal.unnamed_port"
-                    : "gui.trera.terminal.unnamed_cargo";
+            if (entry.external()) return entry.formattedCoordinates();
+            String key = entry.stationType().unnamedKey();
             return Component.translatable(
                     key,
                     entry.stationPos().x(),

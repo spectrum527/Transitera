@@ -4,7 +4,7 @@
 
 All energy fields use FE. Recompile against the 4.x API. `FreightQuote.estimatedEnergyFe()` and `ShipmentResult.estimatedEnergyFe()` report electrical demand. `freightCostUc` and `chargedFreightUc` remain UC. `FreightTariff.oneWayUc` rounds the FE cost of one actual trip divided by 800, with a 1 UC minimum. Two 12,000 FE legs quote 30 UC. Cargo volume affects whether a trip fits. The carrier rejects an overloaded request and does not invent a tracking number. A successful dispatch pays station energy or battery credits once. These API calls do not withdraw bank funds.
 
-Station and terminal metadata expose `storedFe` and `maxFe`. The 57,600 FE base buffer covers one 56,000 FE heavy flight. Four I/O upgrades raise the six-face input limit from 128 to 32,768 FE/t. A storage upgrade adds 40,000 FE. Terminal dispatch costs 400 FE separately. Battery credits for boats and drones are independent of FE rates.
+Station and terminal metadata expose `storedFe` and `maxFe`. Smart Ports and Cargo Stations store 57,600 FE, enough for one 56,000 FE heavy flight. Four I/O upgrades raise their six-face input limit from 128 to 32,768 FE/t. Energy Transport Stations store 131,072 FE. Four I/O upgrades raise their input and output limits from 512 to 131,072 FE/t each. Use `UpgradeSummary.evaluate(itemCounts, stationType)` to include the correct base rates and capacity. A storage upgrade adds 40,000 FE. Terminal dispatch costs 400 FE separately. Battery credits for boats and drones are independent of FE rates.
 
 > **Target audience**: Modpack authors, datapack creators, and third-party Minecraft mod developers integrating with **Transitera (`trera` 4.x)** across Forge 1.19.2 / 1.20.1 and NeoForge 1.21.1 / 26.1.2 / 26.2.
 
@@ -291,7 +291,7 @@ Append extra tooltip lines to Transitera stations or Communication Base Stations
 - On NeoForge: `com.transitera.trera.compat.TreraTelemetryProvider.Registry.registerBlockContributor(...)`
 - On Forge (1.19.2 & 1.20.1): `com.transitera.trera.forge.compat.TreraTelemetryProvider.Registry.registerBlockContributor(...)`
 
-The station probe reports its FE balance, number of effective I/O upgrades and shared input limit.
+The station probe reports its FE balance, number of effective I/O upgrades and shared input limit. At Energy Transport Stations the same limit also applies independently to output.
 
 ### 5.4 Administrative Commands & `TreraCommandRegistry`
 

@@ -1,9 +1,9 @@
 package com.transitera.trera.forge.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.transitera.trera.forge.TreraRegistries;
 import com.transitera.trera.forge.network.C2STerminalActionPacket;
 import com.transitera.trera.forge.network.TreraNetwork;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -60,6 +60,10 @@ public final class TreraClient {
                 TreraRegistries.CARGO_STATION_BE.get(),
                 CargoStationRenderer::new
         );
+        event.registerBlockEntityRenderer(
+                TreraRegistries.ENERGY_STATION_BE.get(),
+                CargoStationRenderer::new
+        );
     }
 
     private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
@@ -70,6 +74,7 @@ public final class TreraClient {
         event.enqueueWork(() -> {
             MenuScreens.register(TreraRegistries.SMART_PORT_MENU.get(), SmartPortScreen::new);
             MenuScreens.register(TreraRegistries.CARGO_STATION_MENU.get(), CargoStationScreen::new);
+            MenuScreens.register(TreraRegistries.ENERGY_STATION_MENU.get(), CargoStationScreen::new);
             MenuScreens.register(TreraRegistries.ELECTRIC_CARGO_BOAT_MENU.get(), ContainerScreen::new);
         });
     }

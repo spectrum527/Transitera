@@ -1,6 +1,5 @@
 package com.transitera.trera.forge.block;
 
-import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.api.catalog.VehicleSpec;
@@ -9,6 +8,7 @@ import com.transitera.trera.api.network.NetworkDispatchRequest;
 import com.transitera.trera.api.network.TransitStatusView;
 import com.transitera.trera.core.BlockPos3i;
 import com.transitera.trera.core.DispatchFailure;
+import com.transitera.trera.core.DroneStationLayout;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.RfChipTier;
 import com.transitera.trera.core.StationType;
@@ -20,6 +20,9 @@ import com.transitera.trera.forge.gui.CargoStationMenu;
 import com.transitera.trera.forge.network.S2CStationSyncPacket;
 import com.transitera.trera.forge.util.TreraCoords;
 import com.transitera.trera.forge.world.LogisticsLevelManager;
+import com.transitera.trera.world.BatteryBays;
+import com.transitera.trera.world.DroneLinks;
+import com.transitera.trera.world.EnergyStationPort;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +42,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
@@ -81,7 +85,17 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
     private final byte[] clientBayRenderKinds = new byte[DRONE_BAY_COUNT];
 
     public CargoStationBlockEntity(BlockPos pos, BlockState state) {
-        super(TreraRegistries.CARGO_STATION_BE.get(), pos, state, TOTAL_SLOTS);
+        this(TreraRegistries.CARGO_STATION_BE.get(), pos, state, DroneStationLayout.CARGO);
+    }
+
+    protected CargoStationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state,
+                                     DroneStationLayout layout) {
+        super(type, pos, state, layout.machineSlots);
+    }
+
+    /** The inventory shape is fixed by the registered block entity type. */
+    public DroneStationLayout layout() {
+        return DroneStationLayout.CARGO;
     }
 
     @Override
@@ -91,7 +105,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
     @Override
     public int cargoSlotCount() {
-        return SLOT_CARGO_COUNT;
+        return layout().chip;
     }
 
     @Override
@@ -105,30 +119,30 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
             return SLOT_OUTBOUND_START + legacySlot;
         }
         if (legacySlot == LEGACY_SLOT_RF_CHIP) {
-            return SLOT_RF_CHIP;
+            return layout().chip;
         }
         if (legacySlot >= LEGACY_SLOT_DRONE_BAY_START
                 && legacySlot < LEGACY_SLOT_DRONE_BAY_START + DRONE_BAY_COUNT) {
-            return SLOT_DRONE_BAY_START + (legacySlot - LEGACY_SLOT_DRONE_BAY_START);
+            return layout().bays + (legacySlot - LEGACY_SLOT_DRONE_BAY_START);
         }
         if (legacySlot == LEGACY_SLOT_BATTERY) {
-            return SLOT_BATTERY;
+            return layout().fuel;
         }
         if (legacySlot >= LEGACY_SLOT_UPGRADE_START
                 && legacySlot < LEGACY_SLOT_UPGRADE_START + LogisticsConstants.MACHINE_UPGRADE_SLOTS) {
-            return SLOT_UPGRADE_START + (legacySlot - LEGACY_SLOT_UPGRADE_START);
+            return layout().upgrades + (legacySlot - LEGACY_SLOT_UPGRADE_START);
         }
         return -1;
     }
 
     @Override
     public int batterySlotIndex() {
-        return SLOT_BATTERY;
+        return layout().fuel;
     }
 
     @Override
     public int upgradeStartIndex() {
-        return SLOT_UPGRADE_START;
+        return layout().upgrades;
     }
 
     @Override
@@ -138,12 +152,12 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
     /** Returns the installed built-in {@link RfChipTier} in the RF chip slot, or {@link RfChipTier#NONE}. */
     public RfChipTier getRfChipTier() {
-        return RfChipTier.fromItemId(TreraCoords.itemId(this.items.get(SLOT_RF_CHIP)));
+        return RfChipTier.fromItemId(TreraCoords.itemId(this.items.get(layout().chip)));
     }
 
     /** Returns the active open {@link RfChipSpec} installed in the RF chip slot (including addon Tier IV+ chips). */
     public Optional<RfChipSpec> getRfChipSpec() {
-        return TransiteraApi.rfChips().findByItemId(TreraCoords.itemId(this.items.get(SLOT_RF_CHIP)));
+        return TransiteraApi.rfChips().findByItemId(TreraCoords.itemId(this.items.get(layout().chip)));
     }
 
     /**
@@ -162,7 +176,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
                 default -> null;
             };
         }
-        String itemId = TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bayIndex));
+        String itemId = TreraCoords.itemId(this.items.get(layout().bays + bayIndex));
         return VehicleKind.fromItemId(itemId).filter(VehicleKind::isDrone).orElseGet(() ->
                 TransiteraApi.vehicles().findByItemId(itemId).filter(VehicleSpec::airborne)
                         .map(spec -> spec.cargoSlots() > LogisticsConstants.STANDARD_DRONE_CARGO_SLOTS
@@ -173,7 +187,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
     public int getDockedBayMask() {
         int mask = 0;
         for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
-            ItemStack stack = this.items.get(SLOT_DRONE_BAY_START + bay);
+            ItemStack stack = this.items.get(layout().bays + bay);
             if (!stack.isEmpty() && isDroneItem(stack)) {
                 mask |= (1 << bay);
             }
@@ -187,14 +201,14 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
         if (bay < 0) {
             return "";
         }
-        return TransiteraApi.vehicles().findByItemId(TreraCoords.itemId(items.get(SLOT_DRONE_BAY_START + bay)))
+        return TransiteraApi.vehicles().findByItemId(TreraCoords.itemId(items.get(layout().bays + bay)))
                 .map(VehicleSpec::vehicleId).orElse("");
     }
 
     /** Returns the first ready bay index. */
     public int findReadyDroneBay() {
         for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
-            ItemStack stack = this.items.get(SLOT_DRONE_BAY_START + bay);
+            ItemStack stack = this.items.get(layout().bays + bay);
             if (!stack.isEmpty() && isDroneItem(stack)) {
                 return bay;
             }
@@ -219,11 +233,11 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
     public void dockReturnedDrone(ServerLevel level, ItemStack droneItem, int preferredBay) {
         int targetBay = -1;
         if (preferredBay >= 0 && preferredBay < DRONE_BAY_COUNT
-                && this.items.get(SLOT_DRONE_BAY_START + preferredBay).isEmpty()) {
+                && this.items.get(layout().bays + preferredBay).isEmpty()) {
             targetBay = preferredBay;
         } else {
             for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
-                if (this.items.get(SLOT_DRONE_BAY_START + bay).isEmpty()) {
+                if (this.items.get(layout().bays + bay).isEmpty()) {
                     targetBay = bay;
                     break;
                 }
@@ -231,7 +245,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
         }
 
         if (targetBay >= 0) {
-            this.items.set(SLOT_DRONE_BAY_START + targetBay, droneItem);
+            this.items.set(layout().bays + targetBay, droneItem);
             syncBayStateAndVisuals(level);
             setStatusKey("status.trera.docked");
         } else {
@@ -252,7 +266,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
         BlockPos3i core = TreraCoords.toCore(this.worldPosition);
         LogisticsLevelManager.stations(level).register(
                 core,
-                StationType.CARGO_STATION,
+                stationType(),
                 this.stationName,
                 null
         );
@@ -268,7 +282,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
     private void refreshClientBayBytes() {
         for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
-            String id = TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bay));
+            String id = TreraCoords.itemId(this.items.get(layout().bays + bay));
             if (LogisticsConstants.TRANSPORT_DRONE_ID.equals(id)) {
                 this.clientBayRenderKinds[bay] = 1;
             } else if (LogisticsConstants.HEAVY_TRANSPORT_DRONE_ID.equals(id)) {
@@ -282,10 +296,10 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
     @Override
     protected void onSlotChanged(int slot) {
         super.onSlotChanged(slot);
-        if (slot == SLOT_RF_CHIP && getRfChipSpec().isPresent()) {
+        if (slot == layout().chip && getRfChipSpec().isPresent()) {
             this.dispatchCooldown = 0;
         }
-        if (slot >= SLOT_DRONE_BAY_START && slot < SLOT_DRONE_BAY_START + DRONE_BAY_COUNT) {
+        if (slot >= layout().bays && slot < layout().bays + DRONE_BAY_COUNT) {
             if (!this.items.get(slot).isEmpty() && isDroneItem(this.items.get(slot))) {
                 this.dispatchCooldown = 0;
             }
@@ -298,7 +312,8 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
     @Override
     protected int getSlotMaxStackSize(int slot, ItemStack stack) {
-        if (slot == SLOT_RF_CHIP || (slot >= SLOT_DRONE_BAY_START && slot < SLOT_DRONE_BAY_START + DRONE_BAY_COUNT)) {
+        if (layout() == DroneStationLayout.ENERGY && slot >= 0 && slot < layout().chip) return 1;
+        if (slot == layout().chip || (slot >= layout().bays && slot < layout().bays + DRONE_BAY_COUNT)) {
             return 1;
         }
         return super.getSlotMaxStackSize(slot, stack);
@@ -306,15 +321,15 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (slot == SLOT_RF_CHIP) {
+        if (slot == layout().chip) {
             return TransiteraApi.rfChips().isRegisteredChipItem(TreraCoords.itemId(stack));
         }
-        if (slot >= SLOT_DRONE_BAY_START && slot < SLOT_DRONE_BAY_START + DRONE_BAY_COUNT) {
+        if (slot >= layout().bays && slot < layout().bays + DRONE_BAY_COUNT) {
             if (!isDroneItem(stack)) {
                 return false;
             }
             if (this.level instanceof ServerLevel serverLevel) {
-                int bayIndex = slot - SLOT_DRONE_BAY_START;
+                int bayIndex = slot - layout().bays;
                 if (LogisticsLevelManager.stations(serverLevel).isBayReserved(TreraCoords.toCore(this.worldPosition), bayIndex)) {
                     return false;
                 }
@@ -326,7 +341,8 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
     @Override
     protected void tickStation(ServerLevel level, long gameTime, boolean redstoneTriggered) {
-        boolean active = isChunkLoaderActive()
+        boolean active = (layout() == DroneStationLayout.ENERGY && storedFe > 0)
+                || isChunkLoaderActive()
                 || getRfChipSpec().isPresent()
                 || hasActiveDroneTransit(level);
         setActiveBlockState(level, active);
@@ -371,6 +387,8 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
             boolean effectiveAutoReturn,
             @Nullable String preferredVehicleId
     ) {
+        // A changed target, missing chip or removed drone must also release a previous fare hold.
+        if (this instanceof EnergyStationPort port) port.batteries().waitForDeparture(false);
         refreshUpgradesIfNeeded();
         syncRegistry(level);
 
@@ -394,15 +412,24 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
             return NetworkDispatchOutcome.fail(DispatchFailure.NO_VEHICLE);
         }
 
-        String bayItemId = TreraCoords.itemId(this.items.get(SLOT_DRONE_BAY_START + bay));
+        String bayItemId = TreraCoords.itemId(this.items.get(layout().bays + bay));
         VehicleSpec vehicleSpec = TransiteraApi.vehicles().findByItemId(bayItemId).orElse(null);
         VehicleKind kind = getBayDroneKind(bay);
-        String payload = com.transitera.trera.world.DroneStacks.capture(level, items.get(SLOT_DRONE_BAY_START + bay));
+        String payload = com.transitera.trera.world.DroneStacks.capture(level, items.get(layout().bays + bay));
         if (vehicleSpec == null || kind == null || payload.isEmpty()) {
             setStatusKey(DispatchFailure.INVALID_VEHICLE_FOR_STATION.translationKey());
             return NetworkDispatchOutcome.fail(DispatchFailure.INVALID_VEHICLE_FOR_STATION);
         }
         int cargoSlots = vehicleSpec.cargoSlots();
+
+        List<Integer> selected = null;
+        if (layout() == DroneStationLayout.ENERGY) {
+            selected = BatteryBays.select(items, cargoSlots, manualTrigger);
+            if (selected.isEmpty()) {
+                setStatusKey(DispatchFailure.NO_BATTERY_CARGO.translationKey());
+                return NetworkDispatchOutcome.fail(DispatchFailure.NO_BATTERY_CARGO);
+            }
+        }
 
         BlockPos3i originCore = TreraCoords.toCore(this.worldPosition);
         BlockPos3i targetCore = effectiveTargetPos == null ? null : TreraCoords.toCore(effectiveTargetPos);
@@ -428,6 +455,10 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
         VirtualTransitEngine.DispatchResult result = engine.dispatchDrone(request, chipSpec, remoteTriggered,
                 landing == null ? null : LogisticsLevelManager.engine(landing));
         if (!result.isSuccess()) {
+            if (!manualTrigger && this instanceof EnergyStationPort port
+                    && result.failure() == DispatchFailure.INSUFFICIENT_ENERGY && storedFe < port.feCapacity()) {
+                port.batteries().waitForDeparture(true);
+            }
             String failureKey = result.failure().translationKey();
             if (result.failure() == DispatchFailure.EVENT_CANCELLED && !engine.lastCancellationReason().isBlank()) {
                 failureKey = engine.lastCancellationReason();
@@ -438,16 +469,21 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
 
         // Debit origin energy, consume drone from bay slot, load cargo up to drone capacity, and launch
         debitPayment(result.payment());
-        this.items.set(SLOT_DRONE_BAY_START + bay, ItemStack.EMPTY);
+        this.items.set(layout().bays + bay, ItemStack.EMPTY);
         syncBayStateAndVisuals(level);
 
-        SimpleContainer droneHold = new SimpleContainer(cargoSlots);
-        loadOutgoingCargoInto(level, droneHold, cargoSlots);
-        List<ItemStack> cargo = new ArrayList<>();
-        for (int i = 0; i < droneHold.getContainerSize(); i++) {
-            ItemStack stack = droneHold.getItem(i);
-            if (!stack.isEmpty()) {
-                cargo.add(stack.copy());
+        List<ItemStack> cargo;
+        if (selected != null) {
+            cargo = BatteryBays.take(items, selected);
+        } else {
+            SimpleContainer droneHold = new SimpleContainer(cargoSlots);
+            loadOutgoingCargoInto(level, droneHold, cargoSlots);
+            cargo = new ArrayList<>();
+            for (int i = 0; i < droneHold.getContainerSize(); i++) {
+                ItemStack stack = droneHold.getItem(i);
+                if (!stack.isEmpty()) {
+                    cargo.add(stack.copy());
+                }
             }
         }
         LogisticsLevelManager.bindDispatchedDrone(level, landing, result.transit(), cargo);
@@ -466,7 +502,7 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
     private int findReadyDroneBay(@Nullable String preferredVehicleId) {
         if (preferredVehicleId != null && !preferredVehicleId.isBlank()) {
             for (int bay = 0; bay < DRONE_BAY_COUNT; bay++) {
-                ItemStack stack = this.items.get(SLOT_DRONE_BAY_START + bay);
+                ItemStack stack = this.items.get(layout().bays + bay);
                 if (!stack.isEmpty() && isDroneItem(stack)) {
                     String itemId = TreraCoords.itemId(stack);
                     Optional<VehicleSpec> spec = TransiteraApi.vehicles().findByItemId(itemId);
@@ -576,7 +612,8 @@ public class CargoStationBlockEntity extends AbstractLogisticsStationBlockEntity
     @Override
     public Component getDisplayName() {
         return this.stationName.isBlank()
-                ? Component.translatable("container.trera.cargo_station")
+                ? Component.translatable(layout() == DroneStationLayout.ENERGY
+                        ? "container.trera.energy_station" : "container.trera.cargo_station")
                 : Component.literal(this.stationName);
     }
 

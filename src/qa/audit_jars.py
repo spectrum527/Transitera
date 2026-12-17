@@ -59,6 +59,7 @@ OPTIONAL_MOD_BYTECODE_PREFIXES = (
 EXPECTED_RECIPES = (
     "smart_port",
     "cargo_station",
+    "energy_station",
     "comm_base_station",
     "operation_terminal",
     "electric_cargo_boat",
@@ -231,6 +232,10 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
                             f"[{name}] Placeholder %s mismatch on '{key}': en={ev.count('%s')}, zh={zv.count('%s')}"
                         )
             for req_key in (
+                "block.trera.energy_station",
+                "container.trera.energy_station",
+                "gui.trera.zone.charge",
+                "gui.trera.zone.discharge",
                 "item.trera.dimension_rift_upgrade",
                 "item.trera.signal_amplifier_upgrade",
                 "status.trera.failure.no_dimension_rift",
@@ -286,10 +291,20 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
             ):
                 if resource not in entries:
                     issues.append(f"[{name}] Missing upgrade resource: {resource}")
-        for blk in ("smart_port", "cargo_station", "comm_base_station"):
+        for blk in ("smart_port", "cargo_station", "energy_station", "comm_base_station"):
             lpath = f"{loot_dir}/{blk}.json"
             if lpath not in entries:
                 issues.append(f"[{name}] Missing block loot table: {lpath}")
+
+        for resource in (
+            "blockstates/energy_station.json", "models/item/energy_station.json",
+            "models/block/energy_station.json", "models/block/energy_station_active.json",
+            "textures/gui/energy_station.png", "textures/block/energy_station_side.png",
+            "textures/block/energy_station_side_active.png",
+            "era_wiki/entries/zh_cn/energy_station.json", "era_wiki/entries/en_us/energy_station.json",
+        ):
+            if f"assets/trera/{resource}" not in entries:
+                issues.append(f"[{name}] Missing energy station resource: {resource}")
 
         cable_tag_path = f"data/mhera/{block_tag_dir}/cable_connectable.json"
         for req_tag in (
@@ -307,7 +322,7 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
             vals = set(cable_tag.get("values") or [])
             if cable_tag.get("replace") is not False:
                 issues.append(f"[{name}] {cable_tag_path} must set replace=false")
-            for blk in ("trera:smart_port", "trera:cargo_station", "trera:comm_base_station"):
+            for blk in ("trera:smart_port", "trera:cargo_station", "trera:energy_station", "trera:comm_base_station"):
                 if blk not in vals:
                     issues.append(f"[{name}] {cable_tag_path} missing {blk}")
 
@@ -349,8 +364,8 @@ def audit_jar(name: str, jar_path: Path, mods_toml_path: str, is_forge: bool, is
 
         if is_26x:
             items_26 = [e for e in entries if e.startswith("assets/trera/items/") and e.endswith(".json")]
-            if len(items_26) < 13:
-                issues.append(f"[{name}] Expected >=13 26.x item definitions under assets/trera/items/, found {len(items_26)}")
+            if len(items_26) < 14:
+                issues.append(f"[{name}] Expected >=14 26.x item definitions under assets/trera/items/, found {len(items_26)}")
 
         # 8. WTHIT, JEI, Jade, EMI, optional Monetera & Wikiera SPI checks
         if "wthit_plugins.json" not in entries:

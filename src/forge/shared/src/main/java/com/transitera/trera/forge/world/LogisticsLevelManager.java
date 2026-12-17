@@ -40,6 +40,7 @@ import com.transitera.trera.forge.util.TreraCoords;
 import com.transitera.trera.world.AddonTerminals;
 import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.world.DroneStacks;
+import com.transitera.trera.world.EnergyStationPort;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -592,7 +593,7 @@ public final class LogisticsLevelManager {
                 BlockEntity be = level.getBlockEntity(mc);
                 return expectedType == StationType.SMART_PORT
                         ? be instanceof SmartPortBlockEntity
-                        : be instanceof CargoStationBlockEntity;
+                        : be instanceof CargoStationBlockEntity station && station.stationType() == expectedType;
             }
 
             @Override
@@ -727,6 +728,9 @@ public final class LogisticsLevelManager {
                 station.getEnergyPriority()
         );
         if (!plan.isPayable()) {
+            if (station instanceof EnergyStationPort port && returnCost.feCost() <= port.feCapacity()) {
+                port.batteries().requestReturnPower(level);
+            }
             station.setStatusKey("status.trera.waiting_return_energy");
             return false;
         }

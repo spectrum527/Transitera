@@ -56,6 +56,12 @@ public final class TreraRecipeProvider implements EraRecipeProvider {
                     item("minecraft:hopper", 2),
                     item("mhera:energy_crystal", 1)
             )),
+            new CraftingRecipeDef("trera:energy_station", 1, List.of(
+                    tag("plates/steel", "mhera:steel_plate", 4),
+                    tag("circuits/advanced", "mhera:advanced_circuit", 2),
+                    item("mhera:energy_crystal", 2),
+                    item("trera:cargo_station", 1)
+            )),
             // 4. Transport Drone: ["BCB", "EXE", "BPB"]
             new CraftingRecipeDef("trera:transport_drone", 1, List.of(
                     item("mhera:iron_rotor_blade", 4),

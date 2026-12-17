@@ -1,5 +1,6 @@
 package com.transitera.trera.platform;
 
+import com.machinera.mhera.power.NativeEnergy;
 import com.transitera.trera.core.FeInput;
 
 import com.transitera.trera.api.TransiteraApi;
@@ -461,6 +462,7 @@ public final class TreraNative {
             IEventBus modBus,
             Supplier<BlockEntityType<SmartPortBlockEntity>> smartPortType,
             Supplier<BlockEntityType<CargoStationBlockEntity>> cargoStationType,
+            Supplier<BlockEntityType<CargoStationBlockEntity>> energyStationType,
             Supplier<BlockEntityType<CommBaseStationBlockEntity>> commBaseStationType,
             Supplier<OperationTerminalItem> operationTerminalItem
     ) {
@@ -476,6 +478,26 @@ public final class TreraNative {
                     (be, side) -> new WorldlyContainerWrapper(be, side == null ? Direction.UP : side)
             );
             event.registerBlockEntity(
+                    Capabilities.Item.BLOCK,
+                    energyStationType.get(),
+                    (be, side) -> side == null ? null : new WorldlyContainerWrapper(be, side) {
+                        @Override
+                        public long getCapacityAsLong(int slot, ItemResource item) {
+                            long capacity = super.getCapacityAsLong(slot, item);
+                            return slot < be.layout().chip ? Math.min(1, capacity) : capacity;
+                        }
+
+                        @Override
+                        public int insert(int slot, ItemResource item, int amount, TransactionContext tx) {
+                            if (slot < be.layout().chip) {
+                                if (getAmountAsLong(slot) > 0) return 0;
+                                amount = Math.min(1, amount);
+                            }
+                            return super.insert(slot, item, amount, tx);
+                        }
+                    }
+            );
+            event.registerBlockEntity(
                     Capabilities.Energy.BLOCK,
                     smartPortType.get(),
                     (be, side) -> side == null ? null : be.fePort
@@ -484,6 +506,11 @@ public final class TreraNative {
                     Capabilities.Energy.BLOCK,
                     cargoStationType.get(),
                     (be, side) -> side == null ? null : be.fePort
+            );
+            event.registerBlockEntity(
+                    Capabilities.Energy.BLOCK,
+                    energyStationType.get(),
+                    (be, side) -> side == null ? null : NativeEnergy.port(be, side)
             );
             event.registerBlockEntity(
                     Capabilities.Energy.BLOCK,

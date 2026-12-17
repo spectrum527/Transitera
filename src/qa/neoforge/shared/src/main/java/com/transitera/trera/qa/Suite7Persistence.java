@@ -111,6 +111,7 @@ public final class Suite7Persistence {
                 }
                 return false;
             }
+            EnergyStationChecks.write(level);
             QaChecks.buildCanal(level, 11, 49, -56, -56, WATER_Y);
 
             level.setBlockAndUpdate(PERSIST_PORT_A,
@@ -409,6 +410,7 @@ public final class Suite7Persistence {
                         && level.getBlockState(PERSIST_COMM_STATION).getValue(CommBaseStationBlock.ACTIVE),
                 "postTickCommEu=" + (reloadedComm != null ? reloadedComm.getStoredFe() : -1));
 
+        EnergyStationChecks.read(level, checks);
         readDone = true;
         return true;
     }

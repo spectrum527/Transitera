@@ -1,7 +1,7 @@
 package com.transitera.trera.api.catalog;
 
-import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.api.RegistrationLayer;
+import com.transitera.trera.api.RegistrationScope;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.core.StationType;
 
@@ -19,7 +19,7 @@ import java.util.Set;
 /**
  * Thread-safe four-layer registry of logistics station types ({@code built-in < SPI/API < datapack < config}).
  *
- * <p>Pre-seeded with {@code trera:smart_port} and {@code trera:cargo_station}.
+ * <p>Pre-seeded with {@code trera:smart_port} and both drone terminals.
  */
 public final class StationTypeRegistry {
 
@@ -43,6 +43,16 @@ public final class StationTypeRegistry {
             false
     );
 
+    /** Built-in Energy Transport Station specification. */
+    public static final StationTypeSpec BUILTIN_ENERGY_STATION = new StationTypeSpec(
+            LogisticsConstants.ENERGY_STATION_ID,
+            LogisticsConstants.ENERGY_STATION_ID,
+            "block.trera.energy_station",
+            LogisticsConstants.CARGO_STATION_DRONE_BAYS,
+            Set.of(VehicleSpecRegistry.STANDARD_DRONE_ID, VehicleSpecRegistry.HEAVY_DRONE_ID),
+            false
+    );
+
     private static final StationTypeRegistry GLOBAL = createDefault();
 
     /** @return shared global {@link StationTypeRegistry} instance */
@@ -61,17 +71,18 @@ public final class StationTypeRegistry {
     public StationTypeRegistry() {
     }
 
-    /** @return registry pre-seeded with built-in Smart Port and Cargo Station specs */
+    /** @return registry pre-seeded with all built-in stations */
     public static StationTypeRegistry createDefault() {
         StationTypeRegistry registry = new StationTypeRegistry();
         registry.registerBuiltInDefaults();
         return registry;
     }
 
-    /** Populates built-in Smart Port and Cargo Station specifications. */
+    /** Populates all built-in station specifications. */
     public synchronized void registerBuiltInDefaults() {
         builtIn.put(BUILTIN_SMART_PORT.stationTypeId(), BUILTIN_SMART_PORT);
         builtIn.put(BUILTIN_CARGO_STATION.stationTypeId(), BUILTIN_CARGO_STATION);
+        builtIn.put(BUILTIN_ENERGY_STATION.stationTypeId(), BUILTIN_ENERGY_STATION);
     }
 
     /** Registers a station type in the {@link RegistrationLayer#SPI_API} layer. */
@@ -161,7 +172,11 @@ public final class StationTypeRegistry {
         if (active != null) {
             return active;
         }
-        return type == StationType.SMART_PORT ? BUILTIN_SMART_PORT : BUILTIN_CARGO_STATION;
+        return switch (type) {
+            case SMART_PORT -> BUILTIN_SMART_PORT;
+            case CARGO_STATION -> BUILTIN_CARGO_STATION;
+            case ENERGY_STATION -> BUILTIN_ENERGY_STATION;
+        };
     }
 
     /**

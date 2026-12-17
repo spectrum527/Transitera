@@ -379,7 +379,7 @@ public class OperationTerminalScreen extends Screen {
         int badgeU;
         if (entry.hasStation() && entry.stationType() == StationType.SMART_PORT) {
             badgeU = 328;
-        } else if (entry.hasStation() && entry.stationType() == StationType.CARGO_STATION) {
+        } else if (entry.hasStation() && !entry.external() && entry.stationType().isDroneStation()) {
             badgeU = 344;
         } else {
             badgeU = 360;
@@ -476,9 +476,8 @@ public class OperationTerminalScreen extends Screen {
             if (!entry.stationName().isBlank()) {
                 return entry.stationName();
             }
-            String key = entry.stationType() == StationType.SMART_PORT
-                    ? "gui.trera.terminal.unnamed_port"
-                    : "gui.trera.terminal.unnamed_cargo";
+            if (entry.external()) return entry.formattedCoordinates();
+            String key = entry.stationType().unnamedKey();
             return Component.translatable(
                     key,
                     entry.stationPos().x(),

@@ -1,19 +1,19 @@
 package com.transitera.trera.forge.client;
 
+import com.machinera.mhera.gui.DeviceScreen;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.transitera.trera.core.EnergyPriority;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.forge.gui.AbstractStationMenu;
 import com.transitera.trera.forge.network.C2SStationActionPacket;
 import com.transitera.trera.forge.network.C2STerminalActionPacket;
-import com.transitera.trera.forge.network.TreraNetwork;
 import com.transitera.trera.forge.network.S2CStationSyncPacket;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.transitera.trera.forge.network.TreraNetwork;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -26,7 +26,7 @@ import org.lwjgl.glfw.GLFW;
  * {@link SmartPortScreen} and {@link CargoStationScreen}, implementing every pixel coordinate
  * in {@code docs/GUI_LAYOUT.md}.
  */
-public abstract class AbstractStationScreen<T extends AbstractStationMenu> extends AbstractContainerScreen<T> {
+public abstract class AbstractStationScreen<T extends AbstractStationMenu> extends DeviceScreen<T> {
 
     protected static final int ATLAS_WIDTH = 512;
     protected static final int ATLAS_HEIGHT = 256;
@@ -182,7 +182,7 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
 
         // Center 2-Zone Swap Button at (172, 104, 16, 20) rendering baked 12x10 sprite at UV (414, 64, 12, 10)
         addRenderableWidget(new SwapZonesButton(
-                this.leftPos + 172,
+                this.leftPos + menu.swapX(),
                 this.topPos + 104,
                 16,
                 20,
@@ -301,7 +301,7 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    protected boolean panelKeyPressed(int keyCode, int scanCode, int modifiers) {
         EditBox focused = focusedEditBox();
         if (focused != null) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
@@ -326,7 +326,7 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.panelKeyPressed(keyCode, scanCode, modifiers);
     }
 
     @Nullable
@@ -347,9 +347,9 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
     }
 
     @Override
-    public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+    protected void renderPanel(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
         renderBackground(poseStack);
-        super.render(poseStack, mouseX, mouseY, partialTick);
+        super.renderPanel(poseStack, mouseX, mouseY, partialTick);
         renderTooltip(poseStack, mouseX, mouseY);
         renderCustomTooltips(poseStack, mouseX, mouseY);
     }
@@ -364,7 +364,8 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
         blitAtlas(poseStack, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
 
         double fe = this.sync != null ? this.sync.storedFe() : 0.0;
-        double maxFe = this.sync != null ? this.sync.maxFe() : LogisticsConstants.BASE_ENERGY_CAPACITY_FE;
+        double maxFe = this.sync != null ? this.sync.maxFe()
+                : menu.energyStation() ? LogisticsConstants.ENERGY_STATION_CAPACITY_FE : LogisticsConstants.BASE_ENERGY_CAPACITY_FE;
 
         // FE Gauge Fill bottom-up: (363, 14, 16, 40) <- UV (396, 0, 16, 40)
         if (maxFe > 0.0 && fe > 0.0) {
@@ -419,8 +420,8 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
         this.font.draw(poseStack, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, TITLE_COLOR);
 
         // 2-Zone Cargo Headers: Outbound at (8, 77), Storage at (190, 77)
-        this.font.draw(poseStack, Component.translatable("gui.trera.zone.outbound"), 8, 77, OUTBOUND_LABEL_COLOR);
-        this.font.draw(poseStack, Component.translatable("gui.trera.zone.storage"), 190, 77, STORAGE_LABEL_COLOR);
+        this.font.draw(poseStack, Component.translatable(menu.energyStation() ? "gui.trera.zone.charge" : "gui.trera.zone.outbound"), 8, 77, OUTBOUND_LABEL_COLOR);
+        this.font.draw(poseStack, Component.translatable(menu.energyStation() ? "gui.trera.zone.discharge" : "gui.trera.zone.storage"), menu.energyStation() ? 206 : 190, 77, STORAGE_LABEL_COLOR);
 
         // Target Readout LCD at (23, 27, 256, 12) -> text at (26, 29), maxWidth=250
         String targetLine = formatTargetReadout();
@@ -449,8 +450,8 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
         }
 
         // Center Swap Button tooltip (172, 104, 16, 20)
-        if (inRect(relX, relY, 172, 104, 16, 20)) {
-            renderTooltip(poseStack, Component.translatable("tooltip.trera.swap"), mouseX, mouseY);
+        if (inRect(relX, relY, menu.swapX(), 104, 16, 20)) {
+            renderTooltip(poseStack, Component.translatable(menu.energyStation() ? "tooltip.trera.swap_batteries" : "tooltip.trera.swap"), mouseX, mouseY);
             return;
         }
 
@@ -459,7 +460,7 @@ public abstract class AbstractStationScreen<T extends AbstractStationMenu> exten
             renderTooltip(
                     poseStack,
                     Component.translatable(
-                            "gui.trera.fe_stored",
+                            menu.energyStation() ? "gui.trera.fe_bidirectional" : "gui.trera.fe_stored",
                             (long) Math.floor(this.sync.storedFe()),
                             (long) Math.floor(this.sync.maxFe()),
                             this.sync.ioUpgrades(),

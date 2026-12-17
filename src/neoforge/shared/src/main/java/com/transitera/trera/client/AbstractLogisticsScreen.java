@@ -169,11 +169,11 @@ public abstract class AbstractLogisticsScreen<M extends AbstractLogisticsStation
 
         // Button 7: Center Swap Button (172, 104, 16, 20) with baked 12x10 swap arrows at UV (414, 64, 12, 10)
         swapBtn = addRenderableWidget(createIconButton(
-                172,
+                menu.swapX(),
                 104,
                 16,
                 20,
-                Component.translatable("gui.trera.swap.title"),
+                Component.translatable(menu.energyStation() ? "tooltip.trera.swap_batteries" : "gui.trera.swap.title"),
                 guiTextureName(),
                 2,
                 5,
@@ -272,8 +272,8 @@ public abstract class AbstractLogisticsScreen<M extends AbstractLogisticsStation
         canvas.blit(guiTextureName(), 0, 0, 0, 0, PANEL_WIDTH, PANEL_HEIGHT);
 
         // 2. 2-Zone cargo headers: Outbound at (8, 77) and Storage at (190, 77)
-        canvas.drawString(Component.translatable("gui.trera.zone.outbound"), 8, 77, COLOR_ZONE_OUTBOUND);
-        canvas.drawString(Component.translatable("gui.trera.zone.storage"), 190, 77, COLOR_ZONE_STORAGE);
+        canvas.drawString(Component.translatable(menu.energyStation() ? "gui.trera.zone.charge" : "gui.trera.zone.outbound"), 8, 77, COLOR_ZONE_OUTBOUND);
+        canvas.drawString(Component.translatable(menu.energyStation() ? "gui.trera.zone.discharge" : "gui.trera.zone.storage"), menu.energyStation() ? 206 : 190, 77, COLOR_ZONE_STORAGE);
 
         // 2b. Remote read-only pill next to header title (never overlaps Back button at x = 279)
         if (menu.isRemoteMode()) {
@@ -363,8 +363,8 @@ public abstract class AbstractLogisticsScreen<M extends AbstractLogisticsStation
         }
 
         // Swap button hover tooltip: (172, 104, 16, 20)
-        if (relX >= 172 && relX < 188 && relY >= 104 && relY < 124) {
-            canvas.drawTooltip(List.of(Component.translatable("tooltip.trera.swap")), mouseX, mouseY);
+        if (relX >= menu.swapX() && relX < menu.swapX() + 16 && relY >= 104 && relY < 124) {
+            canvas.drawTooltip(List.of(Component.translatable(menu.energyStation() ? "tooltip.trera.swap_batteries" : "tooltip.trera.swap")), mouseX, mouseY);
             return;
         }
 
@@ -377,7 +377,7 @@ public abstract class AbstractLogisticsScreen<M extends AbstractLogisticsStation
         if (relX >= 362 && relX < 380 && relY >= 13 && relY < 55) {
             canvas.drawTooltip(
                     List.of(Component.translatable(
-                            "gui.trera.fe_stored",
+                            menu.energyStation() ? "gui.trera.fe_bidirectional" : "gui.trera.fe_stored",
                             Math.round(state.storedFe()),
                             Math.round(state.maxFe()),
                             state.ioUpgrades(),

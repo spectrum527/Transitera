@@ -47,6 +47,7 @@ class CommonTagAndDatagenTest {
     private static final Map<String, List<String>> EXPECTED_RECIPE_COMMON_TAGS = Map.ofEntries(
             Map.entry("smart_port", List.of("circuits/basic", "plates/iron")),
             Map.entry("electric_cargo_boat", List.of("chests/wooden", "circuits/basic", "plates/iron")),
+            Map.entry("energy_station", List.of("circuits/advanced", "plates/steel")),
             Map.entry("cargo_station", List.of("circuits/advanced", "plates/steel")),
             Map.entry("transport_drone", List.of("circuits/basic", "chests/wooden")),
             Map.entry("heavy_transport_drone", List.of("circuits/advanced", "chests/wooden")),
@@ -115,13 +116,13 @@ class CommonTagAndDatagenTest {
 
             // 3. Mod-internal grouping tags + optional single-use battery tag
             assertTagValues(outDir.resolve("data/trera/" + blockTagDir + "/stations.json"),
-                    "trera:smart_port", "trera:cargo_station");
+                    "trera:smart_port", "trera:cargo_station", "trera:energy_station");
             assertTagValues(outDir.resolve("data/trera/" + itemTagDir + "/stations.json"),
-                    "trera:smart_port", "trera:cargo_station");
+                    "trera:smart_port", "trera:cargo_station", "trera:energy_station");
             assertTagValues(outDir.resolve("data/trera/" + blockTagDir + "/power_blocks.json"),
-                    "trera:smart_port", "trera:cargo_station", "trera:comm_base_station");
+                    "trera:smart_port", "trera:cargo_station", "trera:energy_station", "trera:comm_base_station");
             assertTagValues(outDir.resolve("data/trera/" + itemTagDir + "/power_blocks.json"),
-                    "trera:smart_port", "trera:cargo_station", "trera:comm_base_station");
+                    "trera:smart_port", "trera:cargo_station", "trera:energy_station", "trera:comm_base_station");
             assertTagValues(outDir.resolve("data/trera/" + itemTagDir + "/rf_chips.json"),
                     "trera:rf_chip_1", "trera:rf_chip_2", "trera:rf_chip_3");
             assertTagValues(outDir.resolve("data/trera/" + itemTagDir + "/drones.json"),
@@ -141,7 +142,7 @@ class CommonTagAndDatagenTest {
                 assertTrue(packMeta.contains("\"pack_format\": 15"), target + " must emit pack_format 15");
             }
 
-            // 4. All 13 recipes: common tags present, exact version schema, no legacy hardcoded IDs or wrong namespace
+            // 4. All 14 recipes: common tags present, exact version schema, no legacy hardcoded IDs or wrong namespace
             int totalTagMatches = 0;
             Pattern tagSyntax = newest
                     ? Pattern.compile("\"#([a-z0-9_]+:[a-z0-9_/]+)\"")
@@ -171,7 +172,7 @@ class CommonTagAndDatagenTest {
                     totalTagMatches++;
                 }
             }
-            assertEquals(27, totalTagMatches, target + " expected exact 27 common tag bindings across 13 recipes");
+            assertEquals(29, totalTagMatches, target + " expected 29 common tag bindings across 14 recipes");
         }
     }
 

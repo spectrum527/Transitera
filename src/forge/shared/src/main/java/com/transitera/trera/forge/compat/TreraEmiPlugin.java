@@ -24,6 +24,8 @@ public final class TreraEmiPlugin implements EmiPlugin {
                 "info.trera.smart_port");
         addInfo(registry, "cargo_station", List.of(EmiStack.of(TreraRegistries.CARGO_STATION_ITEM.get())),
                 "info.trera.cargo_station");
+        addInfo(registry, "energy_station", List.of(EmiStack.of(TreraRegistries.ENERGY_STATION_ITEM.get())),
+                "info.trera.energy_station");
         addInfo(registry, "comm_base_station", List.of(EmiStack.of(TreraRegistries.COMM_BASE_STATION_ITEM.get())),
                 "info.trera.comm_base_station");
         addInfo(registry, "operation_terminal", List.of(

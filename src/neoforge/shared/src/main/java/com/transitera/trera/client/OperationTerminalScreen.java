@@ -355,9 +355,8 @@ public final class OperationTerminalScreen extends TerminalScreenBase {
                 return entry.stationName();
             }
             BlockPos3i sp = entry.stationPos();
-            String key = entry.stationType() == StationType.SMART_PORT
-                    ? "gui.trera.terminal.unnamed_port"
-                    : "gui.trera.terminal.unnamed_cargo";
+            if (entry.external()) return entry.formattedCoordinates();
+            String key = entry.stationType().unnamedKey();
             return Component.translatable(key, sp.x(), sp.y(), sp.z()).getString();
         }
         BlockPos3i cp = entry.commPos();

@@ -1,5 +1,7 @@
 package com.transitera.trera.forge.gui;
 
+import com.machinera.mhera.gui.DeviceAccessMenu;
+import com.transitera.trera.core.DroneStationLayout;
 import com.transitera.trera.core.RemoteDisconnectReason;
 import com.transitera.trera.forge.ForgeCompat;
 import com.transitera.trera.forge.block.AbstractLogisticsStationBlockEntity;
@@ -12,7 +14,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -24,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
  * positioned at {@code x = 99..243, y = 153..211} per {@code docs/GUI_LAYOUT.md}, and strict
  * server+client read-only enforcement when opened remotely via an Operation Terminal.
  */
-public abstract class AbstractStationMenu extends AbstractContainerMenu {
+public abstract class AbstractStationMenu extends DeviceAccessMenu {
 
     protected final BlockPos stationPos;
     @Nullable
@@ -53,7 +54,7 @@ public abstract class AbstractStationMenu extends AbstractContainerMenu {
             @Nullable BlockPos remoteCommPos,
             @Nullable String remoteTerminalId
     ) {
-        super(menuType, containerId);
+        super(menuType, containerId, playerInventory, remoteMode ? null : serverBlockEntity);
         this.stationPos = stationPos;
         this.container = container;
         this.serverBlockEntity = serverBlockEntity;
@@ -64,6 +65,22 @@ public abstract class AbstractStationMenu extends AbstractContainerMenu {
         this.remoteDimensionId = (serverBlockEntity != null && serverBlockEntity.getLevel() != null)
                 ? serverBlockEntity.getLevel().dimension().location().toString()
                 : ForgeCompat.level(playerInventory.player).dimension().location().toString();
+    }
+
+    /** Only a local Energy Transport Station exposes physical port settings. */
+    @Override
+    public final boolean showsAccessPanel() {
+        return !remoteMode && energyStation();
+    }
+
+    /** Whether the two cargo grids are rechargeable battery banks. */
+    public boolean energyStation() {
+        return false;
+    }
+
+    /** The wider battery banks shift the swap button towards the panel center. */
+    public final int swapX() {
+        return energyStation() ? DroneStationLayout.ENERGY.swapX : DroneStationLayout.CARGO.swapX;
     }
 
     /** Returns the number of machine slots at the front of {@link #slots} ({@code 0..machineSlotCount-1}). */
@@ -235,6 +252,11 @@ public abstract class AbstractStationMenu extends AbstractContainerMenu {
                 return false;
             }
             return super.allowModification(player);
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return maxStackOverride > 0 ? maxStackOverride : super.getMaxStackSize();
         }
 
         @Override

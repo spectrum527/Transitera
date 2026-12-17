@@ -1,10 +1,10 @@
 package com.transitera.trera.client;
 
-import com.transitera.trera.world.DroneLinks;
 import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.core.LogisticsConstants;
 import com.transitera.trera.menu.CargoStationMenu;
 import com.transitera.trera.network.StationSyncPayload;
+import com.transitera.trera.world.DroneLinks;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,7 +20,7 @@ public final class CargoStationScreen extends AbstractLogisticsScreen<CargoStati
 
     @Override
     protected String guiTextureName() {
-        return "cargo_station";
+        return menu.energyStation() ? "energy_station" : "cargo_station";
     }
 
     @Override
@@ -46,6 +46,13 @@ public final class CargoStationScreen extends AbstractLogisticsScreen<CargoStati
 
     @Override
     protected void paintExtraPanel(ScreenCanvas canvas, StationSyncPayload state) {
+        if (menu.energyStation()) {
+            canvas.drawString(Component.translatable("gui.trera.batteries_full"), 8, 153, COLOR_LABEL);
+            canvas.drawClippedString(menu.batteryProgress(true), 15, 169, 72, COLOR_LCD_AMBER);
+            canvas.drawString(Component.translatable("gui.trera.batteries_empty"), 8, 187, COLOR_LABEL);
+            canvas.drawClippedString(menu.batteryProgress(false), 15, 203, 72, COLOR_LCD_CYAN);
+        }
+
         // 1. RF Range Mini-LCD at (26, 56, 42, 18) -> centered inside inner (27..66) at y = 61
         int range = state.rfRange();
         String rfText;

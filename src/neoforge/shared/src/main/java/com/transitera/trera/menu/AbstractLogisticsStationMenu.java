@@ -2,6 +2,7 @@ package com.transitera.trera.menu;
 
 import com.transitera.trera.blockentity.AbstractLogisticsStationBlockEntity;
 import com.transitera.trera.blockentity.CommBaseStationBlockEntity;
+import com.transitera.trera.core.DroneStationLayout;
 import com.transitera.trera.core.RemoteDisconnectReason;
 import com.transitera.trera.core.TerminalTargetResolver;
 import com.transitera.trera.item.TerminalLocator;
@@ -53,7 +54,7 @@ public abstract class AbstractLogisticsStationMenu extends TreraStationMenuBase 
             BlockPos remoteCommPos,
             String remoteTerminalId
     ) {
-        super(menuType, containerId);
+        super(menuType, containerId, playerInventory, remoteMode ? null : serverStation);
         this.stationPos = stationPos;
         this.container = container;
         this.serverStation = serverStation;
@@ -61,6 +62,22 @@ public abstract class AbstractLogisticsStationMenu extends TreraStationMenuBase 
         this.remoteMode = remoteMode;
         this.remoteCommPos = remoteCommPos == null ? null : remoteCommPos.immutable();
         this.remoteTerminalId = remoteTerminalId == null ? "" : remoteTerminalId;
+    }
+
+    /** Only a local Energy Transport Station exposes physical port settings. */
+    @Override
+    public final boolean showsAccessPanel() {
+        return !remoteMode && energyStation();
+    }
+
+    /** Whether the two cargo grids are rechargeable battery banks. */
+    public boolean energyStation() {
+        return false;
+    }
+
+    /** The wider battery banks shift the swap button towards the panel center. */
+    public final int swapX() {
+        return energyStation() ? DroneStationLayout.ENERGY.swapX : DroneStationLayout.CARGO.swapX;
     }
 
     /** Returns the number of machine-side slots ({@code 0..machineSlotCount-1}) protected in remote mode. */

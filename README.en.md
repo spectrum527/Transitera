@@ -49,7 +49,7 @@ The release notes, checksums and files below are for `Legacy` only. Use matching
 
 ## Getting started
 
-The mod has two transport systems plus remote scheduling: water routes using the Smart Port and Electric Smart Cargo Boat, air routes using the Cargo Station and transport drones, and remote control using the Communication Base Station and Operation Terminal. Both station types share the same cargo layout, power rules, and upgrade slots. You can check crafting recipes in JEI/EMI or in [docs/DESIGN.md](docs/DESIGN.md).
+The mod has two transport systems plus remote scheduling: water routes using the Smart Port and Electric Smart Cargo Boat, air routes using the Cargo Station and transport drones, and remote control using the Communication Base Station and Operation Terminal. Drones can also carry batteries between Energy Transport Stations. You can check crafting recipes in JEI/EMI or in [docs/DESIGN.md](docs/DESIGN.md).
 
 ### Station inventory and power
 
@@ -61,7 +61,7 @@ The right half is Storage (27 slots). Arriving vehicles unload into adjacent con
 
 Stations accept power in two ways, and a toggle in the top bar switches between FE First and Bat First. If the preferred source does not cover the full trip cost, the station falls back to the other source without splitting the cost between them.
 
-- Each station stores 57,600 FE. All six sides share an input limit of 128 FE/t. Each I/O Upgrade multiplies the limit by four, up to 32,768 FE/t with four upgrades. Each Energy Storage Upgrade adds 40,000 FE.
+- Smart Ports and Cargo Stations each store 57,600 FE. All six sides share an input limit of 128 FE/t. Each I/O Upgrade multiplies the limit by four, up to 32,768 FE/t with four upgrades. Each Energy Storage Upgrade adds 40,000 FE.
 - The battery slot on the right accepts only Machinera Single-Use Batteries (`mhera:single_use_battery`).
 
 ### Waterway routes: Smart Port and cargo boat
@@ -96,6 +96,16 @@ Install a **Dimension Rift Upgrade** (`trera:dimension_rift_upgrade`) and an RF 
 Stack up to four **Signal Amplifier Upgrades** (`trera:signal_amplifier_upgrade`) in one slot. Each doubles local RF range and adds 25% of the base dispatch cost. Four give 16× range at twice the cost. Beyond 1,024 blocks, every additional 1,024 blocks or part thereof adds 14,000 FE or 3 batteries to the standard base cost. Battery counts round up. Automatic returns and rift flights incur no amplifier surcharge.
 
 With auto-return turned on for a drone route, the origin station pays for the outbound flight and the destination station pays for the return trip after unloading. If the destination lacks energy or the origin has no free bay, the drone stays parked at the destination and retries once power and a bay open up. Opposing flights and overlapping routes cruise at separate altitudes, and drones change height if two paths come close.
+
+### Energy Transport Station
+
+Place an Energy Transport Station (`trera:energy_station`) at each end of the route. Use the gear button to set the energy direction for each face. The station holds 131,072 FE. Cable input and battery discharge share a 512 FE/t input limit. Cable output and battery charging share a separate 512 FE/t output limit.
+
+Each I/O Upgrade quadruples both limits. With four upgrades the station transfers up to 131,072 FE/t each way, matching an Ultra High Voltage Cable. Additional upgrades have no effect. Individual batteries retain their own charge and discharge rates.
+
+- Install an RF Chip and a drone and select another Energy Transport Station. The 30 left slots charge outgoing batteries. The 30 right slots discharge delivered batteries into the station. Each socket holds one battery. The counters show full or depleted batteries out of the number installed. Single-Use Batteries have a separate fuel slot.
+- Redstone sends full batteries only. If none are full, the drone stays docked and no fare is charged. Manual dispatch accepts any charge level. Swap the banks and dispatch manually to return spent batteries.
+- Flight costs, landing bays and upgrades follow the Cargo Station rules. Auto-return brings back the drone alone. The destination pays for the return flight and can draw power from the batteries it just received.
 
 ### Remote Control: Communication Base Station & Operation Terminal
 

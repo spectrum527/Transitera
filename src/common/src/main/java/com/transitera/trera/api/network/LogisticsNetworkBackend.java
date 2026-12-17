@@ -1,6 +1,5 @@
 package com.transitera.trera.api.network;
 
-import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.RfChipSpec;
 import com.transitera.trera.api.catalog.VehicleSpec;
@@ -15,6 +14,7 @@ import com.transitera.trera.core.StationEntry;
 import com.transitera.trera.core.StationRegistry;
 import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TransitRecord;
+import com.transitera.trera.core.UpgradeSummary;
 import com.transitera.trera.core.VirtualTransitEngine;
 
 import java.util.ArrayList;
@@ -167,7 +167,7 @@ public interface LogisticsNetworkBackend {
                     DispatchFailure.INVALID_VEHICLE_FOR_STATION, "Unknown vehicleId: " + resolvedVehicleId);
         }
         VehicleSpec vehicle = vehicleOpt.get();
-        boolean expectedAirborne = origin.type() == StationType.CARGO_STATION;
+        boolean expectedAirborne = origin.type().isDroneStation();
         if (vehicle.airborne() != expectedAirborne) {
             return FreightQuoteResult.undeliverable(
                     DispatchFailure.INVALID_VEHICLE_FOR_STATION,

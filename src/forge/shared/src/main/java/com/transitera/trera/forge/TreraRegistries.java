@@ -5,6 +5,7 @@ import com.transitera.trera.forge.block.CargoStationBlock;
 import com.transitera.trera.forge.block.CargoStationBlockEntity;
 import com.transitera.trera.forge.block.CommBaseStationBlock;
 import com.transitera.trera.forge.block.CommBaseStationBlockEntity;
+import com.transitera.trera.forge.block.EnergyStationBlockEntity;
 import com.transitera.trera.forge.block.SmartPortBlock;
 import com.transitera.trera.forge.block.SmartPortBlockEntity;
 import com.transitera.trera.forge.entity.CargoDroneEntity;
@@ -13,9 +14,9 @@ import com.transitera.trera.forge.gui.CargoStationMenu;
 import com.transitera.trera.forge.gui.ElectricCargoBoatMenu;
 import com.transitera.trera.forge.gui.SmartPortMenu;
 import com.transitera.trera.forge.item.ElectricCargoBoatItem;
+import com.transitera.trera.forge.item.OperationTerminalItem;
 import com.transitera.trera.forge.item.TreraBlockItem;
 import com.transitera.trera.forge.item.TreraTooltipItem;
-import com.transitera.trera.forge.item.OperationTerminalItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
@@ -56,6 +57,9 @@ public final class TreraRegistries {
     public static final RegistryObject<Block> CARGO_STATION_BLOCK =
             BLOCKS.register("cargo_station", CargoStationBlock::new);
 
+    public static final RegistryObject<Block> ENERGY_STATION_BLOCK =
+            BLOCKS.register("energy_station", CargoStationBlock::new);
+
     public static final RegistryObject<Block> COMM_BASE_STATION_BLOCK =
             BLOCKS.register("comm_base_station", CommBaseStationBlock::new);
 
@@ -68,6 +72,10 @@ public final class TreraRegistries {
     public static final RegistryObject<BlockEntityType<CargoStationBlockEntity>> CARGO_STATION_BE =
             BLOCK_ENTITIES.register("cargo_station", () ->
                     BlockEntityType.Builder.of(CargoStationBlockEntity::new, CARGO_STATION_BLOCK.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<CargoStationBlockEntity>> ENERGY_STATION_BE =
+            BLOCK_ENTITIES.register("energy_station", () ->
+                    BlockEntityType.Builder.<CargoStationBlockEntity>of(EnergyStationBlockEntity::new, ENERGY_STATION_BLOCK.get()).build(null));
 
     public static final RegistryObject<BlockEntityType<CommBaseStationBlockEntity>> COMM_BASE_STATION_BE =
             BLOCK_ENTITIES.register("comm_base_station", () ->
@@ -105,6 +113,13 @@ public final class TreraRegistries {
                     CARGO_STATION_BLOCK.get(),
                     tabProps(),
                     "tooltip.trera.electrical.lv"
+            ));
+
+    public static final RegistryObject<Item> ENERGY_STATION_ITEM =
+            ITEMS.register("energy_station", () -> new TreraBlockItem(
+                    ENERGY_STATION_BLOCK.get(),
+                    tabProps(),
+                    "tooltip.trera.electrical.bidirectional"
             ));
 
     public static final RegistryObject<Item> COMM_BASE_STATION_ITEM =
@@ -170,6 +185,9 @@ public final class TreraRegistries {
 
     public static final RegistryObject<MenuType<CargoStationMenu>> CARGO_STATION_MENU =
             MENUS.register("cargo_station", () -> IForgeMenuType.create(CargoStationMenu::new));
+
+    public static final RegistryObject<MenuType<CargoStationMenu>> ENERGY_STATION_MENU =
+            MENUS.register("energy_station", () -> IForgeMenuType.create(CargoStationMenu::energy));
 
     public static final RegistryObject<MenuType<ElectricCargoBoatMenu>> ELECTRIC_CARGO_BOAT_MENU =
             MENUS.register("electric_cargo_boat", () -> IForgeMenuType.create(ElectricCargoBoatMenu::new));

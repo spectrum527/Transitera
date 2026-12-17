@@ -610,7 +610,9 @@ public final class VirtualTransitEngine {
             return DispatchResult.fail(DispatchFailure.SAME_STATION);
         }
         Optional<StationEntry> targetOpt = landing.stationRegistry.get(req.targetPos());
-        if (targetOpt.isEmpty() || targetOpt.get().type() != StationType.CARGO_STATION) {
+        StationType sourceType = stationRegistry.get(req.originPos()).map(StationEntry::type)
+                .orElse(StationType.CARGO_STATION);
+        if (!sourceType.isDroneStation() || targetOpt.isEmpty() || targetOpt.get().type() != sourceType) {
             return DispatchResult.fail(DispatchFailure.TARGET_NOT_FOUND);
         }
         if (!req.redstoneTriggered()) {
@@ -1155,9 +1157,7 @@ public final class VirtualTransitEngine {
         }
 
         // Target-side payment required (standard & heavy drones, or non-prepaid return)
-        StationType expectedTargetType = record.vehicleKind().isDrone()
-                ? StationType.CARGO_STATION
-                : StationType.SMART_PORT;
+        StationType expectedTargetType = arrivalType(record);
         if (!bridge.isStationPresent(targetPos, expectedTargetType)
                 || stationRegistry.get(targetPos).isEmpty()) {
             // Target station was broken/destroyed while vehicle was en route: abort return cleanly so
@@ -1180,6 +1180,12 @@ public final class VirtualTransitEngine {
         return record.phase() == TransitPhase.COMPLETED;
     }
 
+    private StationType arrivalType(TransitRecord record) {
+        if (!record.vehicleKind().isDrone()) return StationType.SMART_PORT;
+        return stationRegistry.get(record.targetPos()).map(StationEntry::type)
+                .filter(StationType::isDroneStation).orElse(StationType.CARGO_STATION);
+    }
+
     private boolean processWaitingReturn(
             TransitRecord record,
             TransitWorldBridge bridge,
@@ -1191,9 +1197,7 @@ public final class VirtualTransitEngine {
         }
 
         String dimId = stationRegistry.dimensionId();
-        StationType expectedType = record.vehicleKind().isDrone()
-                ? StationType.CARGO_STATION
-                : StationType.SMART_PORT;
+        StationType expectedType = arrivalType(record);
         if (!bridge.isStationPresent(targetPos, expectedType)
                 || stationRegistry.get(targetPos).isEmpty()) {
             // Target station was broken while vehicle was waiting for return energy
@@ -1213,9 +1217,9 @@ public final class VirtualTransitEngine {
             // permanently locking a target bay in WAITING_RETURN_ENERGY.
             VirtualTransitEngine home = record.isRift() ? bridge.riftEngine(record.riftDeparture()) : this;
             boolean originGone = home == null || home.stationRegistry.get(record.originPos())
-                    .filter(station -> station.type() == StationType.CARGO_STATION).isEmpty()
+                    .filter(station -> station.type() == expectedType).isEmpty()
                     || (!record.isRift() && bridge.isChunkLoaded(record.originPos().chunkX(), record.originPos().chunkZ())
-                    && !bridge.isStationPresent(record.originPos(), StationType.CARGO_STATION));
+                    && !bridge.isStationPresent(record.originPos(), expectedType));
             if (originGone) {
                 stationRegistry.releaseBayReservation(targetPos, record.id());
                 record.markReturnAborted();

@@ -1,6 +1,8 @@
 package com.transitera.trera.platform;
 
+import com.machinera.mhera.power.NativeEnergy;
 import com.transitera.trera.core.FeInput;
+import com.transitera.trera.world.BatteryBays;
 
 import com.transitera.trera.api.TransiteraApi;
 import com.transitera.trera.api.catalog.LogisticsUpgradeSpec;
@@ -445,6 +447,7 @@ public final class TreraNative {
             IEventBus modBus,
             Supplier<BlockEntityType<SmartPortBlockEntity>> smartPortType,
             Supplier<BlockEntityType<CargoStationBlockEntity>> cargoStationType,
+            Supplier<BlockEntityType<CargoStationBlockEntity>> energyStationType,
             Supplier<BlockEntityType<CommBaseStationBlockEntity>> commBaseStationType,
             Supplier<OperationTerminalItem> operationTerminalItem
     ) {
@@ -460,6 +463,22 @@ public final class TreraNative {
                     (be, side) -> new SidedInvWrapper(be, side == null ? Direction.UP : side)
             );
             event.registerBlockEntity(
+                    Capabilities.ItemHandler.BLOCK,
+                    energyStationType.get(),
+                    (be, side) -> side == null ? null : new SidedInvWrapper(be, side) {
+                        @Override
+                        public int getSlotLimit(int slot) {
+                            return slot < be.layout().chip ? 1 : super.getSlotLimit(slot);
+                        }
+
+                        @Override
+                        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                            if (slot >= be.layout().chip) return super.insertItem(slot, stack, simulate);
+                            return BatteryBays.insertOne(stack, one -> super.insertItem(slot, one, simulate));
+                        }
+                    }
+            );
+            event.registerBlockEntity(
                     Capabilities.EnergyStorage.BLOCK,
                     smartPortType.get(),
                     (be, side) -> side == null ? null : be.fePort
@@ -468,6 +487,11 @@ public final class TreraNative {
                     Capabilities.EnergyStorage.BLOCK,
                     cargoStationType.get(),
                     (be, side) -> side == null ? null : be.fePort
+            );
+            event.registerBlockEntity(
+                    Capabilities.EnergyStorage.BLOCK,
+                    energyStationType.get(),
+                    (be, side) -> side == null ? null : NativeEnergy.port(be, side)
             );
             event.registerBlockEntity(
                     Capabilities.EnergyStorage.BLOCK,

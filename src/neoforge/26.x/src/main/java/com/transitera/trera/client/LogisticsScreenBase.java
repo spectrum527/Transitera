@@ -1,5 +1,6 @@
 package com.transitera.trera.client;
 
+import com.machinera.mhera.gui.DeviceScreen;
 import com.transitera.trera.core.LogisticsConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,7 +9,6 @@ import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -22,7 +22,7 @@ import org.lwjgl.glfw.GLFW;
  * {@link ScreenCanvas} and protecting focused {@link EditBox} fields from inventory-close keybinds.
  */
 public abstract class LogisticsScreenBase<M extends AbstractContainerMenu>
-        extends AbstractContainerScreen<M> {
+        extends DeviceScreen<M> {
 
     private static final Map<String, Identifier> TEXTURES = new HashMap<>();
     private final List<EditBox> editBoxes = new ArrayList<>();
@@ -179,16 +179,16 @@ public abstract class LogisticsScreenBase<M extends AbstractContainerMenu>
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
+    protected boolean panelKeyPressed(KeyEvent event) {
         for (EditBox box : editBoxes) {
             if (box.isFocused()) {
                 if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
                     box.setFocused(false);
-                    return super.keyPressed(event);
+                    return super.panelKeyPressed(event);
                 }
                 return box.keyPressed(event) || box.canConsumeInput();
             }
         }
-        return super.keyPressed(event);
+        return super.panelKeyPressed(event);
     }
 }

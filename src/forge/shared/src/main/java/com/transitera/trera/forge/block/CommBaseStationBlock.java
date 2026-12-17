@@ -4,7 +4,6 @@ import com.machinera.mhera.wrench.WrenchTarget;
 import com.transitera.trera.api.remote.RemoteStationSnapshot;
 import com.transitera.trera.core.EnergyUnits;
 import com.transitera.trera.core.LogisticsConstants;
-import com.transitera.trera.core.StationType;
 import com.transitera.trera.core.TerminalTargetResolver;
 import com.transitera.trera.forge.ForgeCompat;
 import com.transitera.trera.forge.TreraRegistries;
@@ -126,9 +125,7 @@ public class CommBaseStationBlock extends Block implements EntityBlock, WrenchTa
             if (!info.customName().isBlank()) {
                 joined.append(Component.literal(info.customName()));
             } else {
-                String unnamedKey = info.type() == StationType.SMART_PORT
-                        ? "gui.trera.terminal.unnamed_port"
-                        : "gui.trera.terminal.unnamed_cargo";
+                String unnamedKey = info.type().unnamedKey();
                 joined.append(Component.translatable(
                         unnamedKey,
                         info.pos().x(),
@@ -153,9 +150,7 @@ public class CommBaseStationBlock extends Block implements EntityBlock, WrenchTa
             } else {
                 var legacy = snap.legacyStationType();
                 if (legacy.isPresent()) {
-                    String unnamedKey = legacy.get() == StationType.SMART_PORT
-                            ? "gui.trera.terminal.unnamed_port"
-                            : "gui.trera.terminal.unnamed_cargo";
+                    String unnamedKey = legacy.get().unnamedKey();
                     joined.append(Component.translatable(
                             unnamedKey,
                             snap.pos().x(),

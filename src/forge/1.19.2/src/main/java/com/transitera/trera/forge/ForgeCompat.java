@@ -7,6 +7,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Material;
-import net.minecraft.server.level.ChunkHolder;
 import net.minecraftforge.eventbus.api.IEventBus;
 
 /**
@@ -41,6 +41,7 @@ public final class ForgeCompat {
         public void fillItemList(NonNullList<ItemStack> items) {
             items.add(new ItemStack(TreraRegistries.SMART_PORT_ITEM.get()));
             items.add(new ItemStack(TreraRegistries.CARGO_STATION_ITEM.get()));
+            items.add(new ItemStack(TreraRegistries.ENERGY_STATION_ITEM.get()));
             items.add(new ItemStack(TreraRegistries.COMM_BASE_STATION_ITEM.get()));
             items.add(new ItemStack(TreraRegistries.OPERATION_TERMINAL_ITEM.get()));
             items.add(OperationTerminalItem.createChargedStack());
