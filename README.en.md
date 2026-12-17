@@ -151,15 +151,15 @@ Obtain a Transitera machine, vehicle or component to reveal 14 advancements. Boa
 
 ### Add the Machinera dependency JARs
 
-Build Machinera 4.0.0 first and place the following five JARs in `.mhera-deps/`. Set `-Pmnera_common_jar=../Monetera/src/common/build/libs/common-4.0.0.jar` to select the Monetera 4.x API explicitly.
+Build Machinera 4.1.0 first and place the following five JARs in `.mhera-deps/`. Set `-Pmnera_common_jar=../Monetera/src/common/build/libs/common-4.1.0.jar` to select the Monetera 4.x API explicitly.
 
 ```text
 .mhera-deps/
-├── mhera-forge-1.19.2-4.0.0.jar
-├── mhera-forge-1.20.1-4.0.0.jar
-├── mhera-neoforge-1.21.1-4.0.0.jar
-├── mhera-neoforge-26.1.2-4.0.0.jar
-└── mhera-neoforge-26.2-4.0.0.jar
+├── mhera-forge-1.19.2-4.1.0.jar
+├── mhera-forge-1.20.1-4.1.0.jar
+├── mhera-neoforge-1.21.1-4.1.0.jar
+├── mhera-neoforge-26.1.2-4.1.0.jar
+└── mhera-neoforge-26.2-4.1.0.jar
 ```
 
 The unified root Gradle 9.2.1 build checks the NeoForge dependency JARs during configuration; keep all five `mhera` JARs in `.mhera-deps/` to build every target from the root wrapper.
@@ -184,11 +184,11 @@ python3 src/qa/audit_jars.py
 
 Copy the finished JAR for your version from its `build/libs/` folder into `mods/`.
 
-- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-4.0.0.jar`
-- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-4.0.0.jar`
-- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-4.0.0.jar`
-- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-4.0.0.jar`
-- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-4.0.0.jar`
+- `src/forge/1.19.2/build/libs/trera-forge-1.19.2-4.1.0.jar`
+- `src/forge/1.20.1/build/libs/trera-forge-1.20.1-4.1.0.jar`
+- `src/neoforge/1.21.1/build/libs/trera-neoforge-1.21.1-4.1.0.jar`
+- `src/neoforge/26.1.2/build/libs/trera-neoforge-26.1.2-4.1.0.jar`
+- `src/neoforge/26.2/build/libs/trera-neoforge-26.2-4.1.0.jar`
 
 For technical details and addon APIs, see [docs/ADDON_INTEGRATION.md](docs/ADDON_INTEGRATION.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/GUI_LAYOUT.md](docs/GUI_LAYOUT.md), and [docs/DRONE_MODEL_UV.md](docs/DRONE_MODEL_UV.md).
 
